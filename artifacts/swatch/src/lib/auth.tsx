@@ -126,6 +126,7 @@ export function AccountMenu() {
       <p className="mt-1 break-all text-xs text-cocoa" data-testid="account-email">{user.primaryEmailAddress?.emailAddress}</p>
       <Link href="/profile" className="mt-4 block text-sm font-semibold">My profile</Link>
       {access.data?.canReview && <Link href="/product-reports" data-testid="link-product-reports" className="mt-3 block text-sm font-semibold">Product reports</Link>}
+      {access.data?.canReview && <Link href="/purchase-link-reviews" data-testid="link-purchase-link-reviews" className="mt-3 block text-sm font-semibold">Purchase link reviews</Link>}
       <button type="button" data-testid="button-logout" onClick={() => signOut({ redirectUrl: basePath || '/' })} className="mt-4 text-sm font-semibold text-[#864552]">Log out</button>
     </div>
   </details>;

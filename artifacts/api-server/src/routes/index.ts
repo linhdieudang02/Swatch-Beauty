@@ -4,6 +4,7 @@ import productLinksRouter from "./product-links";
 import productCatalogRouter from "./product-catalog";
 import pinLinksRouter from "./pin-links";
 import productReportsRouter from "./product-reports";
+import purchaseLinksRouter from "./purchase-links";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(productLinksRouter);
 router.use(productCatalogRouter);
 router.use(pinLinksRouter);
 router.use(productReportsRouter);
+router.use(purchaseLinksRouter);
 
 export default router;

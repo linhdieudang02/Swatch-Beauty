@@ -24,7 +24,13 @@ const { build } = apiRequire('esbuild');
       outfile: reportsFile, platform: 'node', format: 'esm', bundle: true, external: ['pg-native'],
       banner: { js: "import {createRequire as makeRequire} from 'node:module';const require=makeRequire(import.meta.url);" },
     });
-    const run = spawnSync(process.execPath, ['--test', path.join(__dirname, 'product-identity.test.cjs'), outfile, reportsFile], { cwd: root, stdio: 'inherit' });
+    const purchaseLinksFile = path.join(temp, 'purchase-links.test.mjs');
+    await build({
+      entryPoints: [path.join(root, 'artifacts/api-server/src/lib/purchase-links.test.ts')],
+      outfile: purchaseLinksFile, platform: 'node', format: 'esm', bundle: true, external: ['pg-native'],
+      banner: { js: "import {createRequire as makeRequire} from 'node:module';const require=makeRequire(import.meta.url);" },
+    });
+    const run = spawnSync(process.execPath, ['--test', path.join(__dirname, 'product-identity.test.cjs'), outfile, reportsFile, purchaseLinksFile], { cwd: root, stdio: 'inherit' });
     if (run.error) throw run.error;
     process.exitCode = run.status ?? 1;
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }

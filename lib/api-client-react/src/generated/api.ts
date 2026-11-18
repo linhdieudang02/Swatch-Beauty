@@ -26,6 +26,7 @@ import type {
 
 import type {
   ApiError,
+  ApprovedPurchaseLink,
   CatalogConflict,
   CatalogMatchInput,
   CatalogMatches,
@@ -35,6 +36,7 @@ import type {
   GetProductReviewAccess200,
   HealthStatus,
   ListProductReportsParams,
+  ListPurchaseLinkReviewsParams,
   PinLinkInput,
   PinLinkPreview,
   ProductLinkInput,
@@ -43,6 +45,10 @@ import type {
   ProductReport,
   ProductReportInput,
   ProductReportResolution,
+  PurchaseLinkInput,
+  PurchaseLinkReceipt,
+  PurchaseLinkResolution,
+  PurchaseLinkReview,
   ReportReceipt
 } from './api.schemas';
 
@@ -72,6 +78,393 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListApprovedPurchaseLinksUrl = (id: string,) => {
+
+
+
+
+  return `/api/products/${id}/purchase-links`
+}
+
+/**
+ * @summary Approved community purchase destinations only
+ */
+export const listApprovedPurchaseLinks = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<ApprovedPurchaseLink[]> => {
+
+  return customFetch<ApprovedPurchaseLink[]>(getListApprovedPurchaseLinksUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListApprovedPurchaseLinksQueryKey = (id: string,) => {
+    return [
+    `/api/products/${id}/purchase-links`
+    ] as const;
+    }
+
+
+export const getListApprovedPurchaseLinksQueryOptions = <TData = Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListApprovedPurchaseLinksQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>> = ({ signal }) => listApprovedPurchaseLinks(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListApprovedPurchaseLinksQueryResult = NonNullable<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>>
+export type ListApprovedPurchaseLinksQueryError = ErrorType<void>
+
+
+export function useListApprovedPurchaseLinks<TData = Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError = ErrorType<void>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApprovedPurchaseLinks>>,
+          TError,
+          Awaited<ReturnType<typeof listApprovedPurchaseLinks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListApprovedPurchaseLinks<TData = Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApprovedPurchaseLinks>>,
+          TError,
+          Awaited<ReturnType<typeof listApprovedPurchaseLinks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListApprovedPurchaseLinks<TData = Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Approved community purchase destinations only
+ */
+
+export function useListApprovedPurchaseLinks<TData = Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovedPurchaseLinks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListApprovedPurchaseLinksQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSuggestPurchaseLinkUrl = (id: string,) => {
+
+
+
+
+  return `/api/products/${id}/purchase-link-suggestions`
+}
+
+/**
+ * @summary Submit a private purchase destination for developer review
+ */
+export const suggestPurchaseLink = async (id: string,
+    purchaseLinkInput: PurchaseLinkInput, options?: Parameters<typeof customFetch>[1]): Promise<PurchaseLinkReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PurchaseLinkReceipt>(getSuggestPurchaseLinkUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(purchaseLinkInput)
+  }
+);}
+
+
+
+
+
+export const getSuggestPurchaseLinkMutationKey = () => ['suggestPurchaseLink'] as const;
+
+export const getSuggestPurchaseLinkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestPurchaseLink>>, TError,SuggestPurchaseLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof suggestPurchaseLink>>, TError,SuggestPurchaseLinkMutationVariables, TContext> => {
+
+const mutationKey = getSuggestPurchaseLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suggestPurchaseLink>>, SuggestPurchaseLinkMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  suggestPurchaseLink(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuggestPurchaseLinkMutationResult = NonNullable<Awaited<ReturnType<typeof suggestPurchaseLink>>>
+    export type SuggestPurchaseLinkMutationBody = BodyType<PurchaseLinkInput>
+    export type SuggestPurchaseLinkMutationError = ErrorType<void>
+    export type SuggestPurchaseLinkMutationVariables = {id: string;data: BodyType<PurchaseLinkInput>}
+
+    /**
+ * @summary Submit a private purchase destination for developer review
+ */
+export const useSuggestPurchaseLink = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestPurchaseLink>>, TError,SuggestPurchaseLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suggestPurchaseLink>>,
+        TError,
+        SuggestPurchaseLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuggestPurchaseLinkMutationOptions(options), queryClient);
+    }
+
+export const getListPurchaseLinkReviewsUrl = (params: ListPurchaseLinkReviewsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/purchase-link-reviews?${stringifiedParams}` : `/api/purchase-link-reviews`
+}
+
+/**
+ * @summary Catalog-reviewer-only purchase link queue
+ */
+export const listPurchaseLinkReviews = async (params: ListPurchaseLinkReviewsParams, options?: Parameters<typeof customFetch>[1]): Promise<PurchaseLinkReview[]> => {
+
+  return customFetch<PurchaseLinkReview[]>(getListPurchaseLinkReviewsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPurchaseLinkReviewsQueryKey = (params?: ListPurchaseLinkReviewsParams,) => {
+    return [
+    `/api/purchase-link-reviews`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPurchaseLinkReviewsQueryOptions = <TData = Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError = ErrorType<void>>(params: ListPurchaseLinkReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPurchaseLinkReviewsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPurchaseLinkReviews>>> = ({ signal }) => listPurchaseLinkReviews(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPurchaseLinkReviewsQueryResult = NonNullable<Awaited<ReturnType<typeof listPurchaseLinkReviews>>>
+export type ListPurchaseLinkReviewsQueryError = ErrorType<void>
+
+
+export function useListPurchaseLinkReviews<TData = Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError = ErrorType<void>>(
+ params: ListPurchaseLinkReviewsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPurchaseLinkReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listPurchaseLinkReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPurchaseLinkReviews<TData = Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError = ErrorType<void>>(
+ params: ListPurchaseLinkReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPurchaseLinkReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listPurchaseLinkReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPurchaseLinkReviews<TData = Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError = ErrorType<void>>(
+ params: ListPurchaseLinkReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Catalog-reviewer-only purchase link queue
+ */
+
+export function useListPurchaseLinkReviews<TData = Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError = ErrorType<void>>(
+ params: ListPurchaseLinkReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseLinkReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPurchaseLinkReviewsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getResolvePurchaseLinkReviewUrl = (id: string,) => {
+
+
+
+
+  return `/api/purchase-link-reviews/${id}/resolve`
+}
+
+/**
+ * @summary Explicitly approve or reject a pending link
+ */
+export const resolvePurchaseLinkReview = async (id: string,
+    purchaseLinkResolution: PurchaseLinkResolution, options?: Parameters<typeof customFetch>[1]): Promise<PurchaseLinkReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PurchaseLinkReceipt>(getResolvePurchaseLinkReviewUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(purchaseLinkResolution)
+  }
+);}
+
+
+
+
+
+export const getResolvePurchaseLinkReviewMutationKey = () => ['resolvePurchaseLinkReview'] as const;
+
+export const getResolvePurchaseLinkReviewMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolvePurchaseLinkReview>>, TError,ResolvePurchaseLinkReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolvePurchaseLinkReview>>, TError,ResolvePurchaseLinkReviewMutationVariables, TContext> => {
+
+const mutationKey = getResolvePurchaseLinkReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolvePurchaseLinkReview>>, ResolvePurchaseLinkReviewMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resolvePurchaseLinkReview(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolvePurchaseLinkReviewMutationResult = NonNullable<Awaited<ReturnType<typeof resolvePurchaseLinkReview>>>
+    export type ResolvePurchaseLinkReviewMutationBody = BodyType<PurchaseLinkResolution>
+    export type ResolvePurchaseLinkReviewMutationError = ErrorType<void>
+    export type ResolvePurchaseLinkReviewMutationVariables = {id: string;data: BodyType<PurchaseLinkResolution>}
+
+    /**
+ * @summary Explicitly approve or reject a pending link
+ */
+export const useResolvePurchaseLinkReview = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolvePurchaseLinkReview>>, TError,ResolvePurchaseLinkReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolvePurchaseLinkReview>>,
+        TError,
+        ResolvePurchaseLinkReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolvePurchaseLinkReviewMutationOptions(options), queryClient);
+    }
 
 export const getPreviewPinLinkUrl = () => {
 

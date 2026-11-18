@@ -9,6 +9,126 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Approved community purchase destinations only
+ */
+export const listApprovedPurchaseLinksPathIdMax = 200;
+
+
+
+export const ListApprovedPurchaseLinksParams = zod.object({
+  "id": zod.coerce.string().min(1).max(listApprovedPurchaseLinksPathIdMax)
+})
+
+export const listApprovedPurchaseLinksResponseOneNameMax = 100;
+
+export const listApprovedPurchaseLinksResponseOneUrlMax = 2048;
+
+export const listApprovedPurchaseLinksResponseOneRegionNoteMax = 500;
+
+
+
+export const ListApprovedPurchaseLinksResponseItem = zod.object({
+  "name": zod.string().min(1).max(listApprovedPurchaseLinksResponseOneNameMax),
+  "url": zod.string().min(1).max(listApprovedPurchaseLinksResponseOneUrlMax),
+  "regionNote": zod.string().max(listApprovedPurchaseLinksResponseOneRegionNoteMax).optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "reviewedAt": zod.string()
+}))
+export const ListApprovedPurchaseLinksResponse = zod.array(ListApprovedPurchaseLinksResponseItem)
+
+
+/**
+ * @summary Submit a private purchase destination for developer review
+ */
+export const suggestPurchaseLinkPathIdMax = 200;
+
+
+
+export const SuggestPurchaseLinkParams = zod.object({
+  "id": zod.coerce.string().min(1).max(suggestPurchaseLinkPathIdMax)
+})
+
+export const suggestPurchaseLinkBodyNameMax = 100;
+
+export const suggestPurchaseLinkBodyUrlMax = 2048;
+
+export const suggestPurchaseLinkBodyRegionNoteMax = 500;
+
+
+
+export const SuggestPurchaseLinkBody = zod.object({
+  "name": zod.string().min(1).max(suggestPurchaseLinkBodyNameMax),
+  "url": zod.string().min(1).max(suggestPurchaseLinkBodyUrlMax),
+  "regionNote": zod.string().max(suggestPurchaseLinkBodyRegionNoteMax).optional()
+})
+
+export const SuggestPurchaseLinkResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected'])
+})
+
+
+/**
+ * @summary Catalog-reviewer-only purchase link queue
+ */
+export const ListPurchaseLinkReviewsQueryParams = zod.object({
+  "status": zod.enum(['pending', 'approved', 'rejected'])
+})
+
+export const listPurchaseLinkReviewsResponseOneNameMax = 100;
+
+export const listPurchaseLinkReviewsResponseOneUrlMax = 2048;
+
+export const listPurchaseLinkReviewsResponseOneRegionNoteMax = 500;
+
+
+
+export const ListPurchaseLinkReviewsResponseItem = zod.object({
+  "name": zod.string().min(1).max(listPurchaseLinkReviewsResponseOneNameMax),
+  "url": zod.string().min(1).max(listPurchaseLinkReviewsResponseOneUrlMax),
+  "regionNote": zod.string().max(listPurchaseLinkReviewsResponseOneRegionNoteMax).optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected'])
+})).and(zod.object({
+  "productId": zod.string(),
+  "productName": zod.string(),
+  "brand": zod.string(),
+  "createdAt": zod.string(),
+  "reviewedAt": zod.string().optional(),
+  "resolutionNote": zod.string()
+}))
+export const ListPurchaseLinkReviewsResponse = zod.array(ListPurchaseLinkReviewsResponseItem)
+
+
+/**
+ * @summary Explicitly approve or reject a pending link
+ */
+export const resolvePurchaseLinkReviewPathIdMax = 200;
+
+
+
+export const ResolvePurchaseLinkReviewParams = zod.object({
+  "id": zod.coerce.string().min(1).max(resolvePurchaseLinkReviewPathIdMax)
+})
+
+export const resolvePurchaseLinkReviewBodyNoteMax = 2000;
+
+
+
+export const ResolvePurchaseLinkReviewBody = zod.object({
+  "action": zod.enum(['approve', 'reject']),
+  "note": zod.string().min(1).max(resolvePurchaseLinkReviewBodyNoteMax)
+})
+
+export const ResolvePurchaseLinkReviewResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected'])
+})
+
+
+/**
  * @summary Read public social or shopping page metadata for an editable moodboard pin
  */
 export const previewPinLinkBodyUrlMax = 2048;

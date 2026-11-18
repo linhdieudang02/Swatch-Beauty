@@ -87,6 +87,66 @@ export interface ProductMetadataOverride {
   excludedMatchingLinks: string[];
 }
 
+export interface PurchaseLinkInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  url: string;
+  /** @maxLength 500 */
+  regionNote?: string;
+}
+
+export type PurchaseLinkReceiptStatus = typeof PurchaseLinkReceiptStatus[keyof typeof PurchaseLinkReceiptStatus];
+
+
+export const PurchaseLinkReceiptStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface PurchaseLinkReceipt {
+  id: string;
+  status: PurchaseLinkReceiptStatus;
+}
+
+export type ApprovedPurchaseLink = PurchaseLinkInput & {
+  id: string;
+  reviewedAt: string;
+};
+
+export type PurchaseLinkReview = PurchaseLinkInput & PurchaseLinkReceipt & {
+  productId: string;
+  productName: string;
+  brand: string;
+  createdAt: string;
+  reviewedAt?: string;
+  resolutionNote: string;
+};
+
+export type PurchaseLinkResolutionAction = typeof PurchaseLinkResolutionAction[keyof typeof PurchaseLinkResolutionAction];
+
+
+export const PurchaseLinkResolutionAction = {
+  approve: 'approve',
+  reject: 'reject',
+} as const;
+
+export interface PurchaseLinkResolution {
+  action: PurchaseLinkResolutionAction;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  note: string;
+}
+
 export type ProductReportInputReason = typeof ProductReportInputReason[keyof typeof ProductReportInputReason];
 
 
@@ -348,6 +408,19 @@ export interface ProductLinkPreview {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListPurchaseLinkReviewsParams = {
+status: ListPurchaseLinkReviewsStatus;
+};
+
+export type ListPurchaseLinkReviewsStatus = typeof ListPurchaseLinkReviewsStatus[keyof typeof ListPurchaseLinkReviewsStatus];
+
+
+export const ListPurchaseLinkReviewsStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
 
 export type GetProductReviewAccess200 = {
   canReview: boolean;

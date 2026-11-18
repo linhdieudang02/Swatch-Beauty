@@ -1,4 +1,4 @@
-import { Router, type IRouter } from 'express';
+import { Router, type IRouter, type RequestHandler } from 'express';
 import { clerkClient, getAuth } from '@clerk/express';
 import { db, productMetadataOverridesTable } from '@workspace/db';
 import {
@@ -36,7 +36,7 @@ router.post('/products/:id/reports', async (req, res): Promise<void> => {
     res.status(503).json({ error: 'Your report could not be saved. Please retry.' });
   }
 });
-router.use('/product-reports', async (req, res, next): Promise<void> => {
+export const requireCatalogReviewer: RequestHandler = async (req, res, next): Promise<void> => {
   const id = getAuth(req).userId;
   if (!id) { res.status(401).json({ error: 'Sign in to review reports.' }); return; }
   try {
@@ -50,7 +50,8 @@ router.use('/product-reports', async (req, res, next): Promise<void> => {
     if (!canReview) { res.status(403).json({ error: 'Only explicitly authorized catalog reviewers can access this queue.' }); return; }
     next();
   } catch { req.log.error('Reviewer permission could not be checked'); res.status(503).json({ error: 'Could not verify reviewer access. Please retry.' }); }
-});
+};
+router.use('/product-reports', requireCatalogReviewer);
 router.get('/product-reports', async (req, res): Promise<void> => {
   const query = ListProductReportsQueryParams.safeParse(req.query);
   if (!query.success) { res.status(400).json({ error: 'Choose a valid report status.' }); return; }

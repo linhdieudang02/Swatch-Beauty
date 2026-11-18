@@ -11,6 +11,83 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /products/{id}/purchase-links:
+    get:
+      operationId: listApprovedPurchaseLinks
+      summary: Approved community purchase destinations only
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Approved destinations, without submitter identities or private notes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ApprovedPurchaseLink" } }
+        "404": { description: Shared product not found }
+        "503": { description: Links unavailable }
+        "400": { description: Invalid product ID }
+  /products/{id}/purchase-link-suggestions:
+    post:
+      operationId: suggestPurchaseLink
+      summary: Submit a private purchase destination for developer review
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PurchaseLinkInput" }
+      responses:
+        "201":
+          description: Suggestion queued, not published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseLinkReceipt" }
+        "400": { description: Invalid link }
+        "401": { description: Sign in required }
+        "404": { description: Shared product not found }
+        "409": { description: Link already known or queued }
+        "429": { description: Submission limit reached }
+        "503": { description: Suggestions unavailable }
+  /purchase-link-reviews:
+    get:
+      operationId: listPurchaseLinkReviews
+      summary: Catalog-reviewer-only purchase link queue
+      parameters:
+        - { name: status, in: query, required: true, schema: { type: string, enum: [pending, approved, rejected] } }
+      responses:
+        "200":
+          description: Latest 100 suggestions in this status, without submitter identities
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PurchaseLinkReview" } }
+        "400": { description: Invalid status }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "503": { description: Queue unavailable }
+  /purchase-link-reviews/{id}/resolve:
+    post:
+      operationId: resolvePurchaseLinkReview
+      summary: Explicitly approve or reject a pending link
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PurchaseLinkResolution" }
+      responses:
+        "200":
+          description: Decision saved with a private audit record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseLinkReceipt" }
+        "400": { description: Add a resolution note }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "404": { description: Suggestion not found }
+        "409": { description: Already reviewed or conflicts with another product }
+        "503": { description: Decision unavailable }
   /pins/preview:
     post:
       operationId: previewPinLink
@@ -270,6 +347,48 @@ components:
         id: { type: string }
         metadata: { $ref: "#/components/schemas/ProductMetadataPatch" }
         excludedMatchingLinks: { type: array, items: { type: string } }
+    PurchaseLinkInput:
+      type: object
+      additionalProperties: false
+      required: [name, url]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        url: { type: string, minLength: 1, maxLength: 2048 }
+        regionNote: { type: string, maxLength: 500 }
+    PurchaseLinkReceipt:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+    ApprovedPurchaseLink:
+      allOf:
+        - $ref: "#/components/schemas/PurchaseLinkInput"
+        - type: object
+          required: [id, reviewedAt]
+          properties:
+            id: { type: string }
+            reviewedAt: { type: string }
+    PurchaseLinkReview:
+      allOf:
+        - $ref: "#/components/schemas/PurchaseLinkInput"
+        - $ref: "#/components/schemas/PurchaseLinkReceipt"
+        - type: object
+          required: [productId, productName, brand, createdAt, resolutionNote]
+          properties:
+            productId: { type: string }
+            productName: { type: string }
+            brand: { type: string }
+            createdAt: { type: string }
+            reviewedAt: { type: string }
+            resolutionNote: { type: string }
+    PurchaseLinkResolution:
+      type: object
+      additionalProperties: false
+      required: [action, note]
+      properties:
+        action: { type: string, enum: [approve, reject] }
+        note: { type: string, minLength: 1, maxLength: 2000 }
     ProductReportInput:
       type: object
       additionalProperties: false

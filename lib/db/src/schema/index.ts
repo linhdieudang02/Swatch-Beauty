@@ -19,3 +19,4 @@
 
 export * from './catalog-products';
 export * from './product-reports';
+export * from './purchase-link-suggestions';

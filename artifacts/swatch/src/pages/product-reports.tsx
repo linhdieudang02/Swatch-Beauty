@@ -44,7 +44,7 @@ export default function ProductReportsPage() {
       <div className="px-5 pt-6">
         <Eyebrow>Reviewer queue</Eyebrow>
         <h1 className="mt-1 text-[32px] leading-tight">Product reports</h1>
-        <p className="mt-1 text-[12.5px] text-cocoa">Reporter identities are never shown. Corrections change shared metadata only, never anyone's shelf or reviews.</p>
+        <p className="mt-1 text-[12.5px] text-cocoa">Reporter identities are never shown. Corrections change shared metadata only, never anyone's shelf or reviews. Also see <Link href="/purchase-link-reviews" className="font-semibold underline underline-offset-4" data-testid="link-to-purchase-link-reviews">Purchase link reviews</Link>.</p>
         <div className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
           {STATUSES.map((s) => <Chip key={s.v} active={status === s.v} onClick={() => setStatus(s.v)} testId={`chip-status-${s.v}`}>{s.label}</Chip>)}
         </div>

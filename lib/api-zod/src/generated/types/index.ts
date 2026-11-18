@@ -7,6 +7,7 @@
  */
 
 export * from './apiError';
+export * from './approvedPurchaseLink';
 export * from './catalogConflict';
 export * from './catalogMatch';
 export * from './catalogMatches';
@@ -26,6 +27,8 @@ export * from './getProductReviewAccess200';
 export * from './healthStatus';
 export * from './listProductReportsParams';
 export * from './listProductReportsStatus';
+export * from './listPurchaseLinkReviewsParams';
+export * from './listPurchaseLinkReviewsStatus';
 export * from './pinLinkInput';
 export * from './pinLinkPreview';
 export * from './pinLinkPreviewStatus';
@@ -39,5 +42,11 @@ export * from './productReportInput';
 export * from './productReportInputReason';
 export * from './productReportResolution';
 export * from './productReportResolutionAction';
+export * from './purchaseLinkInput';
+export * from './purchaseLinkReceipt';
+export * from './purchaseLinkReceiptStatus';
+export * from './purchaseLinkResolution';
+export * from './purchaseLinkResolutionAction';
+export * from './purchaseLinkReview';
 export * from './reportReceipt';
 export * from './reportReceiptStatus';

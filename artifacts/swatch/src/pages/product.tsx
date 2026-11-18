@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ReportProduct } from '@/components/report-product';
+import { PurchaseLinks } from '@/components/purchase-links';
 import { Link, useParams } from 'wouter';
 import { motion } from 'framer-motion';
 import { Archive, ArrowUpRight, Bookmark, Share2, Star } from 'lucide-react';
@@ -149,6 +150,7 @@ export default function ProductPage() {
                 <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Purchase links open external retailer or brand sites. Catalog prices are reference values or dated snapshots, not live offers. Prices, formulas, shades, stock, and shipping may differ by retailer and region. Confirm the exact item before buying. Swatch does not sell products or earn from these links. Retailer reviews are not counted as Swatch ratings.</p>
               </div>
             )}
+            <PurchaseLinks key={p.id} productId={p.id} sharedProduct={isSharedProduct(p.id)} existingRetailers={retailers} />
             {rated ? <div className="mt-5 flex flex-col gap-1.5 rounded-[16px] bg-cream p-4">
               {dist.map((d) => (
                 <div key={d.n} className="flex items-center gap-3 text-[12px]">
