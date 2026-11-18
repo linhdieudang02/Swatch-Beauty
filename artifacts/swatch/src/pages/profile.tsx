@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { Link, useParams } from 'wouter';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { img, ME_ID, type Pin, type User } from '@/lib/data';
+import { useStore } from '@/lib/store';
+import { BackBar, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
+import { ShelfView } from './shelf';
+import { ReviewCard } from './product';
+
+const TABS = ['Moodboard', 'My Shelf', 'Reviews', 'Looks'] as const;
+
+export function MePage() {
+  const { me } = useStore();
+  return <ProfileView user={me} isMe />;
+}
+
+export function UserPage() {
+  const { id } = useParams<{ id: string }>();
+  const { userMap } = useStore();
+  const u = userMap[id];
+  if (!u) return <div><BackBar /><Empty title="No vanity at this address." /></div>;
+  return <ProfileView user={u} isMe={u.id === ME_ID} />;
+}
+
+export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose: () => void; onRemove?: () => void }) {
+  const { productMap, looks, stats } = useStore();
+  const ui = useUI();
+  if (!pin) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
+  const p = pin.productId ? productMap[pin.productId] : undefined;
+  const l = pin.lookId ? looks.find((x) => x.id === pin.lookId) : undefined;
+  const { id: _omit, ...rest } = pin;
+  void _omit;
+  return (
+    <Sheet open onClose={onClose}>
+      <div className="pt-3">
+        {pin.kind === 'note' ? (
+          <div className={cn('rounded-[20px] p-8', { blush: 'bg-blush', butter: 'bg-butter', sage: 'bg-sage/50', espresso: 'bg-espresso text-ivory', ivory: 'bg-cream' }[pin.tone ?? 'blush'])}>
+            <p className="serif text-[30px] italic leading-[1.1]">{pin.text}</p>
+          </div>
+        ) : (
+          <Img src={(pin.img ?? p?.img ?? l?.img) || ''} alt={pin.caption ?? 'Pin'} ratio={l ? 1.25 : 1} className="rounded-[20px]" />
+        )}
+        {pin.caption && <p className="serif mt-4 text-[20px] italic leading-snug">{pin.caption}</p>}
+        {p && (
+          <Link href={`/product/${p.id}`} onClick={onClose} className="mt-4 flex items-center gap-3 rounded-[16px] bg-card p-3 paper" data-testid="link-pin-product">
+            <Img src={p.img} alt={p.name} className="h-12 w-12 rounded-[10px]" />
+            <span className="min-w-0 flex-1"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="block truncate text-[14px]">{p.name}</span></span>
+            <span className="flex items-center gap-1 text-[12px]"><Stars value={stats(p.id).avg} size={10} /></span>
+          </Link>
+        )}
+        {l && (
+          <Link href={`/look/${l.id}`} onClick={onClose} className="mt-4 block rounded-[16px] bg-card p-3 paper" data-testid="link-pin-look">
+            <Eyebrow>Look &middot; {l.occasion}</Eyebrow>
+            <div className="serif text-[20px]">{l.title}</div>
+            <div className="mt-1 text-[12.5px] text-cocoa">{l.productIds.length} products used</div>
+          </Link>
+        )}
+        {pin.link && (
+          <a href={pin.link.startsWith('http') ? pin.link : `https://${pin.link}`} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 text-[13px] font-semibold underline underline-offset-4" data-testid="link-pin-external">
+            <ExternalLink className="h-3.5 w-3.5" /> {pin.link}
+          </a>
+        )}
+        <div className="mt-5 flex gap-2">
+          {onRemove && <Btn variant="line" onClick={() => { onRemove(); onClose(); }} data-testid="button-remove-pin"><Trash2 className="h-4 w-4" /> Remove</Btn>}
+          <Btn className="flex-1" onClick={() => { onClose(); ui.open({ t: 'saveToBoard', pin: rest }); }} data-testid="button-save-pin">Save to my board</Btn>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
+  const { following, actions, boards, looks, reviews, productMap } = useStore();
+  const ui = useUI();
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Moodboard');
+  const [arrange, setArrange] = useState(false);
+  const [openPin, setOpenPin] = useState<Pin | null>(null);
+  const t = user.theme;
+  const featured = boards.find((b) => b.id === user.featuredBoard);
+  const myLooks = looks.filter((l) => l.ownerId === user.id);
+  const myReviews = reviews.filter((r) => r.userId === user.id).sort((a, b) => b.createdAt - a.createdAt);
+  const followed = following.includes(user.id);
+  const pins = user.profilePins;
+  const move = (i: number, d: number) => {
+    const n = [...pins]; const j = i + d; if (j < 0 || j >= n.length) return;
+    [n[i], n[j]] = [n[j], n[i]]; actions.setProfilePins(n);
+  };
+
+  return (
+    <div style={{ background: t.bg, color: t.ink }} className={cn('min-h-[100dvh] transition-colors duration-500', t.dark && 'dark')}>
+      {/* banner */}
+      <div className="relative">
+        <div className="grid h-[210px] grid-cols-[1.3fr_1fr_0.8fr] gap-[3px] md:h-[280px] md:rounded-b-[26px] md:overflow-hidden">
+          {[0, 1, 2].map((i) => <Img key={i} src={user.banner[i] ?? user.banner[0] ?? img('m-flatlay')} alt="" className={cn('h-full', i === 1 && 'translate-y-0')} />)}
+        </div>
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2">
+          {!isMe ? <BackBar transparent /> : <span />}
+          {isMe && (
+            <Link href="/profile/edit" data-testid="link-edit-profile-icon" className="m-2 flex h-10 w-10 items-center justify-center rounded-full bg-ivory/85 text-espresso backdrop-blur"><Settings2 className="h-4 w-4" /></Link>
+          )}
+        </div>
+      </div>
+
+      <div className="relative px-5">
+        <div className="-mt-12 flex items-end justify-between">
+          <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full p-1" style={{ background: t.bg }}>
+            <span className="block h-[92px] w-[92px] overflow-hidden rounded-full"><img src={user.avatar} alt={user.name} className="h-full w-full object-cover" /></span>
+          </motion.div>
+          <div className="pb-2">
+            {isMe ? (
+              <Link href="/profile/edit" data-testid="button-edit-profile" className="inline-flex h-10 items-center gap-2 rounded-full border px-5 text-[13px] font-semibold" style={{ borderColor: `${t.ink}30` }}>
+                <Pencil className="h-3.5 w-3.5" /> Edit Profile
+              </Link>
+            ) : (
+              <button onClick={() => { actions.toggleFollow(user.id); if (!followed) ui.toast(`Following ${user.name.split(' ')[0]}`, 'Their swatches will show up on Home'); }} data-testid={`button-follow-${user.id}`}
+                className="inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13px] font-semibold transition active:scale-95"
+                style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
+                {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
+              </button>
+            )}
+          </div>
+        </div>
+        <h1 className="mt-3 text-[34px] font-normal leading-none" data-testid="text-profile-name">{user.name}</h1>
+        <div className="mt-1 text-[13px] opacity-70">@{user.handle} &middot; {user.vibe}</div>
+        <p className="serif mt-3 max-w-[460px] text-[18px] italic leading-snug" data-testid="text-profile-bio">{user.bio}</p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {user.tags.map((tg) => <span key={tg} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{tg}</span>)}
+        </div>
+        <div className="mt-4 flex gap-6 text-[13px]">
+          <span><b className="serif text-[19px] font-normal">{compact(user.followers)}</b> <span className="opacity-70">followers</span></span>
+          <span><b className="serif text-[19px] font-normal">{isMe ? following.length : user.following}</b> <span className="opacity-70">following</span></span>
+          <span><b className="serif text-[19px] font-normal">{myReviews.length}</b> <span className="opacity-70">rated</span></span>
+        </div>
+      </div>
+
+      {/* top shelf */}
+      <section className="mt-8">
+        <div className="mb-3 flex items-end justify-between px-5">
+          <div><div className="eyebrow opacity-70">The five</div><h2 className="text-[24px] leading-none">{isMe ? 'My' : `${user.name.split(' ')[0]}'s`} Top Shelf</h2></div>
+          {isMe && <button onClick={() => ui.open({ t: 'topShelf' })} className="text-[12.5px] font-semibold underline underline-offset-4" data-testid="button-edit-topshelf">Edit and reorder</button>}
+        </div>
+        <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-5 pb-2">
+          {user.topShelf.map((id, i) => {
+            const p = productMap[id];
+            if (!p) return null;
+            return (
+              <Link key={id} href={`/product/${id}`} className="w-[132px] shrink-0 snap-start md:w-[160px]" data-testid={`card-topshelf-${id}`}>
+                <div className="relative">
+                  <Img src={p.img} alt={p.name} ratio={1.3} className="rounded-[14px]" />
+                  <span className="serif absolute left-2 top-1 text-[34px] italic leading-none text-ivory drop-shadow">{i + 1}</span>
+                </div>
+                <div className="mt-1.5 truncate text-[12px] opacity-80">{p.name}</div>
+              </Link>
+            );
+          })}
+          {isMe && user.topShelf.length < 5 && (
+            <button onClick={() => ui.open({ t: 'topShelf' })} className="flex aspect-[1/1.3] w-[132px] shrink-0 items-center justify-center rounded-[14px] border border-dashed border-current/30" data-testid="button-topshelf-add"><Plus className="h-5 w-5 opacity-60" /></button>
+          )}
+        </div>
+      </section>
+
+      {/* featured board */}
+      {featured && (
+        <section className="mt-6 px-5">
+          <Link href={`/board/${featured.id}`} className="flex items-center gap-4 rounded-[20px] p-3" style={{ background: t.dark ? t.soft : `${t.accent}1f` }} data-testid="link-featured-board">
+            <BoardCover board={featured} className="w-[132px] shrink-0 rounded-[12px]" />
+            <div className="min-w-0">
+              <div className="eyebrow opacity-70">Featured board</div>
+              <div className="serif text-[22px] leading-tight">{featured.title}</div>
+              <div className="mt-1 line-clamp-2 text-[12.5px] opacity-75">{featured.desc}</div>
+            </div>
+          </Link>
+        </section>
+      )}
+
+      {/* tabs */}
+      <div className="sticky top-0 z-20 mt-8 backdrop-blur-md" style={{ background: `${t.bg}e6` }}>
+        <div className="flex border-b border-current/10 px-3">
+          {TABS.map((x) => (
+            <button key={x} onClick={() => setTab(x)} className={cn('relative flex-1 py-3.5 text-[13px] font-semibold transition', tab === x ? 'opacity-100' : 'opacity-50')} data-testid={`tab-profile-${x}`}>
+              {x}
+              {tab === x && <motion.span layoutId={`ptab-${user.id}`} className="absolute inset-x-4 -bottom-px h-[2px] rounded-full" style={{ background: t.accent }} />}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="px-4 pb-10 pt-5">
+          {tab === 'Moodboard' && (
+            <>
+              {isMe && (
+                <div className="mb-4 flex gap-2">
+                  <Btn size="sm" onClick={() => ui.open({ t: 'addPin', toProfile: true })} data-testid="button-add-profile-pin"><Plus className="h-3.5 w-3.5" /> Add pin</Btn>
+                  <Btn size="sm" variant="line" className="!text-current" onClick={() => setArrange((a) => !a)} data-testid="button-arrange-pins">
+                    {arrange ? <><Check className="h-3.5 w-3.5" /> Done</> : <><GripVertical className="h-3.5 w-3.5" /> Arrange</>}
+                  </Btn>
+                </div>
+              )}
+              {pins.length === 0 ? (
+                <Empty title="A blank canvas for your beauty era." line={isMe ? 'Pin a photo, a product, a note to self.' : undefined} img={img('m-peony')} />
+              ) : (
+                <Masonry>
+                  {pins.map((pin, i) => (
+                    <PinCard key={pin.id} pin={pin} onOpen={() => (arrange ? undefined : setOpenPin(pin))} overlay={arrange ? (
+                      <div className="absolute inset-0 flex items-start justify-end gap-1 rounded-[14px] bg-espresso/25 p-2">
+                        <button onClick={() => move(i, -1)} disabled={i === 0} className="flex h-8 w-8 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-up-${pin.id}`}><ArrowUp className="h-4 w-4" /></button>
+                        <button onClick={() => move(i, 1)} disabled={i === pins.length - 1} className="flex h-8 w-8 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-down-${pin.id}`}><ArrowDown className="h-4 w-4" /></button>
+                        <button onClick={() => actions.removeProfilePin(pin.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-ivory text-destructive" data-testid={`button-pin-remove-${pin.id}`}><Trash2 className="h-4 w-4" /></button>
+                        <span className="serif absolute bottom-2 left-3 text-[28px] italic text-ivory drop-shadow">{i + 1}</span>
+                      </div>
+                    ) : undefined} />
+                  ))}
+                </Masonry>
+              )}
+            </>
+          )}
+          {tab === 'My Shelf' && <ShelfView user={user} editable={isMe} />}
+          {tab === 'Reviews' && (myReviews.length ? <div className="grid gap-3 md:grid-cols-2">{myReviews.map((r) => <ReviewCard key={r.id} r={r} showProduct mine={isMe} onEdit={isMe ? () => ui.open({ t: 'rate', pid: r.productId }) : undefined} />)}</div>
+            : <Empty title="No reviews yet." line={isMe ? 'Rate something you used this morning.' : undefined} action={isMe ? <Btn size="sm" onClick={() => ui.open({ t: 'pick', then: 'rate' })}>Rate a product</Btn> : undefined} />)}
+          {tab === 'Looks' && (
+            <>
+              {isMe && <Link href="/looks/new" className="mb-4 inline-flex h-8 items-center gap-1.5 rounded-full bg-espresso px-3 text-[12.5px] font-semibold text-ivory" data-testid="link-new-look"><Plus className="h-3.5 w-3.5" /> New look</Link>}
+              {myLooks.length ? (
+                <Masonry>
+                  {myLooks.map((l, i) => (
+                    <Link key={l.id} href={`/look/${l.id}`} className="block" data-testid={`card-profile-look-${l.id}`}>
+                      <Img src={l.img} alt={l.title} ratio={i % 2 ? 1.15 : 1.4} className="rounded-[14px]" />
+                      <div className="serif mt-1.5 text-[16px]">{l.title}</div>
+                      <div className="eyebrow text-[9px] opacity-70">{l.occasion}</div>
+                    </Link>
+                  ))}
+                </Masonry>
+              ) : <Empty title="No looks yet." line="A face, and the products that made it." />}
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
+      <PinDetail pin={openPin} onClose={() => setOpenPin(null)} onRemove={isMe && openPin ? () => actions.removeProfilePin(openPin.id) : undefined} />
+    </div>
+  );
+}

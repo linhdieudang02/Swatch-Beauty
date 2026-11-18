@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Swatch"
+description = "A personal digital vanity and beauty social app for discovering products, sharing reviews, curating moodboards, and exploring friends' beauty collections. A fully interactive frontend prototype with browser persistence."
+version = "1.0.0"
+id = "artifacts/swatch"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19384
+
+[services.development]
+run = "pnpm --filter @workspace/swatch run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/swatch", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/swatch/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19384"
+BASE_PATH = "/"

@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { Link } from 'wouter';
+import { AnimatePresence, motion } from 'framer-motion';
+import { LayoutGrid, List } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { img, PRODUCTS, type ShelfStatus, type User } from '@/lib/data';
+import { useStore } from '@/lib/store';
+import { BackBar, Btn, Chip, Empty, Eyebrow, Img, Stars, STATUS_LABEL, useUI } from '@/components/kit';
+
+const FILTERS: { k: 'all' | ShelfStatus; label: string; empty: string }[] = [
+  { k: 'all', label: 'All Products', empty: 'Your vanity is waiting. Add your first favorite.' },
+  { k: 'owned', label: 'Owned', empty: 'Nothing on the vanity yet.' },
+  { k: 'wishlist', label: 'Wishlist', empty: 'Pretty things you are dreaming about. Bookmark one to start.' },
+  { k: 'holygrail', label: 'Holy Grails', empty: 'No holy grails yet. The right one will find you.' },
+  { k: 'empty', label: 'Empties', empty: 'No empties. Use something to the last swipe and log it here.' },
+];
+
+export function ShelfView({ user, editable }: { user: User; editable?: boolean }) {
+  const { reviews, stats } = useStore();
+  const ui = useUI();
+  const [f, setF] = useState<(typeof FILTERS)[number]['k']>('all');
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const entries = Object.entries(user.shelf);
+  const items = entries
+    .filter(([, s]) => f === 'all' || s === f || (f === 'owned' && s === 'holygrail'))
+    .map(([id, s]) => ({ p: PRODUCTS.find((x) => x.id === id)!, s, r: reviews.find((r) => r.userId === user.id && r.productId === id) }))
+    .filter((x) => x.p);
+  const summary = [
+    { l: 'Owned', v: entries.filter(([, s]) => s === 'owned' || s === 'holygrail').length },
+    { l: 'Rated', v: reviews.filter((r) => r.userId === user.id).length },
+    { l: 'Holy grails', v: entries.filter(([, s]) => s === 'holygrail').length },
+    { l: 'Wishlist', v: entries.filter(([, s]) => s === 'wishlist').length },
+  ];
+  const open = (id: string) => ui.open({ t: 'shelf', pid: id });
+  const fe = FILTERS.find((x) => x.k === f)!;
+
+  return (
+    <div>
+      <div className="grid grid-cols-4 overflow-hidden rounded-[18px] border border-current/10">
+        {summary.map((s, i) => (
+          <div key={s.l} className={cn('px-2 py-3 text-center', i > 0 && 'border-l border-current/10')}>
+            <div className="serif text-[26px] leading-none" data-testid={`text-summary-${s.l}`}>{s.v}</div>
+            <div className="eyebrow mt-1 text-[8.5px] opacity-70">{s.l}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center gap-2">
+        <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto">
+          {FILTERS.map((x) => <Chip key={x.k} active={f === x.k} onClick={() => setF(x.k)} testId={`chip-shelf-${x.k}`}>{x.label}</Chip>)}
+        </div>
+        <div className="flex shrink-0 rounded-full border border-current/15 p-0.5">
+          <button onClick={() => setView('grid')} className={cn('rounded-full p-1.5', view === 'grid' && 'bg-espresso text-ivory')} data-testid="button-view-grid" aria-label="Grid view"><LayoutGrid className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setView('list')} className={cn('rounded-full p-1.5', view === 'list' && 'bg-espresso text-ivory')} data-testid="button-view-list" aria-label="List view"><List className="h-3.5 w-3.5" /></button>
+        </div>
+      </div>
+      {f === 'wishlist' && items.length > 0 && <p className="serif mt-4 text-[17px] italic opacity-80">Pretty things you are dreaming about.</p>}
+
+      <AnimatePresence mode="wait">
+        <motion.div key={`${f}-${view}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-4">
+          {items.length === 0 ? (
+            <Empty title={fe.empty} img={img('m-vanity')} action={editable ? <Btn size="sm" onClick={() => ui.open({ t: 'pick', then: 'shelf' })} data-testid="button-shelf-add-first">Add a product</Btn> : undefined} />
+          ) : view === 'grid' ? (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+              {items.map(({ p, s, r }, i) => {
+                const body = (
+                  <>
+                    <div className="relative overflow-hidden rounded-[14px] bg-card">
+                      <Img src={p.img} alt={p.name} ratio={1.15} className={cn(s === 'empty' && 'opacity-60 grayscale-[40%]')} />
+                      <span className={cn('absolute left-2 top-2 rounded-[4px] px-1.5 py-[2px] text-[9.5px] font-bold uppercase tracking-[0.12em]', s === 'holygrail' ? 'bg-butter text-espresso' : s === 'wishlist' ? 'bg-blush text-espresso' : s === 'empty' ? 'bg-espresso text-ivory' : 'bg-ivory/90 text-espresso')}>{STATUS_LABEL[s]}</span>
+                    </div>
+                    <div className="mt-2 text-left">
+                      <div className="eyebrow text-[9px] opacity-70">{p.brand}</div>
+                      <div className="line-clamp-1 text-[13.5px]">{p.name}</div>
+                      <div className="mt-1 flex items-center gap-1 text-[11px]">{r ? <><Stars value={r.rating} size={10} /> <span className="opacity-70">yours</span></> : <span className="opacity-60">Not rated &middot; {stats(p.id).avg.toFixed(1)} avg</span>}</div>
+                    </div>
+                  </>
+                );
+                return (
+                  <motion.div key={p.id} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 12) * 0.025 }}>
+                    {editable ? <button className="block w-full" onClick={() => open(p.id)} data-testid={`card-shelf-${p.id}`}>{body}</button> : <Link href={`/product/${p.id}`} className="block" data-testid={`card-shelf-${p.id}`}>{body}</Link>}
+                  </motion.div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col divide-y divide-current/10 rounded-[18px] border border-current/10">
+              {items.map(({ p, s, r }) => {
+                const body = (
+                  <>
+                    <Img src={p.img} alt={p.name} className="h-12 w-12 shrink-0 rounded-[10px]" />
+                    <span className="min-w-0 flex-1 text-left">
+                      <span className="eyebrow block text-[9px] opacity-70">{p.brand} &middot; {p.type}</span>
+                      <span className="block truncate text-[14px]">{p.name}</span>
+                    </span>
+                    {r && <span className="serif text-[15px]">{r.rating.toFixed(1)}</span>}
+                    <span className="w-[74px] text-right text-[10.5px] font-semibold uppercase tracking-[0.1em] opacity-70">{STATUS_LABEL[s]}</span>
+                  </>
+                );
+                return editable
+                  ? <button key={p.id} onClick={() => open(p.id)} className="flex items-center gap-3 p-2.5" data-testid={`row-shelf-${p.id}`}>{body}</button>
+                  : <Link key={p.id} href={`/product/${p.id}`} className="flex items-center gap-3 p-2.5" data-testid={`row-shelf-${p.id}`}>{body}</Link>;
+              })}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export default function ShelfPage() {
+  const { me } = useStore();
+  const ui = useUI();
+  return (
+    <div>
+      <div className="md:hidden"><BackBar title="" right={<Btn size="sm" variant="line" onClick={() => ui.open({ t: 'pick', then: 'shelf' })} data-testid="button-shelf-add">Add</Btn>} /></div>
+      <div className="px-5 pt-2 md:pt-8">
+        <Eyebrow>Personal collection</Eyebrow>
+        <h1 className="mb-1 mt-1 text-[40px] font-light leading-none md:text-[52px]">My Beauty <em>Shelf</em></h1>
+        <p className="serif mb-5 text-[16px] italic text-cocoa">Tap anything to rate, move, pin, or retire it.</p>
+        <ShelfView user={me} editable />
+      </div>
+    </div>
+  );
+}

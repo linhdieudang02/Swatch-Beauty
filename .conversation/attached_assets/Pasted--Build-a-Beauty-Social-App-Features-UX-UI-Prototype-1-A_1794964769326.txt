@@ -1,0 +1,692 @@
+# Build a Beauty Social App — Features & UX/UI Prototype
+
+## 1. App Concept
+
+Create a beautiful, interactive, mobile-first beauty social app called **Swatch** (working name).
+
+The app combines:
+- **Beli:** Rating, ranking, reviewing, and discovering products through friends.
+- **Pinterest:** Aesthetic moodboards, visual collections, and inspiration.
+- **Letterboxd:** Personal product diaries, lists, and taste-based profiles.
+
+The app should feel like a personal digital vanity, beauty diary, and social discovery platform.
+
+**Core user experience:**
+1. Discover makeup products.
+2. Rate and review products you've tried.
+3. Organize your beauty collection.
+4. Create beautiful, personalized moodboards.
+5. Explore other people's beauty tastes and recommendations.
+
+Build a functional, interactive frontend prototype with realistic sample content. Prioritize UX, visual quality, navigation, and interactions over backend complexity.
+
+---
+
+## 2. Visual Identity
+
+### Overall Aesthetic
+
+Create a design that feels:
+- Feminine but sophisticated
+- Playful but not childish
+- Editorial and visually curated
+- Warm, intimate, and personal
+- Inspired by beauty magazines, Pinterest, Glossier, and Rhode
+
+Avoid:
+- Generic SaaS dashboard designs
+- Excessively rounded pink buttons everywhere
+- Cluttered layouts
+- Heavy gradients
+- Too many icons or unnecessary decorative elements
+
+### Colors
+
+- Ivory `#FAF7F2` — Primary background
+- Blush `#F2DDE0` — Secondary background
+- Dusty Rose `#C98F98` — Accent
+- Butter Yellow `#F5E7B2` — Highlights
+- Sage `#A8B5A0` — Secondary accent
+- Espresso `#332B2B` — Text
+
+### Typography
+
+- Editorial serif for headings
+- Modern, clean sans-serif for body text
+- Small uppercase labels for categories
+- Beautiful typography hierarchy
+
+### Visual Components
+
+- Pinterest-style masonry grids
+- Magazine-style editorial layouts
+- Product cards with prominent images
+- Polaroid-inspired photo cards
+- Small aesthetic tags
+- Subtle shadows
+- Soft transitions
+- Minimal outlines
+
+The interface should feel like a real consumer lifestyle app, not an admin panel.
+
+---
+
+## 3. Navigation
+
+Create five bottom navigation tabs on mobile:
+
+**Home | Discover | + | Boards | Profile**
+
+Use a fixed bottom navigation bar with simple icons and labels.
+
+The center "+" button should open a beautiful bottom-sheet menu:
+
+- Rate a product
+- Add to my shelf
+- Create a moodboard
+- Add an inspiration pin
+- Create a makeup look
+
+Use smooth transitions and consistent back navigation.
+
+---
+
+## 4. Home — Social Beauty Feed
+
+### Purpose
+
+Users open the app to see what their friends are trying, loving, and recommending.
+
+### Layout
+
+At the top:
+- Friendly personalized greeting
+- Small profile avatar
+- Search icon
+- Horizontal beauty category filters
+
+Below, create several feed sections.
+
+### A. Friends' Recent Activity
+
+Examples:
+- "Sophie rated Rare Beauty Soft Pinch Liquid Blush ★★★★★"
+- "Emma added Dior Lip Glow Oil to her wishlist"
+- "Mia created a new board: Pink Blush Era"
+
+Each activity card should display:
+- User avatar and username
+- Action and timestamp
+- Product image or moodboard preview
+- Rating when relevant
+- Short review excerpt
+- Clickable product or board
+
+### B. Currently Obsessed
+
+A horizontal carousel of highly rated products among friends.
+
+Each card includes:
+- Product image
+- Brand and name
+- Community rating
+- Number of friends who love it
+
+### C. From Your Circle
+
+A visual feed of moodboards and makeup looks recently created by people the user follows.
+
+Use large, visually attractive images.
+
+### D. Trending in Beauty
+
+Show popular products and beauty aesthetics.
+
+Examples:
+- Berry lips
+- Blush layering
+- Soft matte makeup
+- Glass skin
+
+Make the home feed visually varied instead of repeating identical cards.
+
+---
+
+## 5. Discover — Explore Products and People
+
+### Purpose
+
+Help users find their next favorite product or makeup inspiration.
+
+### Top Section
+
+Create a prominent search bar:
+
+"Search products, brands, people, or aesthetics..."
+
+Below, add filter chips:
+
+- For You
+- Products
+- Looks
+- Moodboards
+- People
+
+### Product Discovery
+
+Create a two-column product grid on mobile.
+
+Each product card should display:
+- Product image
+- Brand
+- Product name
+- Average rating
+- Small heart or bookmark icon
+
+Tapping a card opens the product detail page.
+
+### Discovery Filters
+
+Allow filtering by:
+- Product category
+- Brand
+- Price range
+- Rating
+- Finish (matte, satin, dewy, shimmer)
+- Beauty aesthetic
+
+### Discover by Aesthetic
+
+Add a visual section with editorial image cards for:
+
+- Clean Girl
+- Soft Glam
+- Douyin
+- K-Beauty
+- Romantic
+- Editorial
+- Vintage
+- Minimalist
+
+Tapping an aesthetic should show relevant products, moodboards, and users.
+
+### Discover People
+
+Show user cards featuring:
+- Profile picture
+- Username
+- Beauty vibe tags
+- Mini preview of their moodboard
+- Follow button
+
+---
+
+## 6. Product Detail Page — The Beli Experience
+
+This is one of the most important screens.
+
+### Product Header
+
+Display:
+- Large product photo
+- Brand name
+- Product name
+- Product category
+- Average community rating
+- Number of reviews
+- Ranking within its category, when enough rating data exists
+
+### Primary Actions
+
+Three prominent actions:
+
+**Rate | Add to Shelf | Wishlist**
+
+The Rate button should be the strongest call to action.
+
+### Rating Experience
+
+Tapping Rate opens a bottom sheet with:
+
+1. Five-star rating selector with half-star increments
+2. Shade selector (optional)
+3. Quick reaction tags
+4. Short written review
+5. Save button
+
+Example reaction tags:
+- Holy Grail
+- Would Repurchase
+- Worth the Hype
+- Overrated
+- Long Lasting
+- Patchy
+- Good Value
+- Beautiful Finish
+
+Keep the rating process quick and enjoyable.
+
+### Product Page Sections
+
+**Overview**
+- Product details
+- Available shades
+- Average rating
+
+**Friends' Reviews**
+- Reviews from people the user follows
+- Profile pictures
+- Ratings
+- Review text
+
+**Community Reviews**
+- Other users' reviews
+- Sort by newest or highest rated
+
+**On Their Shelves**
+- Users who have added this product to their collection
+
+**Featured in Boards**
+- Moodboards featuring the product
+- Clickable previews
+
+Make the product page feel social, not like an online shopping listing.
+
+---
+
+## 7. My Shelf — Personal Beauty Collection
+
+### Concept
+
+A digital makeup vanity where users organize products they own, love, and want.
+
+### Layout
+
+At the top, show:
+
+"My Beauty Shelf"
+
+Below, include collection filters:
+
+- All Products
+- Owned
+- Wishlist
+- Holy Grails
+- Empties
+
+### Product Cards
+
+Each card includes:
+- Product image
+- Product name
+- Personal rating
+- Collection status
+
+Allow users to tap a product to:
+- Rate or edit review
+- Move between collections
+- Add to a moodboard
+- Remove from collection
+
+### Visual Options
+
+Include a toggle between:
+
+**Grid View**
+- Beautiful product photo grid
+
+**List View**
+- Compact product inventory
+
+Add a small collection summary:
+- Products owned
+- Products rated
+- Holy grails
+- Wishlist items
+
+The shelf should feel like browsing someone's real makeup collection.
+
+---
+
+## 8. User Profile — The Most Important Visual Feature
+
+Make the profile page the app's strongest and most distinctive experience.
+
+It should feel like a combination of a Pinterest board, digital scrapbook, beauty magazine, and personal vanity.
+
+### A. Profile Header
+
+Display:
+- Profile image
+- Username
+- Short personal bio
+- Beauty vibe tags
+- Followers / Following
+- Edit Profile or Follow button
+
+Example:
+
+**@sophiesvanity**
+
+"collecting pretty things & perfect pink blushes ♡"
+
+Tags:
+- Soft Glam
+- Dewy
+- Pink Blush
+- K-Beauty
+
+### B. Personalized Profile Banner
+
+Allow users to choose a cover image or collage that reflects their aesthetic.
+
+The cover should feel like a mini beauty moodboard.
+
+### C. Top Shelf
+
+Create a section called:
+
+**"My Top Shelf"**
+
+Display the user's five favorite products in a horizontal row.
+
+Use large product imagery and minimal labels.
+
+Users should be able to select and reorder their top five products.
+
+### D. Profile Moodboard
+
+This is the signature feature.
+
+Create a beautiful Pinterest-style masonry grid that combines:
+
+- Makeup inspiration images
+- Favorite product photos
+- Personal makeup selfies
+- Beauty flatlays
+- Aesthetic quotes
+- Product combinations
+- Saved makeup looks
+
+Cards should have different heights to create a natural editorial collage.
+
+Allow users to rearrange the order of pins.
+
+### E. Profile Tabs
+
+Below the profile header, include:
+
+**Moodboard | My Shelf | Reviews | Looks**
+
+Moodboard should be the default tab.
+
+### F. Personalization
+
+Allow users to:
+- Change their profile banner
+- Choose accent colors
+- Edit their beauty vibe tags
+- Pin favorite products
+- Reorder moodboard content
+- Select a featured moodboard
+- Edit their bio
+
+Profiles should feel visually different depending on the user's personality.
+
+---
+
+## 9. Moodboards — Pinterest for Beauty
+
+### Boards Overview
+
+Show the user's boards in a visually attractive grid.
+
+Each board card displays:
+- Cover collage
+- Board title
+- Number of pins
+- Short description
+
+Example boards:
+- My Dream Vanity
+- Everyday Face
+- Pink Blush Era
+- Fall Lip Combos
+- Douyin Inspiration
+- Date Night Makeup
+
+### Create Board
+
+Users can:
+1. Enter board name
+2. Add description
+3. Choose cover image
+4. Select aesthetic tags
+5. Create board
+
+### Add Pin
+
+Users can add:
+- A product from the app
+- An uploaded image
+- A short text note
+- A makeup look
+
+Allow captions and optional product links.
+
+### Board Detail
+
+Display:
+- Board title
+- Description
+- Creator
+- Pin count
+- Masonry grid
+
+Tapping a pin should open a detail view.
+
+Users should be able to save pins to their own boards.
+
+---
+
+## 10. Makeup Looks — Mini Lookbook
+
+Allow users to create makeup looks that combine inspiration images with products.
+
+### Create a Look
+
+Fields:
+- Look title
+- Photo
+- Description
+- Occasion
+- Aesthetic tags
+- Products used
+
+Example:
+
+**"Soft Pink Everyday"**
+
+Products:
+- Rare Beauty Soft Pinch Liquid Blush
+- NARS Radiant Creamy Concealer
+- Dior Addict Lip Glow
+- Maybelline Sky High Mascara
+
+### Look Detail Page
+
+Show:
+- Large look image
+- Creator
+- Products used
+- Short description
+- Save to Board button
+
+Make each product clickable.
+
+For MVP, keep look creation simple without virtual makeup application or AI.
+
+---
+
+## 11. Interactions & Micro-Animations
+
+Make the app feel polished and enjoyable.
+
+Include:
+- Smooth page transitions
+- Animated star selection
+- Heart animation when saving a product
+- Bottom sheets for quick actions
+- Toast notifications after saving
+- Subtle card hover effects
+- Skeleton loading states
+- Animated tab transitions
+- Smooth image loading
+- Clear empty states
+
+Examples of friendly microcopy:
+
+Empty Shelf:
+"Your vanity is waiting. Add your first favorite."
+
+No Reviews:
+"Be the first to spill the tea on this product."
+
+Empty Moodboard:
+"A blank canvas for your beauty era."
+
+Wishlist:
+"Pretty things you're dreaming about."
+
+Avoid overusing animations that slow down the interface.
+
+---
+
+## 12. Sample Content & User Profiles
+
+Create realistic demo content to make the app feel populated.
+
+Include at least:
+- 30 makeup products
+- 6 fictional user profiles
+- 20 sample reviews
+- 8 moodboards
+- 10 makeup looks
+
+Create distinctly different user aesthetics.
+
+For example:
+
+**Sophie — Romantic Beauty**
+- Pink blushes
+- Glossy lips
+- Soft floral imagery
+- Pastel pink profile theme
+
+**Mia — Minimalist Beauty**
+- Neutral tones
+- Everyday essentials
+- Clean product photography
+- Cream profile theme
+
+**Emma — Editorial Beauty**
+- Bold eyeshadow
+- Graphic eyeliner
+- Artistic makeup
+- Darker profile theme
+
+**Jade — K-Beauty**
+- Dewy complexion
+- Gradient lips
+- Soft pink palettes
+- Cool pastel profile theme
+
+Make the demo content visually convincing, but clearly label fictional reviews as sample content.
+
+---
+
+## 13. Functional Prototype Requirements
+
+All key UI interactions should work.
+
+Users should be able to:
+- Navigate between tabs
+- Search and filter products
+- Open product pages
+- Rate products
+- Write and edit reviews
+- Add products to collections
+- Create and edit boards
+- Add and remove pins
+- Customize their profile
+- Follow sample users
+- View sample social activity
+- Create makeup looks
+
+For this first version, use local demo data and browser persistence where appropriate.
+
+Do not spend time implementing a production backend yet.
+
+Prioritize a fully interactive, visually polished prototype that can later connect to a real database.
+
+---
+
+## 14. Mobile UX Requirements
+
+Design primarily for iPhone-sized screens.
+
+- Fixed bottom navigation
+- Comfortable thumb-friendly tap targets
+- Bottom-sheet actions
+- Responsive image grids
+- Sticky search and filters where useful
+- Easy one-handed navigation
+- Minimal typing for reviews
+- Clear save and back buttons
+
+Desktop should also be supported, with a centered app layout or adaptive multi-column interface.
+
+---
+
+## 15. Implementation Priority
+
+Build in this order:
+
+**Priority 1 — Core UI**
+1. Navigation
+2. Home feed
+3. Discover page
+4. Product detail page
+5. Profile page
+
+**Priority 2 — Core Interactions**
+1. Product rating
+2. Collections
+3. Search and filtering
+4. Following users
+
+**Priority 3 — Visual Differentiation**
+1. Pinterest-style profiles
+2. Moodboard creation
+3. Pinning products and images
+4. Top Shelf customization
+
+**Priority 4 — Additional Features**
+1. Makeup looks
+2. Profile themes
+3. Animations
+4. UI polish
+
+## Final Instructions
+
+Build the actual interactive frontend, not just static screenshots.
+
+Focus on making the app feel beautiful, personal, and socially engaging.
+
+Prioritize three user experiences above everything else:
+
+1. **Rating a product should be as easy and satisfying as rating a restaurant on Beli.**
+2. **Creating a beauty profile should feel as creative as curating a Pinterest board.**
+3. **Exploring friends' makeup collections should feel like looking through their personal vanities.**
+
+Start by creating the visual design system and the five main screens with sample data. Then make the interactions functional.

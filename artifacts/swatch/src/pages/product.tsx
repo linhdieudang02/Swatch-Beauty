@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import { Link, useParams } from 'wouter';
+import { motion } from 'framer-motion';
+import { Archive, Bookmark, Share2, Star } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { ME_ID, type Review } from '@/lib/data';
+import { useStore } from '@/lib/store';
+import { Avatar, BackBar, BoardCover, Chip, Empty, Eyebrow, HeartSave, IconBtn, Img, SectionHead, Stars, STATUS_LABEL, Tag, timeAgo, useUI } from '@/components/kit';
+
+export default function ProductPage() {
+  const { id } = useParams<{ id: string }>();
+  const { productMap, stats, rank, me, following, users, boards, userMap, actions } = useStore();
+  const ui = useUI();
+  const [sort, setSort] = useState<'newest' | 'highest'>('newest');
+  const p = productMap[id];
+  if (!p) return <div><BackBar /><Empty title="This product wandered off." line="It may have been discontinued. Tragic." /></div>;
+  const st = stats(p.id);
+  const rk = rank(p.id);
+  const status = me.shelf[p.id];
+  const mine = st.reviews.find((r) => r.userId === ME_ID);
+  const friends = st.reviews.filter((r) => following.includes(r.userId));
+  const community = st.reviews.filter((r) => r.userId !== ME_ID && !following.includes(r.userId)).sort((a, b) => (sort === 'newest' ? b.createdAt - a.createdAt : b.rating - a.rating));
+  const shelves = users.filter((u) => u.id !== ME_ID && u.shelf[p.id] && u.shelf[p.id] !== 'wishlist');
+  const inBoards = boards.filter((b) => b.pins.some((x) => x.productId === p.id));
+  const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: st.reviews.filter((r) => Math.ceil(r.rating) === n).length }));
+  const maxD = Math.max(1, ...dist.map((d) => d.c));
+
+  return (
+    <div>
+      <div className="md:grid md:grid-cols-2 md:gap-10 md:px-5 md:pt-6">
+        <div className="relative md:sticky md:top-6 md:self-start">
+          <div className="absolute inset-x-0 top-0 z-10 md:hidden"><BackBar transparent right={<IconBtn className="bg-ivory/80 backdrop-blur" onClick={() => { navigator.clipboard?.writeText(window.location.href); ui.toast('Link copied'); }} data-testid="button-share"><Share2 className="h-4 w-4" /></IconBtn>} /></div>
+          <motion.div initial={{ scale: 1.04, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6 }}>
+            <Img src={p.img} alt={p.name} ratio={1.08} className="md:rounded-[24px]" />
+          </motion.div>
+          <HeartSave productId={p.id} className="absolute bottom-4 right-4 h-10 w-10" />
+        </div>
+
+        <div className="px-5 pt-6 md:px-0 md:pt-2">
+          <div className="hidden md:block"><BackBar transparent /></div>
+          <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag><Tag tone="sage">{p.finish}</Tag></div>
+          <Eyebrow className="mt-4">{p.brand}</Eyebrow>
+          <h1 className="mt-1 text-[34px] font-normal leading-[1.02] md:text-[44px]">{p.name}</h1>
+          <div className="mt-4 flex items-end gap-5">
+            <div>
+              <div className="serif text-[52px] font-light leading-none">{st.avg.toFixed(1)}</div>
+              <Stars value={st.avg} size={14} className="mt-1" />
+            </div>
+            <div className="pb-1 text-[12.5px] leading-relaxed text-cocoa">
+              {st.count.toLocaleString()} ratings<br />
+              {rk.pos <= 3 ? <span className="font-semibold text-rosedeep">No. {rk.pos} in {p.category}</span> : <>Ranked {rk.pos} of {rk.of} in {p.category}</>}
+              <br />${p.price}
+            </div>
+          </div>
+
+          <div className="mt-6 grid grid-cols-[1.4fr_1fr_1fr] gap-2">
+            <button onClick={() => ui.open({ t: 'rate', pid: p.id })} data-testid="button-rate" className="flex h-14 items-center justify-center gap-2 rounded-[16px] bg-espresso text-[15px] font-semibold text-ivory transition active:scale-95">
+              <Star className={cn('h-4 w-4', mine && 'fill-rose text-rose')} /> {mine ? `${mine.rating.toFixed(1)} Edit` : 'Rate'}
+            </button>
+            <button onClick={() => ui.open({ t: 'shelf', pid: p.id })} data-testid="button-add-shelf" className={cn('flex h-14 flex-col items-center justify-center rounded-[16px] border text-[12px] font-semibold transition active:scale-95', status && status !== 'wishlist' ? 'border-rose bg-blush' : 'border-espresso/15')}>
+              <Archive className="mb-0.5 h-4 w-4" strokeWidth={1.6} />{status && status !== 'wishlist' ? STATUS_LABEL[status] : 'Add to Shelf'}
+            </button>
+            <button onClick={() => { if (status === 'wishlist') { actions.setShelf(p.id, null); ui.toast('Removed from wishlist'); } else { actions.setShelf(p.id, 'wishlist'); ui.toast('Saved to wishlist', 'Pretty things you are dreaming about'); } }}
+              data-testid="button-wishlist" className={cn('flex h-14 flex-col items-center justify-center rounded-[16px] border text-[12px] font-semibold transition active:scale-95', status === 'wishlist' ? 'border-rose bg-blush' : 'border-espresso/15')}>
+              <motion.span key={String(status === 'wishlist')} initial={{ scale: 0.5 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 12 }}>
+                <Bookmark className={cn('mb-0.5 h-4 w-4', status === 'wishlist' && 'fill-rosedeep text-rosedeep')} strokeWidth={1.6} />
+              </motion.span>
+              {status === 'wishlist' ? 'Wishlisted' : 'Wishlist'}
+            </button>
+          </div>
+
+          <section className="mt-8">
+            <Eyebrow className="mb-2">Overview</Eyebrow>
+            <p className="serif text-[18px] leading-snug">{p.desc}</p>
+            <Eyebrow className="mb-2 mt-5">{p.shades.length} shades</Eyebrow>
+            <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
+              {p.shades.map((s) => (
+                <div key={s.name} className="flex shrink-0 flex-col items-center gap-1.5">
+                  <span className="h-12 w-12 rounded-full ring-1 ring-espresso/10" style={{ background: `radial-gradient(circle at 35% 30%, #ffffff55, transparent 45%), ${s.hex}` }} />
+                  <span className="text-[11px] text-cocoa">{s.name}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-col gap-1.5 rounded-[16px] bg-cream p-4">
+              {dist.map((d) => (
+                <div key={d.n} className="flex items-center gap-3 text-[12px]">
+                  <span className="w-3">{d.n}</span>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-espresso/8"><motion.div initial={{ width: 0 }} animate={{ width: `${(d.c / maxD) * 100}%` }} transition={{ duration: 0.7 }} className="h-full rounded-full bg-rose" /></div>
+                  <span className="w-4 text-right text-cocoa">{d.c}</span>
+                </div>
+              ))}
+              <div className="mt-1 text-[11px] text-cocoa">Distribution of Swatch member reviews</div>
+            </div>
+          </section>
+
+          {mine && (
+            <section className="mt-8">
+              <Eyebrow className="mb-2">Your review</Eyebrow>
+              <ReviewCard r={mine} mine onEdit={() => ui.open({ t: 'rate', pid: p.id })} />
+            </section>
+          )}
+
+          <section className="mt-10">
+            <SectionHead kicker="Friends' reviews" title="What your circle thinks" />
+            {friends.length ? <div className="flex flex-col gap-3">{friends.map((r) => <ReviewCard key={r.id} r={r} />)}</div> : (
+              <div className="rounded-[18px] bg-blush/50 p-5 text-center"><p className="serif text-[17px] italic">None of your friends have rated this yet.</p></div>
+            )}
+          </section>
+
+          <section className="mt-10">
+            <SectionHead kicker="Community reviews" title="Everyone else" action={
+              <div className="flex gap-1"><Chip active={sort === 'newest'} onClick={() => setSort('newest')} testId="chip-sort-newest">Newest</Chip><Chip active={sort === 'highest'} onClick={() => setSort('highest')} testId="chip-sort-highest">Highest</Chip></div>
+            } />
+            {community.length ? <div className="flex flex-col gap-3">{community.map((r) => <ReviewCard key={r.id} r={r} />)}</div> : (
+              <Empty title="Be the first to spill the tea on this product." action={<button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[13px] font-semibold underline underline-offset-4" data-testid="button-first-review">Write a review</button>} img={p.img} />
+            )}
+          </section>
+
+          <section className="mt-10">
+            <SectionHead kicker="On their shelves" title={`${shelves.length} vanities`} />
+            {shelves.length ? (
+              <div className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
+                {shelves.map((u) => (
+                  <Link key={u.id} href={`/u/${u.id}`} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center" data-testid={`link-shelf-user-${u.id}`}>
+                    <Avatar user={u} size={60} />
+                    <span className="w-full truncate text-[11.5px]">{u.name.split(' ')[0]}</span>
+                    {u.shelf[p.id] === 'holygrail' && <span className="eyebrow text-[8.5px] text-rosedeep">Holy grail</span>}
+                  </Link>
+                ))}
+              </div>
+            ) : <p className="text-[13px] text-cocoa">Nobody has shelved this yet.</p>}
+          </section>
+
+          <section className="mb-6 mt-10">
+            <SectionHead kicker="Featured in boards" title="Where it shows up" />
+            {inBoards.length ? (
+              <div className="grid grid-cols-2 gap-3">
+                {inBoards.map((b) => (
+                  <Link key={b.id} href={`/board/${b.id}`} data-testid={`link-product-board-${b.id}`}>
+                    <BoardCover board={b} />
+                    <div className="serif mt-1.5 text-[15px]">{b.title}</div>
+                    <div className="text-[11.5px] text-cocoa">@{userMap[b.ownerId]?.handle}</div>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <button onClick={() => ui.open({ t: 'saveToBoard', pin: { kind: 'product', productId: p.id } })} className="w-full rounded-[18px] border border-dashed border-espresso/20 p-5 text-center" data-testid="button-pin-product">
+                <span className="serif text-[17px] italic">Not on any boards yet. Pin it first.</span>
+              </button>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?: boolean; onEdit?: () => void; showProduct?: boolean }) {
+  const { userMap, productMap } = useStore();
+  const u = userMap[r.userId];
+  const p = productMap[r.productId];
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className={cn('rounded-[18px] p-4', mine ? 'bg-butter/70' : 'bg-card paper')} data-testid={`card-review-${r.id}`}>
+      {showProduct && p && (
+        <Link href={`/product/${p.id}`} className="mb-3 flex items-center gap-3 border-b border-espresso/8 pb-3">
+          <Img src={p.img} alt={p.name} className="h-12 w-12 shrink-0 rounded-[10px]" />
+          <span className="min-w-0"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="serif block truncate text-[16px]">{p.name}</span></span>
+        </Link>
+      )}
+      <div className="flex items-center gap-2.5">
+        {u && <Link href={u.id === ME_ID ? '/profile' : `/u/${u.id}`}><Avatar user={u} size={30} /></Link>}
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-semibold">{mine ? 'You' : u?.name}</div>
+          <div className="flex items-center gap-2"><Stars value={r.rating} size={11} /><span className="text-[11px] text-cocoa">{timeAgo(r.createdAt)}{r.shade && ` \u00b7 ${r.shade}`}</span></div>
+        </div>
+        {mine && onEdit && <button onClick={onEdit} className="text-[12px] font-semibold underline underline-offset-4" data-testid="button-edit-review">Edit</button>}
+      </div>
+      {r.text && <p className="mt-2.5 text-[14px] leading-relaxed">{r.text}</p>}
+      {r.tags.length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{r.tags.map((t) => <Tag key={t} tone={t === 'Holy Grail' ? 'butter' : t === 'Overrated' || t === 'Patchy' ? 'sage' : 'blush'}>{t}</Tag>)}</div>}
+      {r.sample && <div className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-cocoa/70">Sample review &middot; fictional</div>}
+    </motion.div>
+  );
+}
