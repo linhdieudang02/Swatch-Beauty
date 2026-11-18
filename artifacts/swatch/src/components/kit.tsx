@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { Link, useLocation } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Bookmark, Star, X } from 'lucide-react';
@@ -38,8 +38,8 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 
 export function SectionHead({ kicker, title, action, className }: { kicker?: string; title: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('mb-4 flex items-end justify-between gap-4', className)}>
-      <div>
+    <div className={cn('mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2', className)}>
+      <div className="min-w-0">
         {kicker && <Eyebrow className="mb-1.5">{kicker}</Eyebrow>}
         <h2 className="text-[26px] leading-[1.05] font-normal">{title}</h2>
       </div>
@@ -118,12 +118,12 @@ export function Btn({ variant = 'solid', size = 'md', className, ...rest }: BtnP
     line: 'border border-espresso/20 text-espresso hover:border-espresso/50 bg-transparent',
   }[variant];
   const s = { sm: 'h-8 px-3 text-[12.5px]', md: 'h-11 px-5 text-[14px]', lg: 'h-13 px-6 text-[15px] py-3.5' }[size];
-  return <button {...rest} className={cn('inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none', v, s, className)} />;
+  return <button {...rest} className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none md:min-h-0', v, s, className)} />;
 }
 
 export function IconBtn({ children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...rest} className={cn('inline-flex h-10 w-10 items-center justify-center rounded-full text-espresso transition hover:bg-espresso/5 active:scale-90', className)}>
+    <button {...rest} className={cn('inline-flex h-10 min-h-11 w-10 min-w-11 items-center justify-center rounded-full text-espresso transition hover:bg-espresso/5 active:scale-90 md:min-h-0 md:min-w-0', className)}>
       {children}
     </button>
   );
@@ -306,14 +306,28 @@ export function Empty({ title, line, action, img }: { title: string; line?: stri
 }
 
 export function Sheet({ open, onClose, children, title, kicker }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; kicker?: string }) {
+  const [viewport, setViewport] = useState<{ height: number; width: number; top: number; left: number } | null>(null);
+  useEffect(() => {
+    const visual = window.visualViewport;
+    if (!open || !visual) return;
+    const sync = () => setViewport({ height: visual.height, width: visual.width, top: visual.offsetTop, left: visual.offsetLeft });
+    sync();
+    visual.addEventListener('resize', sync);
+    visual.addEventListener('scroll', sync);
+    return () => { visual.removeEventListener('resize', sync); visual.removeEventListener('scroll', sync); };
+  }, [open]);
+  const viewportStyle = viewport ? {
+    height: viewport.height, width: viewport.width, top: viewport.top, left: viewport.left,
+    right: 'auto', bottom: 'auto', '--sheet-viewport-height': `${viewport.height}px`,
+  } as CSSProperties : undefined;
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-center">
+        <div style={viewportStyle} className="fixed inset-0 z-[60] flex items-end justify-center md:items-center">
           <motion.div className="absolute inset-0 bg-espresso/35 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
-            role="dialog"
-            className="relative flex max-h-[92dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-ivory md:rounded-[26px]"
+            role="dialog" aria-modal="true" aria-label={title ?? kicker ?? 'Dialog'}
+            className="relative flex max-h-[calc(var(--sheet-viewport-height,100dvh)_-_max(12px,env(safe-area-inset-top)))] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-ivory md:max-h-[min(90dvh,calc(var(--sheet-viewport-height,100dvh)_-_24px))] md:rounded-[26px]"
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
@@ -321,15 +335,16 @@ export function Sheet({ open, onClose, children, title, kicker }: { open: boolea
           >
             <div className="flex justify-center pt-2.5"><span className="h-1 w-10 rounded-full bg-espresso/15" /></div>
             {(title || kicker) && (
-              <div className="flex items-start justify-between px-5 pb-2 pt-3">
-                <div>
+              <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-2 pt-3">
+                <div className="min-w-0">
                   {kicker && <Eyebrow className="mb-1">{kicker}</Eyebrow>}
-                  {title && <h3 className="text-[24px] leading-tight">{title}</h3>}
+                  {title && <h3 className="break-anywhere text-[22px] leading-tight sm:text-[24px]">{title}</h3>}
                 </div>
-                <IconBtn onClick={onClose} data-testid="button-close-sheet" className="-mr-2 -mt-1"><X className="h-5 w-5" strokeWidth={1.6} /></IconBtn>
+                <IconBtn onClick={onClose} data-testid="button-close-sheet" aria-label="Close" className="-mr-2 -mt-1 h-11 w-11 shrink-0"><X className="h-5 w-5" strokeWidth={1.6} /></IconBtn>
               </div>
             )}
-            <div className="overflow-y-auto overscroll-contain px-5 pb-[calc(24px+env(safe-area-inset-bottom))]" onPointerDownCapture={(e) => e.stopPropagation()}>{children}</div>
+            {!title && !kicker && <IconBtn onClick={onClose} data-testid="button-close-sheet" aria-label="Close" className="absolute right-2 top-2 z-10 h-11 w-11"><X className="h-5 w-5" strokeWidth={1.6} /></IconBtn>}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(24px+env(safe-area-inset-bottom))]" onPointerDownCapture={(e) => e.stopPropagation()}>{children}</div>
           </motion.div>
         </div>
       )}

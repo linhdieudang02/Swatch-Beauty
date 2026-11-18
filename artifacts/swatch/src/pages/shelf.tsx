@@ -38,22 +38,22 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
 
   return (
     <div>
-      <div className="grid grid-cols-4 overflow-hidden rounded-[18px] border border-current/10">
+      <div className="grid grid-cols-2 overflow-hidden rounded-[18px] border border-current/10 min-[380px]:grid-cols-4">
         {summary.map((s, i) => (
-          <div key={s.l} className={cn('px-2 py-3 text-center', i > 0 && 'border-l border-current/10')}>
-            <div className="serif text-[26px] leading-none" data-testid={`text-summary-${s.l}`}>{s.v}</div>
-            <div className="eyebrow mt-1 text-[8.5px] opacity-70">{s.l}</div>
+          <div key={s.l} className={cn('border-current/10 px-2 py-3 text-center', i % 2 === 1 && 'border-l', i >= 2 && 'border-t min-[380px]:border-t-0', i === 2 && 'min-[380px]:border-l')}>
+            <div className="serif text-[22px] leading-none min-[380px]:text-[26px]" data-testid={`text-summary-${s.l}`}>{s.v}</div>
+            <div className="eyebrow mt-1 break-words text-[8.5px] !tracking-[0.1em] opacity-70 min-[380px]:!tracking-[0.18em]">{s.l}</div>
           </div>
         ))}
       </div>
       <DomainToggle value={dom} onChange={setDom} className="mt-4" testPrefix="shelf" />
       <div className="mt-3 flex items-center gap-2">
-        <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto">
+        <div className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto">
           {FILTERS.map((x) => <Chip key={x.k} active={f === x.k} onClick={() => setF(x.k)} testId={`chip-shelf-${x.k}`}>{x.label}</Chip>)}
         </div>
         <div className="flex shrink-0 rounded-full border border-current/15 p-0.5">
-          <button onClick={() => setView('grid')} className={cn('rounded-full p-1.5', view === 'grid' && 'bg-espresso text-ivory')} data-testid="button-view-grid" aria-label="Grid view"><LayoutGrid className="h-3.5 w-3.5" /></button>
-          <button onClick={() => setView('list')} className={cn('rounded-full p-1.5', view === 'list' && 'bg-espresso text-ivory')} data-testid="button-view-list" aria-label="List view"><List className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setView('grid')} className={cn('flex h-9 w-9 items-center justify-center rounded-full', view === 'grid' && 'bg-espresso text-ivory')} data-testid="button-view-grid" aria-label="Grid view"><LayoutGrid className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setView('list')} className={cn('flex h-9 w-9 items-center justify-center rounded-full', view === 'list' && 'bg-espresso text-ivory')} data-testid="button-view-list" aria-label="List view"><List className="h-3.5 w-3.5" /></button>
         </div>
       </div>
       {f === 'wishlist' && items.length > 0 && <p className="serif mt-4 text-[17px] italic opacity-80">Pretty things you are dreaming about.</p>}
@@ -120,7 +120,7 @@ export default function ShelfPage() {
       <div className="md:hidden"><BackBar title="" right={<Btn size="sm" variant="line" onClick={() => ui.open({ t: 'pick', then: 'shelf' })} data-testid="button-shelf-add">Add</Btn>} /></div>
       <div className="px-5 pt-2 md:pt-8">
         <Eyebrow>Personal collection</Eyebrow>
-        <h1 className="mb-1 mt-1 text-[40px] font-light leading-none md:text-[52px]">My Beauty <em>Shelf</em></h1>
+        <h1 className="mb-1 mt-1 text-[34px] font-light leading-none min-[380px]:text-[40px] md:text-[52px]">My Beauty <em>Shelf</em></h1>
         <p className="serif mb-3 text-[16px] italic text-cocoa">Tap anything to rate, move, pin, or retire it.</p>
         <button onClick={() => nav('/products/add')} data-testid="button-shelf-add-link" className="mb-5 flex w-full items-center gap-3 rounded-[16px] border border-dashed border-espresso/20 p-3 text-left transition hover:bg-espresso/[0.03] active:scale-[0.99]">
           <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-sage/45"><Link2 className="h-4 w-4" strokeWidth={1.6} /></span>

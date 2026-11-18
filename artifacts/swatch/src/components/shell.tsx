@@ -28,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[100dvh] bg-ivory text-espresso">
       {/* desktop rail */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r border-espresso/8 bg-ivory px-5 py-7 md:flex">
+      <aside className="swatch-desktop-rail fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r border-espresso/8 bg-ivory px-5 py-7 md:flex">
         <Link href="/" data-testid="link-logo"><Wordmark className="text-[34px]" /></Link>
         <p className="serif mt-1 text-[13px] italic text-cocoa">a vanity, a diary, a moodboard</p>
         <nav className="mt-10 flex flex-col gap-1">
@@ -56,10 +56,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>}
       </aside>
 
-      <main className="md:pl-[232px]">
-        <header className="relative z-50 flex min-h-16 items-center justify-between border-b border-espresso/8 px-5 py-3 md:px-8">
-          <span className="max-w-[65%] text-xs text-cocoa">{isSignedIn ? 'Your beauty space' : 'Makeup, skincare & haircare'}</span>
-          <AccountMenu />
+      <main className="swatch-main min-w-0 md:pl-[232px]">
+        <header className="relative z-50 flex min-h-14 items-center justify-between gap-3 border-b border-espresso/8 px-4 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] sm:px-5 md:min-h-16 md:px-8 md:py-3">
+          <Link href="/" aria-label="Swatch home" className="swatch-phone-logo shrink-0 md:hidden"><Wordmark className="text-[24px]" /></Link>
+          <span className="swatch-desktop-caption hidden max-w-[65%] text-xs text-cocoa md:inline">{isSignedIn ? 'Your beauty space' : 'Makeup, skincare & haircare'}</span>
+          <div className="min-w-0 max-w-[55%] [&_summary]:max-w-full [&_summary]:truncate"><AccountMenu /></div>
         </header>
         <motion.div key={loc} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-[1180px] pb-nav">
           {children}
@@ -67,15 +68,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       {/* mobile tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-espresso/8 bg-ivory/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-        <div className="mx-auto grid h-[68px] max-w-[520px] grid-cols-5 items-center">
+      <nav aria-label="Main navigation" className="swatch-phone-tabs fixed inset-x-0 bottom-0 z-40 border-t border-espresso/8 bg-ivory/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+        <div className="mx-auto grid h-[64px] max-w-[560px] grid-cols-6 items-center px-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))]">
           {TABS.slice(0, 2).map((t) => <TabItem key={t.href} {...t} on={t.match(loc)} />)}
           <div className="flex justify-center">
-            <button onClick={() => ui.open({ t: 'create' })} data-testid="button-create" aria-label="Create"
+            <button onClick={() => ui.open({ t: 'create' })} data-testid="button-create" aria-label="New entry"
               className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-espresso text-ivory shadow-md transition active:scale-90">
               <Plus className="h-5 w-5" strokeWidth={2} />
             </button>
           </div>
+          <TabItem href="/shelf" label="Shelf" icon={Archive} on={loc.startsWith('/shelf')} />
           {TABS.slice(2).map((t) => <TabItem key={t.href} {...t} on={t.match(loc)} />)}
         </div>
       </nav>
@@ -85,9 +87,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function TabItem({ href, label, icon: Icon, on }: { href: string; label: string; icon: typeof Home; on: boolean }) {
   return (
-    <Link href={href} data-testid={`link-tab-${label.toLowerCase()}`} className="relative flex flex-col items-center gap-1 py-2">
-      <Icon className={cn('h-[21px] w-[21px] transition', on ? 'text-espresso' : 'text-cocoa/70')} strokeWidth={on ? 2 : 1.5} />
-      <span className={cn('text-[10.5px] font-semibold tracking-wide', on ? 'text-espresso' : 'text-cocoa/70')}>{label}</span>
+    <Link href={href} data-testid={`link-tab-${label.toLowerCase()}`} aria-current={on ? 'page' : undefined} className="relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-[12px] py-1.5 transition active:scale-95">
+      <Icon className={cn('h-[21px] w-[21px] transition', on ? 'text-espresso' : 'text-cocoa')} strokeWidth={on ? 2 : 1.5} />
+      <span className={cn('max-w-full truncate text-[10.5px] font-semibold tracking-wide', on ? 'text-espresso' : 'text-cocoa')}>{label}</span>
       {on && <motion.span layoutId="tabdot" className="absolute -top-px h-[2px] w-6 rounded-full bg-rose" />}
     </Link>
   );

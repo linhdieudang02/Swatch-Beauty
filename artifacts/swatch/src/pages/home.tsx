@@ -51,8 +51,8 @@ export default function HomePage() {
       <header className="sticky top-0 z-30 bg-ivory/90 backdrop-blur-md">
         <div className="flex items-center justify-between px-5 pt-4 md:pt-7">
           {isSignedIn ? <Link href="/profile" data-testid="link-home-avatar"><Avatar user={me} size={34} /></Link> : <Link href="/sign-up" className="text-xs font-semibold text-rosedeep">Join Swatch</Link>}
-          <Wordmark className="md:hidden" />
-          <Link href="/discover" data-testid="link-home-search" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-espresso/5"><Search className="h-5 w-5" strokeWidth={1.6} /></Link>
+          <Wordmark className="hidden" />
+          <Link href="/discover" data-testid="link-home-search" aria-label="Search Discover" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-espresso/5"><Search className="h-5 w-5" strokeWidth={1.6} /></Link>
         </div>
         <div className="px-5 pt-4"><DomainToggle value={dom} onChange={pickDom} testPrefix="home" /></div>
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-3 pt-3">
@@ -62,13 +62,13 @@ export default function HomePage() {
 
       <section className="px-5 pb-6 pt-3">
         <Eyebrow>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</Eyebrow>
-        <h1 className="mt-2 text-[40px] font-light leading-[0.98] md:text-[56px]">
+        <h1 className="mt-2 text-[34px] font-light leading-[0.98] min-[380px]:text-[40px] md:text-[56px]">
           {isSignedIn ? <>{greeting()}, <em className="text-rosedeep">{me.name.split(' ')[0]}</em>.</> : <>Find your next <em className="text-rosedeep">favorite.</em></>}
         </h1>
         <p className="mt-2 max-w-[420px] text-[14px] text-cocoa">{isSignedIn ? `Your circle swatched ${feed.length} new things. From blush and barrier creams to wash-day favorites, see what landed on their shelves.` : 'Discover makeup, skincare, and haircare, explore sample beauty shelves, and join to start your own diary.'}</p>
       </section>
 
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_340px] md:gap-8 md:px-5">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] md:gap-8 md:px-5">
         <div className="min-w-0">
           <section className="px-5 md:px-0">
             <SectionHead kicker="Friends' recent activity" title="On the vanity this week" />
@@ -81,7 +81,7 @@ export default function HomePage() {
             )}
           </section>
 
-          <section className="mt-10 md:hidden"><Obsessed items={obsessed} /></section>
+          <section className="mt-10 lg:hidden"><Obsessed items={obsessed} /></section>
 
           {feed.length > 3 && (
             <section className="mt-6 flex flex-col gap-4 px-5 md:px-0">
@@ -147,7 +147,7 @@ export default function HomePage() {
           </section>
         </div>
 
-        <aside className="hidden md:block">
+        <aside className="hidden min-w-0 lg:block">
           <div className="sticky top-6"><Obsessed items={obsessed} vertical /></div>
         </aside>
       </div>

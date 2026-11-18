@@ -55,14 +55,14 @@ export default function ProfileEditPage() {
         <div className="overflow-hidden rounded-[22px] paper transition-colors duration-500" style={{ background: theme.bg, color: theme.ink }}>
           <div className="grid h-[120px] grid-cols-[1.3fr_1fr_0.8fr] gap-[2px]">
             {[0, 1, 2].map((i) => (
-              <button key={i} onClick={() => setSlot(i)} className={cn('relative', slot === i && 'ring-2 ring-inset ring-rose')} data-testid={`button-banner-slot-${i}`}>
+              <button key={i} onClick={() => setSlot(i)} aria-label={`Banner photo ${i + 1}`} className={cn('relative', slot === i && 'ring-2 ring-inset ring-rose')} data-testid={`button-banner-slot-${i}`}>
                 <Img src={banner[i] ?? banner[0]} alt="" className="h-full" />
                 {slot === i && <span className="absolute bottom-1.5 left-1.5 rounded-[4px] bg-ivory/90 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-espresso">Editing</span>}
               </button>
             ))}
           </div>
           <div className="flex items-end gap-3 px-4 pb-4">
-            <button onClick={() => avRef.current?.click()} className="relative -mt-8 shrink-0 rounded-full p-1" style={{ background: theme.bg }} data-testid="button-change-avatar">
+            <button onClick={() => avRef.current?.click()} className="relative -mt-8 shrink-0 rounded-full p-1" style={{ background: theme.bg }} aria-label="Change avatar" data-testid="button-change-avatar">
               <span className="block h-16 w-16 overflow-hidden rounded-full"><img src={avatar} alt="" className="h-full w-full object-cover" /></span>
               <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-espresso text-ivory"><ImagePlus className="h-3 w-3" /></span>
             </button>
@@ -90,7 +90,7 @@ export default function ProfileEditPage() {
         </div>
 
         <Eyebrow className="mb-2 mt-7">Profile theme</Eyebrow>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
           {Object.entries(THEMES).map(([k, th]) => (
             <button key={k} onClick={() => { setThemeKey(k); setAccent(th.accent); }} className={cn('flex flex-col items-start gap-2 rounded-[14px] border p-2.5 text-left capitalize transition', themeKey === k ? 'border-espresso' : 'border-espresso/10')} style={{ background: th.bg, color: th.ink }} data-testid={`button-theme-${k}`}>
               <span className="flex gap-1"><span className="h-3.5 w-3.5 rounded-full" style={{ background: th.accent }} /><span className="h-3.5 w-3.5 rounded-full" style={{ background: th.soft }} /></span>
@@ -150,7 +150,7 @@ export default function ProfileEditPage() {
           {myBoards.map((b) => (
             <button key={b.id} onClick={() => setFeatured(featured === b.id ? undefined : b.id)} className={cn('overflow-hidden rounded-[14px] border text-left', featured === b.id ? 'border-espresso' : 'border-transparent')} data-testid={`button-featured-${b.id}`}>
               <Img src={b.cover} alt={b.title} ratio={0.8} />
-              <div className="flex items-center justify-between gap-1 p-2 text-[12px]"><span className="truncate">{b.title}</span>{featured === b.id && <Check className="h-3.5 w-3.5 shrink-0" />}</div>
+              <div className="flex items-center justify-between gap-1 p-2 text-[12px]"><span className="min-w-0 truncate">{b.title}</span>{featured === b.id && <Check className="h-3.5 w-3.5 shrink-0" />}</div>
             </button>
           ))}
         </div>
@@ -158,7 +158,7 @@ export default function ProfileEditPage() {
         <div className="mt-7 grid gap-2">
           <Btn variant="line" onClick={() => ui.open({ t: 'topShelf' })} data-testid="button-edit-topshelf-settings">Choose and reorder my Top Shelf</Btn>
           <Btn onClick={save} data-testid="button-save-profile-bottom">Save profile</Btn>
-          <button onClick={() => { if (confirm('Reset your Swatch data in this browser? Your profile edits, reviews, shelves, boards, and looks will be cleared. This cannot be undone. Your login account will not be deleted.')) { actions.reset(); ui.toast('Your local Swatch data was reset'); nav('/'); } }} className="mt-4 text-[12px] text-cocoa underline underline-offset-4" data-testid="button-reset-demo">Reset my local Swatch data</button>
+          <button onClick={() => { if (confirm('Reset your Swatch data in this browser? Your profile edits, reviews, shelves, boards, and looks will be cleared. This cannot be undone. Your login account will not be deleted.')) { actions.reset(); ui.toast('Your local Swatch data was reset'); nav('/'); } }} className="mt-4 min-h-11 text-[12px] text-cocoa underline underline-offset-4" data-testid="button-reset-demo">Reset my local Swatch data</button>
         </div>
       </div>
       <style>{`.inp{height:44px;width:100%;border-radius:14px;border:1px solid rgba(51,43,43,.12);background:#fdfbf8;padding:0 14px;font-size:14px;outline:none}.inp:focus{border-color:#C98F98}`}</style>

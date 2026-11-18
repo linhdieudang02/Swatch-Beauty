@@ -1,1 +1,2 @@
 - [Retailer link verification](retailer-link-verification.md) — search results and successful fetches can conceal removed listings or changed formulas.
+- [Subagent session authority](subagent-authority.md) — an authority mismatch requires a fresh named helper; awaiting the rejected follow-up repeats the error.

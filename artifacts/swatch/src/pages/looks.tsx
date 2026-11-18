@@ -33,14 +33,14 @@ export function LookDetailPage() {
       </div>
       <div className="px-5 pt-6 md:px-0">
         <div className="flex flex-wrap gap-1.5"><span className="eyebrow rounded-[4px] bg-butter px-2 py-1 text-espresso">{l.occasion}</span>{l.tags.map((t) => <span key={t} className="eyebrow rounded-[4px] bg-blush px-2 py-1 text-espresso">{t}</span>)}</div>
-        <h1 className="mt-3 text-[40px] font-light leading-[0.98]">{l.title}</h1>
+        <h1 className="mt-3 break-anywhere text-[34px] font-light leading-[0.98] min-[380px]:text-[40px]">{l.title}</h1>
         {u && (
           <Link href={u.id === ME_ID ? '/profile' : `/u/${u.id}`} className="mt-4 flex items-center gap-2.5" data-testid="link-look-creator">
             <Avatar user={u} size={34} /><span className="text-[13px]"><b>{u.name}</b><br /><span className="text-cocoa">@{u.handle}</span></span>
           </Link>
         )}
         <p className="serif mt-5 text-[18px] leading-snug">{l.desc}</p>
-        <div className="mt-5 flex gap-2">
+        <div className="mt-5 flex flex-wrap gap-2">
           <Btn className="flex-1" onClick={() => ui.open({ t: 'saveToBoard', pin: { kind: 'look', lookId: l.id } })} data-testid="button-save-look-board">Save to Board</Btn>
           {l.ownerId === ME_ID && <Btn variant="line" onClick={() => { if (confirm('Delete this look?')) { actions.deleteLook(l.id); ui.toast('Look deleted'); nav('/profile'); } }} data-testid="button-delete-look"><Trash2 className="h-4 w-4" /></Btn>}
         </div>
@@ -104,13 +104,13 @@ export function LookFormPage() {
     <div>
       <BackBar title="New look" right={<Btn size="sm" disabled={!valid} onClick={submit} data-testid="button-publish-look">Publish</Btn>} />
       <div className="mx-auto max-w-[620px] px-5 pb-10 pt-4">
-        <div className="grid grid-cols-[1fr_auto] gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:gap-4">
           <button onClick={() => fileRef.current?.click()} className="relative overflow-hidden rounded-[20px]" data-testid="button-upload-look-photo">
             <Img src={photo} alt="Look" ratio={1.25} />
             <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-ivory/90 px-3 py-1.5 text-[12px] font-semibold text-espresso"><ImagePlus className="h-3.5 w-3.5" /> Upload your photo</span>
           </button>
-          <div className="no-scrollbar flex max-h-[420px] w-[64px] flex-col gap-2 overflow-y-auto">
-            {PHOTOS.map((p) => <button key={p} onClick={() => setPhoto(p)} className={cn('shrink-0 overflow-hidden rounded-[10px]', photo === p && 'ring-2 ring-espresso')} data-testid="button-look-photo-option"><Img src={p} alt="" ratio={1.2} /></button>)}
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:max-h-[420px] sm:w-[64px] sm:flex-col sm:overflow-y-auto sm:overflow-x-visible sm:px-0">
+            {PHOTOS.map((p) => <button key={p} onClick={() => setPhoto(p)} className={cn('w-[56px] shrink-0 overflow-hidden rounded-[10px] sm:w-auto', photo === p && 'ring-2 ring-espresso')} aria-label="Use this photo" aria-pressed={photo === p} data-testid="button-look-photo-option"><Img src={p} alt="" ratio={1.2} /></button>)}
           </div>
         </div>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" data-testid="input-look-file" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPhoto(await fileToDataUrl(f)); }} />
@@ -124,7 +124,7 @@ export function LookFormPage() {
         <Eyebrow className="mb-2 mt-6">Aesthetic tags</Eyebrow>
         <div className="flex flex-wrap gap-2">{AESTHETIC_NAMES.map((t) => <Chip key={t} active={tags.includes(t)} onClick={() => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} testId={`chip-look-tag-${t}`}>{t}</Chip>)}</div>
 
-        <div className="mb-2 mt-6 flex items-center justify-between"><Eyebrow>Products used &middot; {prods.length}</Eyebrow><button onClick={() => setPicking(true)} className="flex items-center gap-1 text-[12.5px] font-semibold" data-testid="button-add-look-products"><Plus className="h-3.5 w-3.5" /> Add products</button></div>
+        <div className="mb-2 mt-6 flex flex-wrap items-center justify-between gap-2"><Eyebrow>Products used &middot; {prods.length}</Eyebrow><button onClick={() => setPicking(true)} className="flex min-h-10 items-center gap-1 text-[12.5px] font-semibold" data-testid="button-add-look-products"><Plus className="h-3.5 w-3.5" /> Add products</button></div>
         {prods.length === 0 ? (
           <button onClick={() => setPicking(true)} className="w-full rounded-[16px] border border-dashed border-espresso/25 p-5 text-center" data-testid="button-add-look-products-empty"><span className="serif text-[16px] italic text-cocoa">What made this face? Add at least one.</span></button>
         ) : (
@@ -134,9 +134,9 @@ export function LookFormPage() {
               return (
                 <div key={pid} className="flex items-center gap-3 rounded-[14px] bg-card p-2 paper">
                   <span className="serif w-5 text-center italic text-rosedeep">{i + 1}</span>
-                  <Img src={p.img} alt={p.name} className="h-11 w-11 rounded-[10px]" />
+                  <Img src={p.img} alt={p.name} className="h-11 w-11 shrink-0 rounded-[10px]" />
                   <span className="min-w-0 flex-1"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="block truncate text-[13.5px]">{p.name}</span></span>
-                  <button onClick={() => setProds((x) => x.filter((y) => y !== pid))} className="p-1.5 text-cocoa" data-testid={`button-remove-look-product-${pid}`}><X className="h-4 w-4" /></button>
+                  <button onClick={() => setProds((x) => x.filter((y) => y !== pid))} aria-label={`Remove ${p.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center text-cocoa" data-testid={`button-remove-look-product-${pid}`}><X className="h-4 w-4" /></button>
                 </div>
               );
             })}
@@ -149,7 +149,7 @@ export function LookFormPage() {
         {importing ? <ProductImportForm onCancel={() => setImporting(false)} onComplete={p => { setProds(ids => ids.includes(p.id) ? ids : [...ids, p.id]); setImporting(false); }} /> : <>
         <div className="sticky top-0 z-10 bg-ivory pb-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, or haircare" className="h-11 w-full rounded-full border border-espresso/15 bg-card px-4 text-[14px] outline-none" data-testid="input-look-product-search" /><DomainToggle value={pdom} onChange={setPdom} className="mt-2" testPrefix="look-pick" /></div>
         <button onClick={() => setImporting(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-espresso/20 p-3 text-sm font-semibold" data-testid="button-look-add-link"><Link2 className="h-4 w-4" />Can’t find it? Add by link</button>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3 sm:grid-cols-4">
           {products.filter((p) => inDomain(p, pdom) && `${p.brand} ${p.name} ${p.category}`.toLowerCase().includes(q.toLowerCase())).map((p) => {
             const on = prods.includes(p.id);
             return (

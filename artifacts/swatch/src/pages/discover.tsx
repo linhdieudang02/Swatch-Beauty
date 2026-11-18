@@ -95,12 +95,12 @@ export default function DiscoverPage() {
       <div className="sticky top-0 z-30 bg-ivory/92 px-5 pb-3 pt-4 backdrop-blur-md md:pt-7">
         <h1 className="mb-3 text-[34px] font-light leading-none md:text-[44px]">Discover</h1>
         <div className="flex gap-2">
-          <div className="flex flex-1 items-center gap-2 rounded-full border border-espresso/12 bg-card px-4 focus-within:border-rose">
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-espresso/12 bg-card px-4 focus-within:border-rose">
             <Search className="h-4 w-4 shrink-0 text-cocoa" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare…" className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
             {q && <button onClick={() => setQ('')} data-testid="button-clear-search"><X className="h-4 w-4 text-cocoa" /></button>}
           </div>
-          <button onClick={() => setShowF(true)} data-testid="button-filters" className={cn('relative flex h-12 w-12 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
+          <button onClick={() => setShowF(true)} data-testid="button-filters" aria-label="Filter products" className={cn('relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
             <SlidersHorizontal className="h-4 w-4" />
             {activeCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose text-[10px] font-bold">{activeCount}</span>}
           </button>
@@ -149,10 +149,10 @@ export default function DiscoverPage() {
                   {[...f.cats, ...f.brands, ...f.finishes, ...f.aesthetics, ...f.skinTypes, ...f.hairTypes, ...f.concerns, ...f.retailers].map((x) => <Tag key={x}>{x}</Tag>)}
                   {f.price !== null && <Tag tone="butter">{PRICES[f.price].l}</Tag>}
                   {f.minRating > 0 && <Tag tone="sage">{f.minRating}+ stars</Tag>}
-                  <button onClick={() => setF(EMPTY)} className="text-[12px] font-semibold underline underline-offset-4" data-testid="button-clear-filters">Clear</button>
+                  <button onClick={() => setF(EMPTY)} className="min-h-9 px-1 text-[12px] font-semibold underline underline-offset-4" data-testid="button-clear-filters">Clear</button>
                 </div>
               )}
-              <div className="mb-3 flex items-center justify-between"><Eyebrow>{products.length} products</Eyebrow><button onClick={() => nav('/products/add')} data-testid="button-discover-add-link" className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold underline underline-offset-4"><Link2 className="h-3.5 w-3.5" />Add product by link</button></div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><Eyebrow>{products.length} products</Eyebrow><button onClick={() => nav('/products/add')} data-testid="button-discover-add-link" className="inline-flex min-h-10 items-center gap-1.5 text-[12.5px] font-semibold underline underline-offset-4"><Link2 className="h-3.5 w-3.5" />Add product by link</button></div>
               {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter, switch between makeup, skincare, and haircare, or try a brand you love." action={<div className="flex gap-2"><Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn><Btn size="sm" onClick={() => nav('/products/add')} data-testid="button-empty-add-link">Add by link</Btn></div>} />}
             </>
           )}
@@ -231,7 +231,7 @@ export function AestheticPage() {
         <div className="absolute inset-x-0 top-0"><BackBar transparent /></div>
         <div className="absolute inset-x-0 bottom-0 p-6 text-ivory">
           <div className="eyebrow text-butter">Aesthetic &middot; {prods.length} products</div>
-          <h1 className="mt-2 text-[56px] font-light italic leading-[0.9]">{a.name}</h1>
+          <h1 className="mt-2 break-anywhere text-[42px] font-light italic leading-[0.92] min-[380px]:text-[56px]">{a.name}</h1>
           <p className="serif mt-3 max-w-[380px] text-[17px] text-ivory/85">{a.line}</p>
         </div>
       </div>

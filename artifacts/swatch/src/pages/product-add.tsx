@@ -201,21 +201,21 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
       {embedded ? <button onClick={onCancel} disabled={saving} className="mb-4 text-sm font-semibold underline underline-offset-4" data-testid="button-cancel-inline-import">Back to products</button> : <BackBar title="Add by link" />}
       <div className={cn('mx-auto max-w-[620px]', !embedded && 'px-5 pt-2 md:pt-6')}>
         <Eyebrow>New entry</Eyebrow>
-        <h1 className="mt-1 text-[38px] font-light leading-[0.95] md:text-[48px]">Add a product <em>by link</em></h1>
+        <h1 className="mt-1 text-[32px] font-light leading-[0.95] min-[380px]:text-[38px] md:text-[48px]">Add a product <em>by link</em></h1>
         <p className="serif mt-2 text-[16px] italic text-cocoa">Paste or drop a retailer link. We read what the page shares, you check it, and the original link stays with it.</p>
 
         <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={onDrop} data-testid="dropzone-link"
           className={cn('mt-6 rounded-[22px] border-2 border-dashed p-4 transition-colors', drag ? 'border-rose bg-blush/60' : 'border-espresso/15 bg-card')}>
-          <form onSubmit={(e) => { e.preventDefault(); void fetchPreview(); }} className="flex items-center gap-2 rounded-full border border-espresso/12 bg-ivory pl-4 pr-1.5 focus-within:border-rose">
+          <form onSubmit={(e) => { e.preventDefault(); void fetchPreview(); }} className="flex items-center gap-1.5 rounded-full border border-espresso/12 bg-ivory pl-3.5 pr-1.5 focus-within:border-rose min-[380px]:gap-2 min-[380px]:pl-4">
             <Link2 className="h-4 w-4 shrink-0 text-cocoa" />
             <input value={url} onChange={(e) => reset(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text/plain'); if (t) { e.preventDefault(); take(t); } }}
               inputMode="url" autoComplete="off" placeholder="https://www.sephora.com/product/..." className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/60" data-testid="input-product-url" />
-            {url && <button type="button" onClick={() => reset('')} aria-label="Clear link" data-testid="button-clear-url" className="p-1.5 text-cocoa"><X className="h-4 w-4" /></button>}
-            <Btn type="submit" size="sm" disabled={!url.trim() || phase === 'loading'} data-testid="button-fetch-preview">{phase === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Read'}</Btn>
+            {url && <button type="button" onClick={() => reset('')} aria-label="Clear link" data-testid="button-clear-url" className="flex h-10 w-9 shrink-0 items-center justify-center text-cocoa"><X className="h-4 w-4" /></button>}
+            <Btn type="submit" size="sm" className="h-10 shrink-0" disabled={!url.trim() || phase === 'loading'} data-testid="button-fetch-preview">{phase === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Read'}</Btn>
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-cocoa">
             <span>{drag ? 'Let go to read this link' : 'Or drag a link from another tab right here'}</span>
-            <button type="button" onClick={pasteClip} className="inline-flex items-center gap-1.5 font-semibold text-espresso underline-offset-4 hover:underline" data-testid="button-paste-clipboard"><ClipboardPaste className="h-3.5 w-3.5" /> Paste from clipboard</button>
+            <button type="button" onClick={pasteClip} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-espresso underline-offset-4 hover:underline" data-testid="button-paste-clipboard"><ClipboardPaste className="h-3.5 w-3.5" /> Paste from clipboard</button>
           </div>
         </div>
 
@@ -225,7 +225,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
               <Img src={existing.img} alt={existing.name} className="h-14 w-14 shrink-0 rounded-[12px]" />
               <div className="min-w-0 flex-1">
                 <div className="eyebrow text-[9px]">Already in Swatch</div>
-                <div className="truncate text-[14px] font-semibold">{existing.name}</div>
+                <div className="line-clamp-2 break-anywhere text-[14px] font-semibold">{existing.name}</div>
                 <div className="text-[12px] text-cocoa">Use this product instead of adding a duplicate.</div>
               </div>
               <Btn size="sm" disabled={saving} onClick={() => useExisting(existing)} data-testid="button-open-existing">Use existing <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></Btn>
@@ -239,7 +239,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
           <Eyebrow>Could this be the same product?</Eyebrow>
           <p className="mt-1 text-xs text-cocoa">Check the exact size, shade, model, and formula. Similar names are suggestions, not automatic merges.</p>
           {candidates.map(p => <button key={p.id} onClick={() => useExisting(p)} disabled={saving} className="mt-2 flex w-full items-center gap-2 rounded-xl bg-card p-2 text-left" data-testid={`button-use-match-${p.id}`}>
-            <Img src={p.img} alt={p.name} className="h-10 w-10 shrink-0 rounded-lg" /><span className="min-w-0 flex-1 text-xs"><b>{p.brand}</b><span className="block">{p.name}</span></span><span className="text-xs font-semibold">Use this</span>
+            <Img src={p.img} alt={p.name} className="h-10 w-10 shrink-0 rounded-lg" /><span className="min-w-0 flex-1 text-xs"><b>{p.brand}</b><span className="block break-anywhere">{p.name}</span></span><span className="shrink-0 text-xs font-semibold">Use this</span>
           </button>)}
           <label className="mt-3 flex items-start gap-2 text-xs"><input type="checkbox" checked={confirmDistinct} onChange={e => { setConfirmDistinct(e.target.checked); setSaveError(''); }} data-testid="checkbox-distinct-product" /><span>This is a different product or variant. Create a separate entry.</span></label>
         </div>}
@@ -276,11 +276,11 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
           {phase === 'review' && (
             <motion.div key="review" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-6">
               <StatusBanner result={result} manual={manual} hasUrl={!!parsed} />
-              <div className="mt-4 flex gap-4 rounded-[22px] bg-card p-4 paper">
-                <div className="w-24 shrink-0 overflow-hidden rounded-[14px] bg-cream"><Img src={validUrl(draft.img) ? draft.img : PLACEHOLDER} alt={draft.name || 'Product'} ratio={1.2} /></div>
+              <div className="mt-4 flex gap-3 rounded-[22px] bg-card p-3.5 paper min-[380px]:gap-4 min-[380px]:p-4">
+                <div className="w-20 shrink-0 min-[380px]:w-24 overflow-hidden rounded-[14px] bg-cream"><Img src={validUrl(draft.img) ? draft.img : PLACEHOLDER} alt={draft.name || 'Product'} ratio={1.2} /></div>
                 <div className="min-w-0 flex-1">
                   <div className="eyebrow text-[9px] text-cocoa">{draft.brand || 'Brand unknown'}</div>
-                  <div className="serif line-clamp-2 text-[19px] leading-tight" data-testid="text-preview-name">{draft.name || 'Untitled product'}</div>
+                  <div className="serif line-clamp-2 break-anywhere text-[19px] leading-tight" data-testid="text-preview-name">{draft.name || 'Untitled product'}</div>
                   <div className="mt-1 text-[12.5px] text-cocoa">{priceNum !== null && !errors.price ? `${priceNum} ${draft.currency.toUpperCase() || '(currency?)'}` : 'Price not listed'}</div>
                   {(result?.url || parsed) && <div className="mt-1 truncate text-[11px] text-cocoa/80">{result?.retailer ?? parsed?.hostname}</div>}
                 </div>
@@ -299,7 +299,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
                 )}</AnimatePresence>
                 <Field label="Name" error={touched ? errors.name : ''}><TextIn value={draft.name} onChange={(v) => set('name', v)} placeholder="Glow Recipe Watermelon Dew Drops" testId="input-name" /></Field>
                 <Field label="Brand"><TextIn value={draft.brand} onChange={(v) => set('brand', v)} placeholder="Optional" testId="input-brand" /></Field>
-                <div className="grid grid-cols-[1fr_110px] gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_92px] gap-3 min-[380px]:grid-cols-[minmax(0,1fr)_110px]">
                   <Field label="Price" hint="Leave blank if unknown" error={touched ? errors.price : ''}><TextIn value={draft.price} onChange={(v) => set('price', v)} placeholder="Not listed" inputMode="decimal" testId="input-price" /></Field>
                   <Field label="Currency" error={touched ? errors.currency : ''}><TextIn value={draft.currency} onChange={(v) => set('currency', v.toUpperCase().slice(0, 3))} placeholder="USD" testId="input-currency" /></Field>
                 </div>
@@ -315,9 +315,9 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
               <p className="mt-6 rounded-[14px] bg-cream p-3 text-[12px] leading-relaxed text-cocoa">Product details and purchase links will be shared in Swatch’s catalog so everyone can reuse one entry. Your shelf, reviews, and drafts stay separate in this browser for your account. Prices are snapshots, not live. No rating is added until you rate it.</p>
               {touched && !valid && <p className="mt-3 text-[12.5px] font-semibold text-destructive" data-testid="text-form-invalid">{errors.url || 'A few fields need you before saving.'}</p>}
               {saveError && <p role="alert" className="mt-3 text-sm text-destructive">{saveError}</p>}
-              <div className={cn('sticky mt-4 flex gap-2 bg-ivory/95 py-3 backdrop-blur md:bottom-0', embedded ? 'bottom-0' : 'bottom-[calc(80px+env(safe-area-inset-bottom))]')}>
-                <Btn variant="line" onClick={() => reset(manual ? url : '')} data-testid="button-start-over">Start over</Btn>
-                <Btn className="flex-1" disabled={saving || matching} onClick={() => void save()} data-testid="button-save-product"><Check className="mr-1.5 inline h-4 w-4" />{saving ? 'Checking & saving…' : existing ? 'Use existing product' : embedded ? 'Use product' : `Save to ${STATUS_LABEL[draft.status]}`}</Btn>
+              <div className={cn('sticky mt-4 flex gap-2 bg-ivory/95 py-3 backdrop-blur md:bottom-0', embedded ? 'bottom-0' : 'phone-save-bar bottom-[calc(80px+env(safe-area-inset-bottom))]')}>
+                <Btn variant="line" className="shrink-0 px-4" onClick={() => reset(manual ? url : '')} data-testid="button-start-over">Start over</Btn>
+                <Btn className="min-w-0 flex-1 px-4 text-center leading-tight" disabled={saving || matching} onClick={() => void save()} data-testid="button-save-product"><Check className="mr-1.5 inline h-4 w-4" />{saving ? 'Checking & saving…' : existing ? 'Use existing product' : embedded ? 'Use product' : `Save to ${STATUS_LABEL[draft.status]}`}</Btn>
               </div>
             </motion.div>
           )}
@@ -348,7 +348,7 @@ function StatusBanner({ result, manual, hasUrl }: { result: ProductLinkPreview |
 function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2"><Eyebrow>{label}</Eyebrow>{hint && <span className="text-[11px] text-cocoa/80">{hint}</span>}</div>
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2"><Eyebrow>{label}</Eyebrow>{hint && <span className="text-[11px] text-cocoa/80">{hint}</span>}</div>
       {children}
       <AnimatePresence>{error && <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-1 text-[12px] font-semibold text-destructive">{error}</motion.div>}</AnimatePresence>
     </label>

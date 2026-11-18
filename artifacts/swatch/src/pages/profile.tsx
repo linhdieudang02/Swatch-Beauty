@@ -67,7 +67,7 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
             <ExternalLink className="h-3.5 w-3.5 shrink-0" /> {pin.kind === 'link' ? `Open on ${pin.siteName || new URL(sourceLink).hostname}` : sourceLink}
           </a>
         )}
-        <div className="mt-5 flex gap-2">
+        <div className="mt-5 flex flex-wrap gap-2">
           {onRemove && <Btn variant="line" onClick={() => { onRemove(); onClose(); }} data-testid="button-remove-pin"><Trash2 className="h-4 w-4" /> Remove</Btn>}
           <Btn className="flex-1" onClick={() => { onClose(); ui.open({ t: 'saveToBoard', pin: rest }); }} data-testid="button-save-pin">Save to my board</Btn>
         </div>
@@ -103,13 +103,13 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2">
           {!isMe ? <BackBar transparent /> : <span />}
           {isMe && (
-            <Link href="/profile/edit" data-testid="link-edit-profile-icon" className="m-2 flex h-10 w-10 items-center justify-center rounded-full bg-ivory/85 text-espresso backdrop-blur"><Settings2 className="h-4 w-4" /></Link>
+            <Link href="/profile/edit" data-testid="link-edit-profile-icon" aria-label="Edit profile" className="m-2 flex h-11 w-11 items-center justify-center rounded-full bg-ivory/85 text-espresso backdrop-blur"><Settings2 className="h-4 w-4" /></Link>
           )}
         </div>
       </div>
 
       <div className="relative px-5">
-        <div className="-mt-12 flex items-end justify-between">
+        <div className="-mt-12 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full p-1" style={{ background: t.bg }}>
             <span className="block h-[92px] w-[92px] overflow-hidden rounded-full"><img src={user.avatar} alt={user.name} className="h-full w-full object-cover" /></span>
           </motion.div>
@@ -127,14 +127,14 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
             )}
           </div>
         </div>
-        <h1 className="mt-3 text-[34px] font-normal leading-none" data-testid="text-profile-name">{user.name}</h1>
+        <h1 className="mt-3 break-anywhere text-[30px] font-normal leading-[1.02] min-[380px]:text-[34px]" data-testid="text-profile-name">{user.name}</h1>
         <div className="mt-1 text-[13px] opacity-70">@{user.handle} &middot; {user.vibe}</div>
         <p className="serif mt-3 max-w-[460px] text-[18px] italic leading-snug" data-testid="text-profile-bio">{user.bio}</p>
         <ProfileLinks links={user.profileLinks} ink={t.ink} />
         <div className="mt-3 flex flex-wrap gap-1.5">
           {profileTraitTags(user.beautyTraits).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>
-        <div className="mt-4 flex gap-6 text-[13px]">
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
           <span><b className="serif text-[19px] font-normal">{compact(user.followers)}</b> <span className="opacity-70">followers</span></span>
           <span><b className="serif text-[19px] font-normal">{isMe ? following.length : user.following}</b> <span className="opacity-70">following</span></span>
           <span><b className="serif text-[19px] font-normal">{myReviews.length}</b> <span className="opacity-70">rated</span></span>
@@ -185,7 +185,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
       <div className="sticky top-0 z-20 mt-8 backdrop-blur-md" style={{ background: `${t.bg}e6` }}>
         <div className="flex border-b border-current/10 px-3">
           {TABS.map((x) => (
-            <button key={x} onClick={() => setTab(x)} className={cn('relative flex-1 py-3.5 text-[13px] font-semibold transition', tab === x ? 'opacity-100' : 'opacity-50')} data-testid={`tab-profile-${x}`}>
+            <button key={x} onClick={() => setTab(x)} className={cn('relative min-h-12 min-w-0 flex-1 px-1 py-3.5 text-[13px] font-semibold transition', tab === x ? 'opacity-100' : 'opacity-50')} data-testid={`tab-profile-${x}`}>
               {x}
               {tab === x && <motion.span layoutId={`ptab-${user.id}`} className="absolute inset-x-4 -bottom-px h-[2px] rounded-full" style={{ background: t.accent }} />}
             </button>
@@ -198,7 +198,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
           {tab === 'Moodboard' && (
             <>
               {isMe && (
-                <div className="mb-4 flex gap-2">
+                <div className="mb-4 flex flex-wrap gap-2">
                   <Btn size="sm" onClick={() => ui.open({ t: 'addPin', toProfile: true })} data-testid="button-add-profile-pin"><Plus className="h-3.5 w-3.5" /> Add pin</Btn>
                   <Btn size="sm" variant="line" className="!text-current" onClick={() => setArrange((a) => !a)} data-testid="button-arrange-pins">
                     {arrange ? <><Check className="h-3.5 w-3.5" /> Done</> : <><GripVertical className="h-3.5 w-3.5" /> Arrange</>}
@@ -212,9 +212,9 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
                   {pins.map((pin, i) => (
                     <PinCard key={pin.id} pin={pin} onOpen={() => (arrange ? undefined : setOpenPin(pin))} overlay={arrange ? (
                       <div className="absolute inset-0 flex items-start justify-end gap-1 rounded-[14px] bg-espresso/25 p-2">
-                        <button onClick={() => move(i, -1)} disabled={i === 0} className="flex h-8 w-8 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-up-${pin.id}`}><ArrowUp className="h-4 w-4" /></button>
-                        <button onClick={() => move(i, 1)} disabled={i === pins.length - 1} className="flex h-8 w-8 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-down-${pin.id}`}><ArrowDown className="h-4 w-4" /></button>
-                        <button onClick={() => actions.removeProfilePin(pin.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-ivory text-destructive" data-testid={`button-pin-remove-${pin.id}`}><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={() => move(i, -1)} disabled={i === 0} className="flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-up-${pin.id}`}><ArrowUp className="h-4 w-4" /></button>
+                        <button onClick={() => move(i, 1)} disabled={i === pins.length - 1} className="flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-down-${pin.id}`}><ArrowDown className="h-4 w-4" /></button>
+                        <button onClick={() => actions.removeProfilePin(pin.id)} className="flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-destructive" data-testid={`button-pin-remove-${pin.id}`}><Trash2 className="h-4 w-4" /></button>
                         <span className="serif absolute bottom-2 left-3 text-[28px] italic text-ivory drop-shadow">{i + 1}</span>
                       </div>
                     ) : undefined} />

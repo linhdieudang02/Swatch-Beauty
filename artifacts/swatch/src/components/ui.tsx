@@ -60,15 +60,15 @@ export function UIProvider({ children }: { children: ReactNode }) {
       <SaveToBoardSheet pin={sheet?.t === 'saveToBoard' ? sheet.pin : null} />
       <AddPinSheet state={sheet?.t === 'addPin' ? sheet : null} />
       <TopShelfSheet open={sheet?.t === 'topShelf'} />
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-[80] flex flex-col items-center gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] z-[80] flex flex-col items-center gap-2 px-4">
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div key={t.id} initial={{ y: -30, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-              className="pointer-events-auto flex items-center gap-3 rounded-full bg-espresso py-2.5 pl-2.5 pr-5 text-ivory shadow-lg" data-testid="status-toast">
+              className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-espresso py-2.5 pl-2.5 pr-5 text-ivory shadow-lg" data-testid="status-toast">
               <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.08, type: 'spring', stiffness: 500, damping: 15 }} className="flex h-7 w-7 items-center justify-center rounded-full bg-rose">
                 <Check className="h-4 w-4" strokeWidth={2.4} />
               </motion.span>
-              <div className="leading-tight">
+              <div className="min-w-0 break-anywhere leading-tight">
                 <div className="text-[13.5px] font-semibold">{t.title}</div>
                 {t.sub && <div className="serif text-[12.5px] italic text-ivory/70">{t.sub}</div>}
               </div>
@@ -303,7 +303,7 @@ function SaveToBoardSheet({ pin }: { pin: Omit<Pin, 'id'> | null }) {
           <button key={b.id} onClick={() => { if (pin) actions.addPin(b.id, pin); ui.close(); ui.toast(`Saved to ${b.title}`); }}
             className="flex items-center gap-3 rounded-[14px] p-2 text-left hover:bg-espresso/[0.03]" data-testid={`button-save-board-${b.id}`}>
             <Img src={b.cover} alt={b.title} className="h-14 w-14 shrink-0 rounded-[12px]" />
-            <span><span className="serif block text-[17px]">{b.title}</span><span className="text-[12px] text-cocoa">{b.pins.length} pins</span></span>
+            <span><span className="serif block break-anywhere text-[17px]">{b.title}</span><span className="text-[12px] text-cocoa">{b.pins.length} pins</span></span>
           </button>
         ))}
         <Btn variant="line" className="mt-3" onClick={() => { ui.close(); nav('/boards/new'); }} data-testid="button-new-board-from-save">New board</Btn>
@@ -355,7 +355,7 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
   ];
   return (
     <Sheet open={!!state} onClose={ui.close} kicker="Inspiration" title="Add a pin">
-      <div className="mt-1 grid grid-cols-5 gap-1.5">
+      <div className="mt-1 grid grid-cols-5 gap-1 sm:gap-1.5">
         {kinds.map((k) => (
           <button key={k.k} onClick={() => setKind(k.k)} data-testid={`button-pinkind-${k.k}`}
             className={cn('flex flex-col items-center gap-1.5 rounded-[14px] border py-3 text-[12px] font-semibold transition', kind === k.k ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
@@ -431,13 +431,15 @@ function TopShelfSheet({ open }: { open: boolean }) {
         {sel.map((id, i) => {
           const p = productMap[id];
           return (
-            <motion.div layout key={id} className="flex items-center gap-3 rounded-[14px] bg-card p-2 paper">
+            <motion.div layout key={id} className="grid grid-cols-[24px_44px_minmax(0,1fr)] items-center gap-2 rounded-[14px] bg-card p-2 paper sm:flex sm:gap-3">
               <span className="serif w-6 text-center text-[22px] italic text-rosedeep">{i + 1}</span>
               <Img src={p.img} alt={p.name} className="h-11 w-11 shrink-0 rounded-[10px]" />
               <span className="min-w-0 flex-1"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="block truncate text-[13.5px]">{p.name}</span></span>
-              <button onClick={() => move(i, -1)} disabled={i === 0} className="p-1.5 disabled:opacity-20" data-testid={`button-top-up-${id}`}><ArrowUp className="h-4 w-4" /></button>
-              <button onClick={() => move(i, 1)} disabled={i === sel.length - 1} className="p-1.5 disabled:opacity-20" data-testid={`button-top-down-${id}`}><ArrowDown className="h-4 w-4" /></button>
-              <button onClick={() => setSel((s) => s.filter((x) => x !== id))} className="p-1.5 text-cocoa" data-testid={`button-top-remove-${id}`}><Trash2 className="h-4 w-4" /></button>
+              <div className="col-start-3 flex justify-end gap-1 sm:contents">
+                <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-20 md:h-7 md:w-7" data-testid={`button-top-up-${id}`}><ArrowUp className="h-4 w-4" /></button>
+                <button onClick={() => move(i, 1)} disabled={i === sel.length - 1} aria-label="Move down" className="flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-20 md:h-7 md:w-7" data-testid={`button-top-down-${id}`}><ArrowDown className="h-4 w-4" /></button>
+                <button onClick={() => setSel((s) => s.filter((x) => x !== id))} aria-label="Remove" className="flex h-11 w-11 shrink-0 items-center justify-center text-cocoa md:h-7 md:w-7" data-testid={`button-top-remove-${id}`}><Trash2 className="h-4 w-4" /></button>
+              </div>
             </motion.div>
           );
         })}

@@ -53,11 +53,11 @@ export default function ProductPage() {
           <div className="hidden md:block"><BackBar transparent /></div>
           <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag>{hair ? <Tag tone="sage">Haircare</Tag> : skin ? <Tag tone="sage">Skincare</Tag> : p.finish !== 'unspecified' && <Tag tone="sage">{p.finish}</Tag>}{p.sourceUrl && <Tag tone="butter">Imported product</Tag>}</div>
           <Eyebrow className="mt-4">{p.brand}</Eyebrow>
-          <h1 className="mt-1 text-[34px] font-normal leading-[1.02] md:text-[44px]">{p.name}</h1>
-          <div className="mt-4 flex items-end gap-5">
+          <h1 className="mt-1 break-anywhere text-[28px] font-normal leading-[1.04] min-[380px]:text-[34px] md:text-[44px]">{p.name}</h1>
+          <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3">
             {rated ? (
               <div>
-                <div className="serif text-[52px] font-light leading-none" data-testid="text-avg-rating">{st.avg.toFixed(1)}</div>
+                <div className="serif text-[44px] font-light leading-none min-[380px]:text-[52px]" data-testid="text-avg-rating">{st.avg.toFixed(1)}</div>
                 <Stars value={st.avg} size={14} className="mt-1" />
               </div>
             ) : (
@@ -71,7 +71,7 @@ export default function ProductPage() {
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-[1.4fr_1fr_1fr] gap-2">
+          <div className="mt-6 grid grid-cols-[1.3fr_1fr_1fr] gap-1.5 min-[380px]:gap-2">
             <button onClick={() => ui.open({ t: 'rate', pid: p.id })} data-testid="button-rate" className="flex h-14 items-center justify-center gap-2 rounded-[16px] bg-espresso text-[15px] font-semibold text-ivory transition active:scale-95">
               <Star className={cn('h-4 w-4', mine && 'fill-rose text-rose')} /> {mine ? `${mine.rating.toFixed(1)} Edit` : 'Rate'}
             </button>
@@ -134,10 +134,10 @@ export default function ProductPage() {
                 <div className="flex flex-col gap-2">
                   {retailers.map((r) => (
                     <a key={r.name} href={r.url} target="_blank" rel="noopener noreferrer" data-testid={`link-retailer-${r.name.replace(/\s+/g, '-').toLowerCase()}`}
-                      className="group flex items-center gap-3 rounded-[16px] border border-espresso/12 bg-card p-3.5 transition hover:border-espresso/40 active:scale-[0.99]">
+                      className="group flex min-h-14 items-center gap-3 rounded-[16px] border border-espresso/12 bg-card p-3.5 transition hover:border-espresso/40 active:scale-[0.99]">
                       <span className="min-w-0 flex-1">
-                        <span className="serif block text-[17px] leading-tight">{r.kind === 'search' ? 'Search' : 'Buy at'} {r.name}</span>
-                        <span className="block text-[11.5px] text-cocoa">{r.priceLabel} &middot; {p.sourceUrl ? 'saved' : 'checked'} {r.checkedAt}{r.regionNote ? ` \u00b7 ${r.regionNote}` : ''}</span>
+                        <span className="serif block break-anywhere text-[17px] leading-tight">{r.kind === 'search' ? 'Search' : 'Buy at'} {r.name}</span>
+                        <span className="mt-0.5 block break-anywhere text-[11.5px] text-cocoa">{r.priceLabel} &middot; {p.sourceUrl ? 'saved' : 'checked'} {r.checkedAt}{r.regionNote ? ` \u00b7 ${r.regionNote}` : ''}</span>
                       </span>
                       <ArrowUpRight className="h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </a>
@@ -234,7 +234,7 @@ export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?:
       {showProduct && p && (
         <Link href={`/product/${p.id}`} className="mb-3 flex items-center gap-3 border-b border-espresso/8 pb-3">
           <Img src={p.img} alt={p.name} className="h-12 w-12 shrink-0 rounded-[10px]" />
-          <span className="min-w-0"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="serif block truncate text-[16px]">{p.name}</span></span>
+          <span className="min-w-0 flex-1"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="serif block truncate text-[16px]">{p.name}</span></span>
         </Link>
       )}
       <div className="flex items-center gap-2.5">

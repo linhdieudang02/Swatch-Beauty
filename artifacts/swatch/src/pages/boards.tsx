@@ -15,10 +15,10 @@ export default function BoardsPage() {
   const circle = boards.filter((b) => following.includes(b.ownerId));
   return (
     <div className="px-5 pt-5 md:pt-8">
-      <div className="flex items-end justify-between">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
           <Eyebrow>Moodboards</Eyebrow>
-          <h1 className="mt-1 text-[40px] font-light leading-none md:text-[52px]">Your <em>boards</em></h1>
+          <h1 className="mt-1 text-[34px] font-light leading-none min-[380px]:text-[40px] md:text-[52px]">Your <em>boards</em></h1>
         </div>
         <Btn size="sm" onClick={() => nav('/boards/new')} data-testid="button-new-board"><Plus className="h-3.5 w-3.5" /> New</Btn>
       </div>
@@ -61,12 +61,12 @@ export function BoardDetailPage() {
       <BackBar right={isMine ? (
         <>
           <Btn size="sm" variant={edit ? 'solid' : 'line'} onClick={() => setEdit((e) => !e)} data-testid="button-toggle-edit-pins">{edit ? 'Done' : 'Edit pins'}</Btn>
-          <Link href={`/board/${b.id}/edit`} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-espresso/5" data-testid="link-edit-board"><Pencil className="h-4 w-4" /></Link>
+          <Link href={`/board/${b.id}/edit`} aria-label="Edit board details" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-espresso/5" data-testid="link-edit-board"><Pencil className="h-4 w-4" /></Link>
         </>
       ) : undefined} />
       <header className="px-5 pb-6 pt-4 text-center">
         <div className="flex flex-wrap justify-center gap-1.5">{b.tags.map((t) => <span key={t} className="eyebrow rounded-[4px] bg-blush px-2 py-1 text-espresso">{t}</span>)}</div>
-        <h1 className="mx-auto mt-3 max-w-[560px] text-[42px] font-light leading-[0.98] md:text-[56px]">{b.title}</h1>
+        <h1 className="mx-auto mt-3 max-w-[560px] break-anywhere text-[34px] font-light leading-[0.98] min-[380px]:text-[42px] md:text-[56px]">{b.title}</h1>
         {b.desc && <p className="serif mx-auto mt-3 max-w-[440px] text-[17px] italic text-cocoa">{b.desc}</p>}
         {owner && (
           <Link href={isMine ? '/profile' : `/u/${owner.id}`} className="mt-4 inline-flex items-center gap-2 text-[13px]" data-testid="link-board-owner">
@@ -86,7 +86,7 @@ export function BoardDetailPage() {
           <Masonry>
             {b.pins.map((p) => (
               <PinCard key={p.id} pin={p} onOpen={() => !edit && setOpenPin(p)} overlay={edit ? (
-                <button onClick={() => { actions.removePin(b.id, p.id); ui.toast('Pin removed'); }} className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-ivory text-destructive shadow" data-testid={`button-remove-pin-${p.id}`}><X className="h-4 w-4" /></button>
+                <button onClick={() => { actions.removePin(b.id, p.id); ui.toast('Pin removed'); }} aria-label="Remove pin" className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-destructive shadow" data-testid={`button-remove-pin-${p.id}`}><X className="h-4 w-4" /></button>
               ) : undefined} />
             ))}
           </Masonry>
@@ -141,7 +141,7 @@ export function BoardFormPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-espresso/70 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-5 text-ivory">
             <div className="eyebrow text-butter">{existing ? tags.join(' \u00b7 ') || 'Moodboard' : 'Moodboard'}</div>
-            <div className="serif text-[32px] leading-none">{title || 'Untitled board'}</div>
+            <div className="serif break-anywhere text-[28px] leading-none min-[380px]:text-[32px]">{title || 'Untitled board'}</div>
           </div>
         </div>
 
@@ -151,7 +151,7 @@ export function BoardFormPage() {
         <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 140))} rows={2} placeholder="What is this board about?" className="w-full resize-none rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-board-desc" />
         <Eyebrow className="mb-2 mt-6">3 &middot; Cover image</Eyebrow>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-          <button onClick={() => fileRef.current?.click()} className="flex aspect-square items-center justify-center rounded-[12px] border border-dashed border-espresso/25" data-testid="button-upload-cover"><ImagePlus className="h-5 w-5 text-cocoa" /></button>
+          <button onClick={() => fileRef.current?.click()} className="flex aspect-square items-center justify-center rounded-[12px] border border-dashed border-espresso/25" aria-label="Upload cover photo" data-testid="button-upload-cover"><ImagePlus className="h-5 w-5 text-cocoa" /></button>
           {(cover.startsWith('data:') ? [cover, ...COVERS] : COVERS).map((c) => (
             <button key={c.slice(-40)} onClick={() => setCover(c)} className={cn('overflow-hidden rounded-[12px] ring-offset-2 ring-offset-ivory transition', cover === c && 'ring-2 ring-espresso')} data-testid="button-cover-option">
               <Img src={c} alt="" ratio={1} />
@@ -172,7 +172,7 @@ export function BoardFormPage() {
         </div>}
         {existing && (
           <button onClick={() => { if (confirm(`Delete "${existing.title}"? This cannot be undone.`)) { actions.deleteBoard(existing.id); ui.toast('Board deleted'); nav('/boards'); } }}
-            className="mx-auto mt-5 flex items-center gap-2 text-[13px] text-destructive" data-testid="button-delete-board">
+            className="mx-auto mt-5 flex min-h-11 items-center gap-2 px-3 text-[13px] text-destructive" data-testid="button-delete-board">
             <Trash2 className="h-4 w-4" /> Delete board
           </button>
         )}
