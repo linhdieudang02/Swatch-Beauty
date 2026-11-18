@@ -1,6 +1,8 @@
+import { SKINCARE_PRODUCTS } from './skincare-catalog';
+
 export const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}.jpg`;
 
-export type Category = 'Lips' | 'Cheeks' | 'Eyes' | 'Face' | 'Brows' | 'Setting';
+export type Category = 'Lips' | 'Cheeks' | 'Eyes' | 'Face' | 'Brows' | 'Setting' | 'Cleansers' | 'Toners' | 'Essences' | 'Serums' | 'Moisturizers' | 'Sunscreen' | 'Masks' | 'Eye Care' | 'Treatments';
 export type Finish = 'matte' | 'satin' | 'dewy' | 'shimmer';
 export type ShelfStatus = 'owned' | 'wishlist' | 'holygrail' | 'empty';
 
@@ -18,7 +20,12 @@ export interface Product {
   desc: string;
   baseRating: number;
   baseCount: number;
+  domain?: 'makeup' | 'skincare';
+  retailers?: { name: 'YesStyle' | 'Olive Young' | 'Sephora'; url: string; checkedAt: string; priceLabel: string; regionNote?: string }[];
+  skincare?: { skinTypes: string[]; concerns: string[]; keyIngredients: string[]; texture: string; size: string };
 }
+
+export const getProductDomain = (product: Product) => product.domain ?? 'makeup';
 
 export interface Pin {
   id: string;
@@ -120,7 +127,7 @@ export const THEMES: Record<string, Theme> = {
 
 export const ACCENTS = ['#C98F98', '#A8697A', '#9E2F3A', '#C9A24A', '#7F9277', '#A190C2', '#8A6E5A', '#332B2B'];
 
-export const CATEGORIES: Category[] = ['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting'];
+export const CATEGORIES: Category[] = ['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments'];
 export const FINISHES: Finish[] = ['matte', 'satin', 'dewy', 'shimmer'];
 
 export const AESTHETICS = [
@@ -185,9 +192,9 @@ const P: PD[] = [
   ['milk-hydro-grip', 'Milk Makeup', 'Hydro Grip Primer', 'Face', 'Primer', 38, 'dewy', ['Clean Girl', 'K-Beauty'], 'p-primer', 'Clear:#EEF1EE', 'A gripping, hydrating gel primer that makes makeup last.', 4.2, 2560],
 ];
 
-export const PRODUCTS: Product[] = P.map(([id, brand, name, category, type, price, finish, aesthetics, im, shades, desc, baseRating, baseCount]) => ({
+export const PRODUCTS: Product[] = [...P.map(([id, brand, name, category, type, price, finish, aesthetics, im, shades, desc, baseRating, baseCount]) => ({
   id, brand, name, category, type, price, finish, aesthetics, img: img(im), shades: S(shades), desc, baseRating, baseCount,
-}));
+})), ...SKINCARE_PRODUCTS];
 
 const DAY = 86400000;
 export const NOW = Date.now();
@@ -385,7 +392,9 @@ export const TRENDS = [
   { name: 'Berry lips', img: img('m-berry'), delta: '+212%', q: 'Lips' },
   { name: 'Blush layering', img: img('m-pinkflat'), delta: '+148%', q: 'Cheeks' },
   { name: 'Soft matte', img: img('m-vintage'), delta: '+76%', q: 'matte' },
-  { name: 'Glass skin', img: img('m-glass'), delta: '+131%', q: 'dewy' },
+  { name: 'Glass skin', img: img('m-glass'), delta: 'Skincare', q: 'Dryness' },
+  { name: 'SPF every day', img: SKINCARE_PRODUCTS.find((p) => p.category === 'Sunscreen')!.img, delta: 'Skincare', q: 'Sunscreen' },
+  { name: 'Hydration layers', img: SKINCARE_PRODUCTS[0].img, delta: 'Skincare', q: 'Essences' },
 ];
 
 export const DAYMS = DAY;

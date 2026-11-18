@@ -1,6 +1,6 @@
 # Swatch
 
-A mobile-first beauty social prototype for rating makeup, curating a personal shelf, and sharing beauty moodboards.
+A mobile-first beauty social prototype for rating makeup and skincare, curating a personal shelf, and sharing beauty moodboards.
 
 ## Run & Operate
 
@@ -29,6 +29,7 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 - This first version intentionally uses local demo data and browser persistence, not a production backend.
 - Do not add authentication, AI makeup application, or database infrastructure unless requested.
 - Fictional reviews must be clearly labeled as sample content.
+- Retailer catalog imports are dated snapshots, not live inventory or prices. Keep retailer source links, region/size details, and Swatch sample ratings distinct from retailer reviews.
 
 ## Product
 
@@ -41,6 +42,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - Use an ivory, blush, dusty rose, butter yellow, sage, and espresso palette with editorial serif headings and clean sans-serif body text.
 - Support iPhone-sized screens first, with fixed bottom navigation and thumb-friendly controls; also support desktop.
 - Profile tags must be structured fields: skin undertone, skin tone, skin type, hair type, and Kibbe body type—not random aesthetic tags. Leave unselected details unspecified rather than assigning them.
+- Include skincare throughout the experience alongside makeup. Source product information from YesStyle, Olive Young, and Sephora, with retailer purchase links where verified.
 
 ## Gotchas
 

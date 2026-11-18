@@ -185,7 +185,7 @@ export function ProductCard({ p, variant = 'grid', note }: { p: Product; variant
         <Eyebrow>{p.brand}</Eyebrow>
         <div className="mt-0.5 line-clamp-2 text-[14px] leading-snug text-espresso">{p.name}</div>
         <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-cocoa">
-          <Stars value={st.avg} size={11} /> <span className="font-semibold text-espresso">{st.avg.toFixed(1)}</span>
+          {st.count > 0 ? <><Stars value={st.avg} size={11} /> <span className="font-semibold text-espresso">{st.avg.toFixed(1)}</span></> : <span className="italic" data-testid={`text-unrated-${p.id}`}>Not rated yet</span>}
           {note}
         </div>
       </div>

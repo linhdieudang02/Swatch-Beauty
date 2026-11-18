@@ -3,8 +3,10 @@ import {
   ME_ID, PRODUCTS, SEED_ACTIVITY, SEED_BOARDS, SEED_LOOKS, SEED_REVIEWS, SEED_USERS,
   type Activity, type Board, type Look, type Pin, type Product, type Review, type ShelfStatus, type User,
 } from './data';
+import { SKINCARE_DEMO_ACTIVITY, SKINCARE_DEMO_BOARDS, SKINCARE_DEMO_REVIEWS, SKINCARE_DEMO_SHELVES } from './skincare-demo';
 
 interface State {
+  skincareDemoAdded?: boolean;
   users: User[];
   following: string[];
   reviews: Review[];
@@ -15,7 +17,22 @@ interface State {
 }
 
 const KEY = 'swatch:v1';
-const seed = (): State => ({
+function includeSkincareDemo(state: State): State {
+  if (state.skincareDemoAdded) return state;
+  const merge = <T extends { id: string }>(existing: T[], additions: T[]) => [
+    ...additions.filter((item) => !existing.some((old) => old.id === item.id)),
+    ...existing,
+  ];
+  return {
+    ...state, skincareDemoAdded: true,
+    users: state.users.map((u) => ({ ...u, shelf: { ...SKINCARE_DEMO_SHELVES[u.id], ...u.shelf } })),
+    boards: merge(state.boards, SKINCARE_DEMO_BOARDS),
+    reviews: merge(state.reviews, SKINCARE_DEMO_REVIEWS),
+    activity: merge(state.activity, SKINCARE_DEMO_ACTIVITY),
+  };
+}
+
+const seed = (): State => includeSkincareDemo({
   users: SEED_USERS,
   following: ['sophie', 'mia', 'jade'],
   reviews: SEED_REVIEWS,
@@ -28,7 +45,10 @@ const seed = (): State => ({
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...seed(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw) as State;
+      return includeSkincareDemo({ ...seed(), ...saved, skincareDemoAdded: saved.skincareDemoAdded ?? false });
+    }
   } catch {
     /* ignore */
   }
@@ -62,7 +82,7 @@ function useStoreValue() {
     const rs = s.reviews.filter((r) => r.productId === pid);
     const sum = rs.reduce((a, r) => a + r.rating, 0);
     const count = p.baseCount + rs.length;
-    const avg = (p.baseRating * p.baseCount + sum) / count;
+    const avg = count ? (p.baseRating * p.baseCount + sum) / count : 0;
     return { avg: Math.round(avg * 10) / 10, count, reviews: rs };
   }, [s.reviews, productMap]);
 

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { motion } from 'framer-motion';
-import { Archive, Bookmark, Share2, Star } from 'lucide-react';
+import { Archive, ArrowUpRight, Bookmark, Share2, Star } from 'lucide-react';
+import { isSkincare } from '@/components/beauty';
 import { cn } from '@/lib/utils';
 import { ME_ID, type Review } from '@/lib/data';
 import { useStore } from '@/lib/store';
@@ -24,6 +25,10 @@ export default function ProductPage() {
   const inBoards = boards.filter((b) => b.pins.some((x) => x.productId === p.id));
   const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: st.reviews.filter((r) => Math.ceil(r.rating) === n).length }));
   const maxD = Math.max(1, ...dist.map((d) => d.c));
+  const skin = isSkincare(p);
+  const rated = st.count > 0;
+  const sk = p.skincare;
+  const retailers = p.retailers ?? [];
 
   return (
     <div>
@@ -38,18 +43,23 @@ export default function ProductPage() {
 
         <div className="px-5 pt-6 md:px-0 md:pt-2">
           <div className="hidden md:block"><BackBar transparent /></div>
-          <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag><Tag tone="sage">{p.finish}</Tag></div>
+          <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag>{skin ? <Tag tone="sage">Skincare</Tag> : <Tag tone="sage">{p.finish}</Tag>}</div>
           <Eyebrow className="mt-4">{p.brand}</Eyebrow>
           <h1 className="mt-1 text-[34px] font-normal leading-[1.02] md:text-[44px]">{p.name}</h1>
           <div className="mt-4 flex items-end gap-5">
-            <div>
-              <div className="serif text-[52px] font-light leading-none">{st.avg.toFixed(1)}</div>
-              <Stars value={st.avg} size={14} className="mt-1" />
-            </div>
+            {rated ? (
+              <div>
+                <div className="serif text-[52px] font-light leading-none" data-testid="text-avg-rating">{st.avg.toFixed(1)}</div>
+                <Stars value={st.avg} size={14} className="mt-1" />
+              </div>
+            ) : (
+              <div className="serif text-[30px] font-light italic leading-none text-cocoa" data-testid="text-not-rated">Not rated yet</div>
+            )}
             <div className="pb-1 text-[12.5px] leading-relaxed text-cocoa">
-              {st.count.toLocaleString()} ratings<br />
+              {rated ? <>{st.count.toLocaleString()} rating{st.count === 1 ? '' : 's'}<br />
               {rk.pos <= 3 ? <span className="font-semibold text-rosedeep">No. {rk.pos} in {p.category}</span> : <>Ranked {rk.pos} of {rk.of} in {p.category}</>}
-              <br />${p.price}
+              <br /></> : <>No Swatch ratings yet<br /></>}
+              {skin && retailers.length ? <>Price varies by retailer</> : <>${p.price}</>}
             </div>
           </div>
 
@@ -72,6 +82,21 @@ export default function ProductPage() {
           <section className="mt-8">
             <Eyebrow className="mb-2">Overview</Eyebrow>
             <p className="serif text-[18px] leading-snug">{p.desc}</p>
+            {skin && sk && (
+              <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-espresso/10 bg-espresso/10" data-testid="section-skincare-details">
+                {[['Texture', sk.texture], ['Size', sk.size]].filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k} className="col-span-2 bg-card p-3.5 sm:col-span-1"><Eyebrow className="text-[9px]">{k}</Eyebrow><div className="serif mt-1 text-[16px] leading-tight">{v}</div></div>
+                ))}
+                {[['Skin types', sk.skinTypes], ['Concerns it targets', sk.concerns], ['Key ingredients', sk.keyIngredients]].filter(([, v]) => (v as string[]).length).map(([k, v]) => (
+                  <div key={k as string} className="col-span-2 bg-card p-3.5">
+                    <Eyebrow className="mb-2 text-[9px]">{k as string}</Eyebrow>
+                    <div className="flex flex-wrap gap-1">{(v as string[]).map((x) => <Tag key={x} tone={k === 'Key ingredients' ? 'butter' : k === 'Skin types' ? 'blush' : 'sage'}>{x}</Tag>)}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {skin && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Details come from brand and retailer listings. They describe what a product is made for, not a promised result. Patch test, and ask a dermatologist about persistent skin conditions.</p>}
+            {!skin && p.shades.length > 0 && <>
             <Eyebrow className="mb-2 mt-5">{p.shades.length} shades</Eyebrow>
             <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
               {p.shades.map((s) => (
@@ -81,7 +106,26 @@ export default function ProductPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-5 flex flex-col gap-1.5 rounded-[16px] bg-cream p-4">
+            </>}
+            {retailers.length > 0 && (
+              <div className="mt-6" data-testid="section-shop-at">
+                <Eyebrow className="mb-2">Shop at</Eyebrow>
+                <div className="flex flex-col gap-2">
+                  {retailers.map((r) => (
+                    <a key={r.name} href={r.url} target="_blank" rel="noopener noreferrer" data-testid={`link-retailer-${r.name.replace(/\s+/g, '-').toLowerCase()}`}
+                      className="group flex items-center gap-3 rounded-[16px] border border-espresso/12 bg-card p-3.5 transition hover:border-espresso/40 active:scale-[0.99]">
+                      <span className="min-w-0 flex-1">
+                        <span className="serif block text-[17px] leading-tight">{r.name}</span>
+                        <span className="block text-[11.5px] text-cocoa">{r.priceLabel} &middot; checked {r.checkedAt}{r.regionNote ? ` \u00b7 ${r.regionNote}` : ''}</span>
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Product info sourced from the linked retailer pages. Prices are a snapshot from the date shown, not live, and may differ by region or sale. Swatch does not sell products or earn from these links. Retailer reviews are not counted as Swatch ratings.</p>
+              </div>
+            )}
+            {rated ? <div className="mt-5 flex flex-col gap-1.5 rounded-[16px] bg-cream p-4">
               {dist.map((d) => (
                 <div key={d.n} className="flex items-center gap-3 text-[12px]">
                   <span className="w-3">{d.n}</span>
@@ -90,7 +134,12 @@ export default function ProductPage() {
                 </div>
               ))}
               <div className="mt-1 text-[11px] text-cocoa">Distribution of Swatch member reviews</div>
-            </div>
+            </div> : (
+              <button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="mt-5 w-full rounded-[16px] bg-cream p-4 text-left" data-testid="button-rate-first">
+                <span className="serif block text-[17px] italic">Nobody on Swatch has rated this yet.</span>
+                <span className="text-[12px] text-cocoa">Your rating would be the first. Tap to start.</span>
+              </button>
+            )}
           </section>
 
           {mine && (
@@ -112,7 +161,7 @@ export default function ProductPage() {
               <div className="flex gap-1"><Chip active={sort === 'newest'} onClick={() => setSort('newest')} testId="chip-sort-newest">Newest</Chip><Chip active={sort === 'highest'} onClick={() => setSort('highest')} testId="chip-sort-highest">Highest</Chip></div>
             } />
             {community.length ? <div className="flex flex-col gap-3">{community.map((r) => <ReviewCard key={r.id} r={r} />)}</div> : (
-              <Empty title="Be the first to spill the tea on this product." action={<button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[13px] font-semibold underline underline-offset-4" data-testid="button-first-review">Write a review</button>} img={p.img} />
+              <Empty title={skin ? 'Be the first to say how your skin took it.' : 'Be the first to spill the tea on this product.'} action={<button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[13px] font-semibold underline underline-offset-4" data-testid="button-first-review">Write a review</button>} img={p.img} />
             )}
           </section>
 

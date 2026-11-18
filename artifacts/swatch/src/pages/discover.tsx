@@ -3,18 +3,24 @@ import { Link, useParams } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AESTHETICS, CATEGORIES, FINISHES, ME_ID, PRODUCTS, type Product, type User } from '@/lib/data';
+import { AESTHETICS, FINISHES, ME_ID, PRODUCTS, type Product, type User } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { profileTraitTags } from '@/lib/profile-traits';
+import { DomainToggle, catsFor, inDomain, isSkincare, type DomainFilter } from '@/components/beauty';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
 
 const TABS = ['For You', 'Products', 'Looks', 'Moodboards', 'People'] as const;
 type Tab = (typeof TABS)[number];
 const BRANDS = Array.from(new Set(PRODUCTS.map((p) => p.brand))).sort();
+const uniq = (xs: string[]) => Array.from(new Set(xs)).sort();
+const SKIN_TYPES = uniq(PRODUCTS.flatMap((p) => p.skincare?.skinTypes ?? []));
+const CONCERNS = uniq(PRODUCTS.flatMap((p) => p.skincare?.concerns ?? []));
+const RETAILERS = uniq(PRODUCTS.flatMap((p) => (p.retailers ?? []).map((r) => r.name)));
 const PRICES = [{ l: 'Under $20', min: 0, max: 20 }, { l: '$20 to $40', min: 20, max: 40 }, { l: '$40 to $70', min: 40, max: 70 }, { l: '$70+', min: 70, max: 9999 }];
 
-interface Filters { cats: string[]; brands: string[]; price: number | null; minRating: number; finishes: string[]; aesthetics: string[] }
-const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finishes: [], aesthetics: [] };
+interface Filters { cats: string[]; brands: string[]; price: number | null; minRating: number; finishes: string[]; aesthetics: string[]; skinTypes: string[]; concerns: string[]; retailers: string[] }
+const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finishes: [], aesthetics: [], skinTypes: [], concerns: [], retailers: [] };
+type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'concerns' | 'retailers';
 
 export function PersonCard({ u }: { u: User }) {
   const { following, actions, boards } = useStore();
@@ -52,25 +58,32 @@ export default function DiscoverPage() {
   const [tab, setTab] = useState<Tab>(initialQ ? 'Products' : 'For You');
   const [f, setF] = useState<Filters>(EMPTY);
   const [showF, setShowF] = useState(false);
-  const activeCount = f.cats.length + f.brands.length + (f.price !== null ? 1 : 0) + (f.minRating ? 1 : 0) + f.finishes.length + f.aesthetics.length;
+  const [dom, setDom] = useState<DomainFilter>('all');
+  const pickDom = (d: DomainFilter) => { setDom(d); setF((x) => ({ ...x, cats: x.cats.filter((c) => catsFor(d).includes(c)), finishes: d === 'skincare' ? [] : x.finishes, aesthetics: d === 'skincare' ? [] : x.aesthetics, skinTypes: d === 'makeup' ? [] : x.skinTypes, concerns: d === 'makeup' ? [] : x.concerns })); };
+  const activeCount = f.cats.length + f.brands.length + (f.price !== null ? 1 : 0) + (f.minRating ? 1 : 0) + f.finishes.length + f.aesthetics.length + f.skinTypes.length + f.concerns.length + f.retailers.length;
 
   const ql = q.trim().toLowerCase();
   const products = useMemo(() => PRODUCTS.filter((p) => {
-    if (ql && !`${p.brand} ${p.name} ${p.type} ${p.category} ${p.finish} ${p.aesthetics.join(' ')}`.toLowerCase().includes(ql)) return false;
+    if (!inDomain(p, dom)) return false;
+    const sk = p.skincare;
+    if (ql && !`${p.brand} ${p.name} ${p.type} ${p.category} ${isSkincare(p) ? 'skincare' : `makeup ${p.finish}`} ${p.aesthetics.join(' ')} ${sk ? [...sk.skinTypes, ...sk.concerns, ...sk.keyIngredients, sk.texture].join(' ') : ''}`.toLowerCase().includes(ql)) return false;
     if (f.cats.length && !f.cats.includes(p.category)) return false;
     if (f.brands.length && !f.brands.includes(p.brand)) return false;
     if (f.price !== null) { const r = PRICES[f.price]; if (p.price < r.min || p.price >= r.max) return false; }
     if (f.minRating && stats(p.id).avg < f.minRating) return false;
-    if (f.finishes.length && !f.finishes.includes(p.finish)) return false;
+    if (f.finishes.length && (isSkincare(p) || !f.finishes.includes(p.finish))) return false;
     if (f.aesthetics.length && !p.aesthetics.some((a) => f.aesthetics.includes(a))) return false;
+    if (f.skinTypes.length && !(sk?.skinTypes ?? []).some((x) => x === 'All skin types' || f.skinTypes.includes(x))) return false;
+    if (f.concerns.length && !(sk?.concerns ?? []).some((x) => f.concerns.includes(x))) return false;
+    if (f.retailers.length && !(p.retailers ?? []).some((r) => f.retailers.includes(r.name))) return false;
     return true;
-  }), [ql, f, stats]);
+  }), [ql, f, stats, dom]);
   const people = users.filter((u) => u.id !== ME_ID && (!ql || `${u.name} ${u.handle} ${u.tags.join(' ')} ${u.vibe}`.toLowerCase().includes(ql)));
   const lks = looks.filter((l) => !ql || `${l.title} ${l.desc} ${l.tags.join(' ')} ${l.occasion}`.toLowerCase().includes(ql));
   const bds = boards.filter((b) => !ql || `${b.title} ${b.desc} ${b.tags.join(' ')}`.toLowerCase().includes(ql));
   const aes = AESTHETICS.filter((a) => !ql || a.name.toLowerCase().includes(ql));
 
-  const toggle = (k: 'cats' | 'brands' | 'finishes' | 'aesthetics', v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
+  const toggle = (k: ListKey, v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
 
   return (
     <div>
@@ -79,7 +92,7 @@ export default function DiscoverPage() {
         <div className="flex gap-2">
           <div className="flex flex-1 items-center gap-2 rounded-full border border-espresso/12 bg-card px-4 focus-within:border-rose">
             <Search className="h-4 w-4 shrink-0 text-cocoa" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products, brands, people, or aesthetics..." className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, ingredients, people..." className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
             {q && <button onClick={() => setQ('')} data-testid="button-clear-search"><X className="h-4 w-4 text-cocoa" /></button>}
           </div>
           <button onClick={() => setShowF(true)} data-testid="button-filters" className={cn('relative flex h-12 w-12 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
@@ -87,6 +100,7 @@ export default function DiscoverPage() {
             {activeCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose text-[10px] font-bold">{activeCount}</span>}
           </button>
         </div>
+        <DomainToggle value={dom} onChange={pickDom} className="mt-3" testPrefix="discover" />
         <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5">
           {TABS.map((t) => <Chip key={t} active={tab === t} onClick={() => setTab(t)} testId={`chip-tab-${t}`}>{t}</Chip>)}
         </div>
@@ -127,14 +141,14 @@ export default function DiscoverPage() {
             <>
               {activeCount > 0 && (
                 <div className="mb-4 flex flex-wrap items-center gap-2">
-                  {[...f.cats, ...f.brands, ...f.finishes, ...f.aesthetics].map((x) => <Tag key={x}>{x}</Tag>)}
+                  {[...f.cats, ...f.brands, ...f.finishes, ...f.aesthetics, ...f.skinTypes, ...f.concerns, ...f.retailers].map((x) => <Tag key={x}>{x}</Tag>)}
                   {f.price !== null && <Tag tone="butter">{PRICES[f.price].l}</Tag>}
                   {f.minRating > 0 && <Tag tone="sage">{f.minRating}+ stars</Tag>}
                   <button onClick={() => setF(EMPTY)} className="text-[12px] font-semibold underline underline-offset-4" data-testid="button-clear-filters">Clear</button>
                 </div>
               )}
               <Eyebrow className="mb-3">{products.length} products</Eyebrow>
-              {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter or try a brand you love." action={<Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn>} />}
+              {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter, switch between makeup and skincare, or try a brand you love." action={<Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn>} />}
             </>
           )}
           {tab === 'Looks' && (lks.length ? (
@@ -154,11 +168,15 @@ export default function DiscoverPage() {
       </AnimatePresence>
 
       <Sheet open={showF} onClose={() => setShowF(false)} kicker="Refine" title="Filters">
-        <FGroup title="Category">{CATEGORIES.map((c) => <Chip key={c} active={f.cats.includes(c)} onClick={() => toggle('cats', c)} testId={`chip-f-cat-${c}`}>{c}</Chip>)}</FGroup>
-        <FGroup title="Finish">{FINISHES.map((c) => <Chip key={c} active={f.finishes.includes(c)} onClick={() => toggle('finishes', c)} className="capitalize" testId={`chip-f-finish-${c}`}>{c}</Chip>)}</FGroup>
+        <div className="mt-2"><DomainToggle value={dom} onChange={pickDom} testPrefix="filters" /></div>
+        <FGroup title={dom === 'skincare' ? 'Skincare type' : dom === 'makeup' ? 'Makeup category' : 'Category'}>{catsFor(dom).map((c) => <Chip key={c} active={f.cats.includes(c)} onClick={() => toggle('cats', c)} testId={`chip-f-cat-${c}`}>{c}</Chip>)}</FGroup>
+        {dom !== 'skincare' && <FGroup title="Makeup finish">{FINISHES.map((c) => <Chip key={c} active={f.finishes.includes(c)} onClick={() => toggle('finishes', c)} className="capitalize" testId={`chip-f-finish-${c}`}>{c}</Chip>)}</FGroup>}
+        {dom !== 'makeup' && SKIN_TYPES.length > 0 && <FGroup title="Skin type">{SKIN_TYPES.map((c) => <Chip key={c} active={f.skinTypes.includes(c)} onClick={() => toggle('skinTypes', c)} testId={`chip-f-skintype-${c}`}>{c}</Chip>)}</FGroup>}
+        {dom !== 'makeup' && CONCERNS.length > 0 && <FGroup title="Skin concern">{CONCERNS.map((c) => <Chip key={c} active={f.concerns.includes(c)} onClick={() => toggle('concerns', c)} testId={`chip-f-concern-${c}`}>{c}</Chip>)}</FGroup>}
+        {RETAILERS.length > 0 && <FGroup title="Sold at">{RETAILERS.map((c) => <Chip key={c} active={f.retailers.includes(c)} onClick={() => toggle('retailers', c)} testId={`chip-f-retailer-${c}`}>{c}</Chip>)}</FGroup>}
         <FGroup title="Price">{PRICES.map((p, i) => <Chip key={p.l} active={f.price === i} onClick={() => setF((x) => ({ ...x, price: x.price === i ? null : i }))} testId={`chip-f-price-${i}`}>{p.l}</Chip>)}</FGroup>
         <FGroup title="Rating">{[0, 4, 4.3, 4.5].map((r) => <Chip key={r} active={f.minRating === r} onClick={() => setF((x) => ({ ...x, minRating: r }))} testId={`chip-f-rating-${r}`}>{r ? `${r}+ stars` : 'Any'}</Chip>)}</FGroup>
-        <FGroup title="Beauty aesthetic">{AESTHETICS.map((a) => <Chip key={a.slug} active={f.aesthetics.includes(a.name)} onClick={() => toggle('aesthetics', a.name)} testId={`chip-f-aes-${a.slug}`}>{a.name}</Chip>)}</FGroup>
+        {dom !== 'skincare' && <FGroup title="Makeup aesthetic">{AESTHETICS.map((a) => <Chip key={a.slug} active={f.aesthetics.includes(a.name)} onClick={() => toggle('aesthetics', a.name)} testId={`chip-f-aes-${a.slug}`}>{a.name}</Chip>)}</FGroup>}
         <FGroup title="Brand">{BRANDS.map((b) => <Chip key={b} active={f.brands.includes(b)} onClick={() => toggle('brands', b)} testId={`chip-f-brand-${b}`}>{b}</Chip>)}</FGroup>
         <div className="sticky bottom-0 mt-4 flex gap-2 bg-ivory pt-2">
           <Btn variant="line" onClick={() => setF(EMPTY)} data-testid="button-reset-filters">Reset</Btn>

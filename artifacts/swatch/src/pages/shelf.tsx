@@ -5,6 +5,7 @@ import { LayoutGrid, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { img, PRODUCTS, type ShelfStatus, type User } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { DomainToggle, inDomain, type DomainFilter } from '@/components/beauty';
 import { BackBar, Btn, Chip, Empty, Eyebrow, Img, Stars, STATUS_LABEL, useUI } from '@/components/kit';
 
 const FILTERS: { k: 'all' | ShelfStatus; label: string; empty: string }[] = [
@@ -12,7 +13,7 @@ const FILTERS: { k: 'all' | ShelfStatus; label: string; empty: string }[] = [
   { k: 'owned', label: 'Owned', empty: 'Nothing on the vanity yet.' },
   { k: 'wishlist', label: 'Wishlist', empty: 'Pretty things you are dreaming about. Bookmark one to start.' },
   { k: 'holygrail', label: 'Holy Grails', empty: 'No holy grails yet. The right one will find you.' },
-  { k: 'empty', label: 'Empties', empty: 'No empties. Use something to the last swipe and log it here.' },
+  { k: 'empty', label: 'Empties', empty: 'No empties. Finish a lipstick or a sunscreen and log it here.' },
 ];
 
 export function ShelfView({ user, editable }: { user: User; editable?: boolean }) {
@@ -20,11 +21,12 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
   const ui = useUI();
   const [f, setF] = useState<(typeof FILTERS)[number]['k']>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [dom, setDom] = useState<DomainFilter>('all');
   const entries = Object.entries(user.shelf);
   const items = entries
     .filter(([, s]) => f === 'all' || s === f || (f === 'owned' && s === 'holygrail'))
     .map(([id, s]) => ({ p: PRODUCTS.find((x) => x.id === id)!, s, r: reviews.find((r) => r.userId === user.id && r.productId === id) }))
-    .filter((x) => x.p);
+    .filter((x) => x.p && inDomain(x.p, dom));
   const summary = [
     { l: 'Owned', v: entries.filter(([, s]) => s === 'owned' || s === 'holygrail').length },
     { l: 'Rated', v: reviews.filter((r) => r.userId === user.id).length },
@@ -44,7 +46,8 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
           </div>
         ))}
       </div>
-      <div className="mt-4 flex items-center gap-2">
+      <DomainToggle value={dom} onChange={setDom} className="mt-4" testPrefix="shelf" />
+      <div className="mt-3 flex items-center gap-2">
         <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto">
           {FILTERS.map((x) => <Chip key={x.k} active={f === x.k} onClick={() => setF(x.k)} testId={`chip-shelf-${x.k}`}>{x.label}</Chip>)}
         </div>
@@ -71,7 +74,7 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
                     <div className="mt-2 text-left">
                       <div className="eyebrow text-[9px] opacity-70">{p.brand}</div>
                       <div className="line-clamp-1 text-[13.5px]">{p.name}</div>
-                      <div className="mt-1 flex items-center gap-1 text-[11px]">{r ? <><Stars value={r.rating} size={10} /> <span className="opacity-70">yours</span></> : <span className="opacity-60">Not rated &middot; {stats(p.id).avg.toFixed(1)} avg</span>}</div>
+                      <div className="mt-1 flex items-center gap-1 text-[11px]">{r ? <><Stars value={r.rating} size={10} /> <span className="opacity-70">yours</span></> : <span className="opacity-60">{stats(p.id).count > 0 ? <>Not rated by {editable ? 'you' : 'them'} &middot; {stats(p.id).avg.toFixed(1)} avg</> : 'Not rated yet'}</span>}</div>
                     </div>
                   </>
                 );

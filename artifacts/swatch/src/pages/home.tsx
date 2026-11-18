@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
 import { Search, ArrowUpRight, Sparkles } from 'lucide-react';
-import { CATEGORIES, PRODUCTS, TRENDS, type Activity } from '@/lib/data';
+import { PRODUCTS, TRENDS, type Activity } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { Avatar, BoardCover, Chip, Empty, Eyebrow, HeartSave, Img, SectionHead, Stars, Tag, timeAgo, useUI } from '@/components/kit';
+import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Wordmark } from '@/components/shell';
 
 function greeting() {
@@ -15,21 +16,27 @@ function greeting() {
 export default function HomePage() {
   const { me, following, activity, userMap, productMap, stats, looks, boards } = useStore();
   const [cat, setCat] = useState<string>('All');
+  const [dom, setDom] = useState<DomainFilter>('all');
+  const pickDom = (d: DomainFilter) => { setDom(d); setCat('All'); };
+  const okP = (pid?: string) => { if (!pid) return dom === 'all' && cat === 'All'; const p = productMap[pid]; return !!p && inDomain(p, dom) && (cat === 'All' || p.category === cat); };
 
   const feed = useMemo(() => activity
     .filter((a) => following.includes(a.userId))
-    .filter((a) => cat === 'All' || (a.productId ? productMap[a.productId]?.category === cat : true))
-    .sort((a, b) => b.createdAt - a.createdAt), [activity, following, cat, productMap]);
+    .filter((a) => (a.productId ? okP(a.productId) : dom === 'all' && cat === 'All'))
+    .sort((a, b) => b.createdAt - a.createdAt),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [activity, following, cat, dom, productMap]);
 
   const obsessed = useMemo(() => PRODUCTS
-    .filter((p) => cat === 'All' || p.category === cat)
+    .filter((p) => inDomain(p, dom) && (cat === 'All' || p.category === cat))
     .map((p) => {
       const lovers = following.filter((u) => { const s = userMap[u]?.shelf[p.id]; return s === 'holygrail' || s === 'owned'; });
-      return { p, lovers, avg: stats(p.id).avg };
+      const st = stats(p.id);
+      return { p, lovers, avg: st.avg, rated: st.count > 0 };
     })
     .filter((x) => x.lovers.length > 0)
     .sort((a, b) => b.lovers.length - a.lovers.length || b.avg - a.avg)
-    .slice(0, 8), [cat, following, userMap, stats]);
+    .slice(0, 8), [cat, dom, following, userMap, stats]);
 
   const circle = useMemo(() => {
     const ls = looks.filter((l) => following.includes(l.ownerId)).map((l) => ({ kind: 'look' as const, t: l.createdAt, l }));
@@ -45,8 +52,9 @@ export default function HomePage() {
           <Wordmark className="md:hidden" />
           <Link href="/discover" data-testid="link-home-search" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-espresso/5"><Search className="h-5 w-5" strokeWidth={1.6} /></Link>
         </div>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-3 pt-4">
-          {['All', ...CATEGORIES].map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(c)} testId={`chip-home-${c}`}>{c}</Chip>)}
+        <div className="px-5 pt-4"><DomainToggle value={dom} onChange={pickDom} testPrefix="home" /></div>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-3 pt-3">
+          {['All', ...catsFor(dom)].map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(c)} testId={`chip-home-${c}`}>{c}</Chip>)}
         </div>
       </header>
 
@@ -55,7 +63,7 @@ export default function HomePage() {
         <h1 className="mt-2 text-[40px] font-light leading-[0.98] md:text-[56px]">
           {greeting()}, <em className="text-rosedeep">{me.name.split(' ')[0]}</em>.
         </h1>
-        <p className="mt-2 max-w-[420px] text-[14px] text-cocoa">Your circle swatched {feed.length} new things. Sophie is deep in a pink blush era again.</p>
+        <p className="mt-2 max-w-[420px] text-[14px] text-cocoa">Your circle swatched {feed.length} new things. From blush to barrier creams, here is what landed on their shelves.</p>
       </section>
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_340px] md:gap-8 md:px-5">
@@ -105,7 +113,7 @@ export default function HomePage() {
           </section>
 
           <section className="mt-12 px-5 md:px-0">
-            <SectionHead kicker="Trending in beauty" title="What everyone is wearing" />
+            <SectionHead kicker="Trending in beauty" title="What everyone is wearing, and wearing under it" />
             <div className="grid grid-cols-2 gap-3">
               {TRENDS.map((t, i) => (
                 <Link key={t.name} href={`/discover?q=${encodeURIComponent(t.q)}`} data-testid={`link-trend-${i}`} className="group relative overflow-hidden rounded-[18px]" style={{ gridRow: i === 0 ? 'span 2' : undefined }}>
@@ -122,7 +130,7 @@ export default function HomePage() {
             <div className="mt-6 rounded-[20px] bg-butter p-5">
               <Eyebrow>Most-rated this week</Eyebrow>
               <ol className="mt-3 flex flex-col divide-y divide-espresso/10">
-                {[...PRODUCTS].sort((a, b) => b.baseCount - a.baseCount).slice(0, 5).map((p, i) => (
+                {[...PRODUCTS].filter((p) => inDomain(p, dom) && stats(p.id).count > 0).sort((a, b) => stats(b.id).count - stats(a.id).count).slice(0, 5).map((p, i) => (
                   <li key={p.id}>
                     <Link href={`/product/${p.id}`} data-testid={`link-trending-product-${p.id}`} className="flex items-center gap-3 py-2.5">
                       <span className="serif w-6 text-[24px] italic text-rosedeep">{i + 1}</span>
@@ -145,13 +153,14 @@ export default function HomePage() {
   );
 }
 
-function Obsessed({ items, vertical }: { items: { p: (typeof PRODUCTS)[number]; lovers: string[]; avg: number }[]; vertical?: boolean }) {
+function Obsessed({ items, vertical }: { items: { p: (typeof PRODUCTS)[number]; lovers: string[]; avg: number; rated: boolean }[]; vertical?: boolean }) {
   const { userMap } = useStore();
   return (
     <div>
       <SectionHead className="px-5 md:px-0" kicker="Currently obsessed" title={<>Your circle <em>can't stop</em></>} />
       <div className={vertical ? 'flex flex-col gap-3' : 'no-scrollbar flex snap-x gap-3 overflow-x-auto px-5 pb-2'}>
-        {items.map(({ p, lovers, avg }, i) => (
+        {items.length === 0 && <p className="px-5 text-[13px] text-cocoa md:px-0">Nobody in your circle has shelved one of these yet.</p>}
+        {items.map(({ p, lovers, avg, rated }, i) => (
           <motion.div key={p.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className={vertical ? '' : 'w-[168px] shrink-0 snap-start'}>
             <Link href={`/product/${p.id}`} data-testid={`card-obsessed-${p.id}`} className={vertical ? 'flex items-center gap-3 rounded-[16px] bg-card p-2 paper' : 'block rounded-[18px] bg-card p-2 paper'}>
               <div className="relative">
@@ -161,7 +170,7 @@ function Obsessed({ items, vertical }: { items: { p: (typeof PRODUCTS)[number]; 
               <div className={vertical ? 'min-w-0 flex-1' : 'px-1 pb-1 pt-2'}>
                 <Eyebrow className="text-[9px]">{p.brand}</Eyebrow>
                 <div className="line-clamp-1 text-[13.5px]">{p.name}</div>
-                <div className="mt-1 flex items-center gap-1 text-[11.5px]"><Stars value={avg} size={10} /> <b>{avg.toFixed(1)}</b></div>
+                <div className="mt-1 flex items-center gap-1 text-[11.5px]">{rated ? <><Stars value={avg} size={10} /> <b>{avg.toFixed(1)}</b></> : <span className="italic text-cocoa">Not rated yet</span>}</div>
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <span className="flex -space-x-1.5">{lovers.slice(0, 3).map((u) => <Avatar key={u} user={userMap[u]} size={18} ring />)}</span>
                   <span className="text-[11px] text-cocoa">{lovers.length} friend{lovers.length > 1 ? 's' : ''} love it</span>

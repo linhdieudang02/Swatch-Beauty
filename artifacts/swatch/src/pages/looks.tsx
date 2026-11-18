@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'wouter';
 import { motion } from 'framer-motion';
 import { Bookmark, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DomainToggle, inDomain, type DomainFilter } from '@/components/beauty';
 import { AESTHETIC_NAMES, ME_ID, OCCASIONS, PRODUCTS, img } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { Avatar, BackBar, Btn, Chip, Empty, Eyebrow, Img, Sheet, Stars, fileToDataUrl, useUI } from '@/components/kit';
@@ -88,6 +89,7 @@ export function LookFormPage() {
   const [prods, setProds] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [q, setQ] = useState('');
+  const [pdom, setPdom] = useState<DomainFilter>('all');
   const fileRef = useRef<HTMLInputElement>(null);
   const valid = title.trim() && prods.length > 0;
   const submit = () => {
@@ -141,10 +143,10 @@ export function LookFormPage() {
         <Btn className="mt-8 w-full" disabled={!valid} onClick={submit} data-testid="button-publish-look-bottom">Publish look</Btn>
       </div>
 
-      <Sheet open={picking} onClose={() => setPicking(false)} kicker="Products used" title="Tap everything you wore">
-        <div className="sticky top-0 z-10 bg-ivory pb-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="h-11 w-full rounded-full border border-espresso/15 bg-card px-4 text-[14px] outline-none" data-testid="input-look-product-search" /></div>
+      <Sheet open={picking} onClose={() => setPicking(false)} kicker="Products used" title="Tap everything you used, prep included">
+        <div className="sticky top-0 z-10 bg-ivory pb-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup or skin prep" className="h-11 w-full rounded-full border border-espresso/15 bg-card px-4 text-[14px] outline-none" data-testid="input-look-product-search" /><DomainToggle value={pdom} onChange={setPdom} className="mt-2" testPrefix="look-pick" /></div>
         <div className="grid grid-cols-3 gap-2">
-          {PRODUCTS.filter((p) => `${p.brand} ${p.name}`.toLowerCase().includes(q.toLowerCase())).map((p) => {
+          {PRODUCTS.filter((p) => inDomain(p, pdom) && `${p.brand} ${p.name} ${p.category}`.toLowerCase().includes(q.toLowerCase())).map((p) => {
             const on = prods.includes(p.id);
             return (
               <button key={p.id} onClick={() => setProds((x) => (on ? x.filter((y) => y !== p.id) : [...x, p.id]))} className="text-left" data-testid={`button-look-pick-${p.id}`}>
