@@ -11,11 +11,15 @@ import { Avatar, BackBar, BoardCover, Chip, Empty, Eyebrow, HeartSave, IconBtn, 
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { productMap, stats, rank, me, following, users, boards, userMap, actions } = useStore();
+  const { productMap, catalogLoading, catalogError, refreshCatalog, stats, rank, me, following, users, boards, userMap, actions } = useStore();
   const ui = useUI();
   const [sort, setSort] = useState<'newest' | 'highest'>('newest');
   const p = productMap[id];
-  if (!p) return <div><BackBar /><Empty title="This product wandered off." line="It may have been discontinued. Tragic." /></div>;
+  if (!p) return <div><BackBar /><Empty
+    title={catalogLoading ? 'Loading product…' : catalogError ? 'Could not load this product.' : 'This product wandered off.'}
+    line={catalogLoading ? 'Checking the shared catalog.' : catalogError ? 'The community catalog is temporarily unavailable. Try again without changing your collection.' : 'This product is not in the catalog.'}
+    action={catalogError ? <button onClick={() => void refreshCatalog()} className="text-sm font-semibold underline underline-offset-4">Retry</button> : undefined}
+  /></div>;
   const st = stats(p.id);
   const rk = rank(p.id);
   const status = me.shelf[p.id];
@@ -47,7 +51,7 @@ export default function ProductPage() {
 
         <div className="px-5 pt-6 md:px-0 md:pt-2">
           <div className="hidden md:block"><BackBar transparent /></div>
-          <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag>{hair ? <Tag tone="sage">Haircare</Tag> : skin ? <Tag tone="sage">Skincare</Tag> : p.finish !== 'unspecified' && <Tag tone="sage">{p.finish}</Tag>}{p.sourceUrl && <Tag tone="butter">Added by you</Tag>}</div>
+          <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag>{hair ? <Tag tone="sage">Haircare</Tag> : skin ? <Tag tone="sage">Skincare</Tag> : p.finish !== 'unspecified' && <Tag tone="sage">{p.finish}</Tag>}{p.sourceUrl && <Tag tone="butter">Imported product</Tag>}</div>
           <Eyebrow className="mt-4">{p.brand}</Eyebrow>
           <h1 className="mt-1 text-[34px] font-normal leading-[1.02] md:text-[44px]">{p.name}</h1>
           <div className="mt-4 flex items-end gap-5">
@@ -97,7 +101,7 @@ export default function ProductPage() {
           <section className="mt-8">
             <Eyebrow className="mb-2">Overview</Eyebrow>
             <p className="serif text-[18px] leading-snug">{p.desc || 'No description provided yet. Visit the retailer for more product details.'}</p>
-            {p.sourceUrl && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Saved to your account in this browser only. Details were imported or entered by you; review the retailer listing before buying.</p>}
+            {p.sourceUrl && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Imported or manually entered product details. Personal shelves and reviews stay separate for your account in this browser; confirm the current retailer listing before buying.</p>}
             {(skin || hair) && care && (
               <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-espresso/10 bg-espresso/10" data-testid={hair ? 'section-haircare-details' : 'section-skincare-details'}>
                 {[['Texture', care.texture], ['Size', care.size]].filter(([, v]) => v).map(([k, v]) => (

@@ -9,6 +9,451 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Read public social or shopping page metadata for an editable moodboard pin
+ */
+export const previewPinLinkBodyUrlMax = 2048;
+
+
+
+export const PreviewPinLinkBody = zod.object({
+  "url": zod.string().min(1).max(previewPinLinkBodyUrlMax)
+})
+
+export const previewPinLinkResponseTitleMax = 300;
+
+export const previewPinLinkResponseDescriptionMax = 2000;
+
+
+
+export const PreviewPinLinkResponse = zod.object({
+  "url": zod.string(),
+  "siteName": zod.string(),
+  "title": zod.string().max(previewPinLinkResponseTitleMax).optional(),
+  "description": zod.string().max(previewPinLinkResponseDescriptionMax).optional(),
+  "image": zod.string().optional(),
+  "status": zod.enum(['complete', 'partial', 'blocked']),
+  "warnings": zod.array(zod.string())
+})
+
+
+/**
+ * @summary List shared product metadata, without personal shelves or reviews
+ */
+export const listProductCatalogResponseOneNameMax = 300;
+
+export const listProductCatalogResponseOneBrandMax = 300;
+
+export const listProductCatalogResponseOneTypeMax = 100;
+
+export const listProductCatalogResponseOnePriceMin = 0;
+export const listProductCatalogResponseOnePriceMax = 1000000;
+
+export const listProductCatalogResponseOneCurrencyRegExp = new RegExp('^[A-Z]{3}$');
+export const listProductCatalogResponseOneImgMax = 2048;
+
+export const listProductCatalogResponseOneDescMax = 5000;
+
+export const listProductCatalogResponseOneAestheticsItemMax = 100;
+
+export const listProductCatalogResponseOneAestheticsMax = 20;
+
+export const listProductCatalogResponseOneShadesItemNameMax = 100;
+
+export const listProductCatalogResponseOneShadesItemHexMax = 20;
+
+export const listProductCatalogResponseOneShadesMax = 100;
+
+export const listProductCatalogResponseOneSourceUrlMax = 2048;
+
+export const listProductCatalogResponseOneImportedAtMax = 30;
+
+export const listProductCatalogResponseOneRetailersItemNameMax = 100;
+
+export const listProductCatalogResponseOneRetailersItemUrlMax = 2048;
+
+export const listProductCatalogResponseOneRetailersItemCheckedAtMax = 30;
+
+export const listProductCatalogResponseOneRetailersItemPriceLabelMax = 200;
+
+export const listProductCatalogResponseOneRetailersItemRegionNoteMax = 500;
+
+export const listProductCatalogResponseOneRetailersMax = 10;
+
+
+
+export const ListProductCatalogResponseItem = zod.object({
+  "name": zod.string().min(1).max(listProductCatalogResponseOneNameMax),
+  "brand": zod.string().min(1).max(listProductCatalogResponseOneBrandMax),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "type": zod.string().max(listProductCatalogResponseOneTypeMax),
+  "price": zod.number().min(listProductCatalogResponseOnePriceMin).max(listProductCatalogResponseOnePriceMax),
+  "priceKnown": zod.boolean().optional(),
+  "currency": zod.string().regex(listProductCatalogResponseOneCurrencyRegExp).optional(),
+  "img": zod.string().max(listProductCatalogResponseOneImgMax),
+  "desc": zod.string().max(listProductCatalogResponseOneDescMax),
+  "finish": zod.enum(['matte', 'satin', 'dewy', 'shimmer', 'unspecified']),
+  "aesthetics": zod.array(zod.string().max(listProductCatalogResponseOneAestheticsItemMax)).max(listProductCatalogResponseOneAestheticsMax),
+  "shades": zod.array(zod.object({
+  "name": zod.string().max(listProductCatalogResponseOneShadesItemNameMax),
+  "hex": zod.string().max(listProductCatalogResponseOneShadesItemHexMax)
+})).max(listProductCatalogResponseOneShadesMax),
+  "sourceUrl": zod.string().max(listProductCatalogResponseOneSourceUrlMax).optional(),
+  "importedAt": zod.string().max(listProductCatalogResponseOneImportedAtMax).optional(),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(listProductCatalogResponseOneRetailersItemNameMax),
+  "url": zod.string().max(listProductCatalogResponseOneRetailersItemUrlMax),
+  "checkedAt": zod.string().max(listProductCatalogResponseOneRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(listProductCatalogResponseOneRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(listProductCatalogResponseOneRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(listProductCatalogResponseOneRetailersMax).optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "baseRating": zod.number(),
+  "baseCount": zod.number().int()
+}))
+export const ListProductCatalogResponse = zod.array(ListProductCatalogResponseItem)
+
+
+/**
+ * @summary Atomically reuse an existing product or create one shared catalog entry
+ */
+export const registerCatalogProductBodyProductNameMax = 300;
+
+export const registerCatalogProductBodyProductBrandMax = 300;
+
+export const registerCatalogProductBodyProductTypeMax = 100;
+
+export const registerCatalogProductBodyProductPriceMin = 0;
+export const registerCatalogProductBodyProductPriceMax = 1000000;
+
+export const registerCatalogProductBodyProductCurrencyRegExp = new RegExp('^[A-Z]{3}$');
+export const registerCatalogProductBodyProductImgMax = 2048;
+
+export const registerCatalogProductBodyProductDescMax = 5000;
+
+export const registerCatalogProductBodyProductAestheticsItemMax = 100;
+
+export const registerCatalogProductBodyProductAestheticsMax = 20;
+
+export const registerCatalogProductBodyProductShadesItemNameMax = 100;
+
+export const registerCatalogProductBodyProductShadesItemHexMax = 20;
+
+export const registerCatalogProductBodyProductShadesMax = 100;
+
+export const registerCatalogProductBodyProductSourceUrlMax = 2048;
+
+export const registerCatalogProductBodyProductImportedAtMax = 30;
+
+export const registerCatalogProductBodyProductRetailersItemNameMax = 100;
+
+export const registerCatalogProductBodyProductRetailersItemUrlMax = 2048;
+
+export const registerCatalogProductBodyProductRetailersItemCheckedAtMax = 30;
+
+export const registerCatalogProductBodyProductRetailersItemPriceLabelMax = 200;
+
+export const registerCatalogProductBodyProductRetailersItemRegionNoteMax = 500;
+
+export const registerCatalogProductBodyProductRetailersMax = 10;
+
+export const registerCatalogProductBodySourceUrlsItemMax = 2048;
+
+export const registerCatalogProductBodySourceUrlsMax = 3;
+
+
+
+export const RegisterCatalogProductBody = zod.object({
+  "product": zod.object({
+  "name": zod.string().min(1).max(registerCatalogProductBodyProductNameMax),
+  "brand": zod.string().min(1).max(registerCatalogProductBodyProductBrandMax),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "type": zod.string().max(registerCatalogProductBodyProductTypeMax),
+  "price": zod.number().min(registerCatalogProductBodyProductPriceMin).max(registerCatalogProductBodyProductPriceMax),
+  "priceKnown": zod.boolean().optional(),
+  "currency": zod.string().regex(registerCatalogProductBodyProductCurrencyRegExp).optional(),
+  "img": zod.string().max(registerCatalogProductBodyProductImgMax),
+  "desc": zod.string().max(registerCatalogProductBodyProductDescMax),
+  "finish": zod.enum(['matte', 'satin', 'dewy', 'shimmer', 'unspecified']),
+  "aesthetics": zod.array(zod.string().max(registerCatalogProductBodyProductAestheticsItemMax)).max(registerCatalogProductBodyProductAestheticsMax),
+  "shades": zod.array(zod.object({
+  "name": zod.string().max(registerCatalogProductBodyProductShadesItemNameMax),
+  "hex": zod.string().max(registerCatalogProductBodyProductShadesItemHexMax)
+})).max(registerCatalogProductBodyProductShadesMax),
+  "sourceUrl": zod.string().max(registerCatalogProductBodyProductSourceUrlMax).optional(),
+  "importedAt": zod.string().max(registerCatalogProductBodyProductImportedAtMax).optional(),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(registerCatalogProductBodyProductRetailersItemNameMax),
+  "url": zod.string().max(registerCatalogProductBodyProductRetailersItemUrlMax),
+  "checkedAt": zod.string().max(registerCatalogProductBodyProductRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(registerCatalogProductBodyProductRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(registerCatalogProductBodyProductRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(registerCatalogProductBodyProductRetailersMax).optional()
+}),
+  "sourceUrls": zod.array(zod.string().max(registerCatalogProductBodySourceUrlsItemMax)).max(registerCatalogProductBodySourceUrlsMax).optional(),
+  "confirmDistinct": zod.boolean().optional()
+})
+
+export const registerCatalogProductResponseOneProductOneNameMax = 300;
+
+export const registerCatalogProductResponseOneProductOneBrandMax = 300;
+
+export const registerCatalogProductResponseOneProductOneTypeMax = 100;
+
+export const registerCatalogProductResponseOneProductOnePriceMin = 0;
+export const registerCatalogProductResponseOneProductOnePriceMax = 1000000;
+
+export const registerCatalogProductResponseOneProductOneCurrencyRegExp = new RegExp('^[A-Z]{3}$');
+export const registerCatalogProductResponseOneProductOneImgMax = 2048;
+
+export const registerCatalogProductResponseOneProductOneDescMax = 5000;
+
+export const registerCatalogProductResponseOneProductOneAestheticsItemMax = 100;
+
+export const registerCatalogProductResponseOneProductOneAestheticsMax = 20;
+
+export const registerCatalogProductResponseOneProductOneShadesItemNameMax = 100;
+
+export const registerCatalogProductResponseOneProductOneShadesItemHexMax = 20;
+
+export const registerCatalogProductResponseOneProductOneShadesMax = 100;
+
+export const registerCatalogProductResponseOneProductOneSourceUrlMax = 2048;
+
+export const registerCatalogProductResponseOneProductOneImportedAtMax = 30;
+
+export const registerCatalogProductResponseOneProductOneRetailersItemNameMax = 100;
+
+export const registerCatalogProductResponseOneProductOneRetailersItemUrlMax = 2048;
+
+export const registerCatalogProductResponseOneProductOneRetailersItemCheckedAtMax = 30;
+
+export const registerCatalogProductResponseOneProductOneRetailersItemPriceLabelMax = 200;
+
+export const registerCatalogProductResponseOneProductOneRetailersItemRegionNoteMax = 500;
+
+export const registerCatalogProductResponseOneProductOneRetailersMax = 10;
+
+
+
+export const RegisterCatalogProductResponse = zod.object({
+  "id": zod.string(),
+  "product": zod.object({
+  "name": zod.string().min(1).max(registerCatalogProductResponseOneProductOneNameMax),
+  "brand": zod.string().min(1).max(registerCatalogProductResponseOneProductOneBrandMax),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "type": zod.string().max(registerCatalogProductResponseOneProductOneTypeMax),
+  "price": zod.number().min(registerCatalogProductResponseOneProductOnePriceMin).max(registerCatalogProductResponseOneProductOnePriceMax),
+  "priceKnown": zod.boolean().optional(),
+  "currency": zod.string().regex(registerCatalogProductResponseOneProductOneCurrencyRegExp).optional(),
+  "img": zod.string().max(registerCatalogProductResponseOneProductOneImgMax),
+  "desc": zod.string().max(registerCatalogProductResponseOneProductOneDescMax),
+  "finish": zod.enum(['matte', 'satin', 'dewy', 'shimmer', 'unspecified']),
+  "aesthetics": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneAestheticsItemMax)).max(registerCatalogProductResponseOneProductOneAestheticsMax),
+  "shades": zod.array(zod.object({
+  "name": zod.string().max(registerCatalogProductResponseOneProductOneShadesItemNameMax),
+  "hex": zod.string().max(registerCatalogProductResponseOneProductOneShadesItemHexMax)
+})).max(registerCatalogProductResponseOneProductOneShadesMax),
+  "sourceUrl": zod.string().max(registerCatalogProductResponseOneProductOneSourceUrlMax).optional(),
+  "importedAt": zod.string().max(registerCatalogProductResponseOneProductOneImportedAtMax).optional(),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(registerCatalogProductResponseOneProductOneRetailersItemNameMax),
+  "url": zod.string().max(registerCatalogProductResponseOneProductOneRetailersItemUrlMax),
+  "checkedAt": zod.string().max(registerCatalogProductResponseOneProductOneRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(registerCatalogProductResponseOneProductOneRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(registerCatalogProductResponseOneProductOneRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(registerCatalogProductResponseOneProductOneRetailersMax).optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "baseRating": zod.number(),
+  "baseCount": zod.number().int()
+})).optional()
+}).and(zod.object({
+  "duplicate": zod.boolean()
+}))
+
+
+/**
+ * @summary Check the shared catalog for exact links and possible name matches
+ */
+export const findCatalogMatchesBodyUrlMax = 2048;
+
+export const findCatalogMatchesBodyNameMax = 300;
+
+export const findCatalogMatchesBodyBrandMax = 300;
+
+
+
+export const FindCatalogMatchesBody = zod.object({
+  "url": zod.string().max(findCatalogMatchesBodyUrlMax).optional(),
+  "name": zod.string().max(findCatalogMatchesBodyNameMax).optional(),
+  "brand": zod.string().max(findCatalogMatchesBodyBrandMax).optional(),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare']).optional()
+})
+
+export const findCatalogMatchesResponseExactProductOneNameMax = 300;
+
+export const findCatalogMatchesResponseExactProductOneBrandMax = 300;
+
+export const findCatalogMatchesResponseExactProductOneTypeMax = 100;
+
+export const findCatalogMatchesResponseExactProductOnePriceMin = 0;
+export const findCatalogMatchesResponseExactProductOnePriceMax = 1000000;
+
+export const findCatalogMatchesResponseExactProductOneCurrencyRegExp = new RegExp('^[A-Z]{3}$');
+export const findCatalogMatchesResponseExactProductOneImgMax = 2048;
+
+export const findCatalogMatchesResponseExactProductOneDescMax = 5000;
+
+export const findCatalogMatchesResponseExactProductOneAestheticsItemMax = 100;
+
+export const findCatalogMatchesResponseExactProductOneAestheticsMax = 20;
+
+export const findCatalogMatchesResponseExactProductOneShadesItemNameMax = 100;
+
+export const findCatalogMatchesResponseExactProductOneShadesItemHexMax = 20;
+
+export const findCatalogMatchesResponseExactProductOneShadesMax = 100;
+
+export const findCatalogMatchesResponseExactProductOneSourceUrlMax = 2048;
+
+export const findCatalogMatchesResponseExactProductOneImportedAtMax = 30;
+
+export const findCatalogMatchesResponseExactProductOneRetailersItemNameMax = 100;
+
+export const findCatalogMatchesResponseExactProductOneRetailersItemUrlMax = 2048;
+
+export const findCatalogMatchesResponseExactProductOneRetailersItemCheckedAtMax = 30;
+
+export const findCatalogMatchesResponseExactProductOneRetailersItemPriceLabelMax = 200;
+
+export const findCatalogMatchesResponseExactProductOneRetailersItemRegionNoteMax = 500;
+
+export const findCatalogMatchesResponseExactProductOneRetailersMax = 10;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneNameMax = 300;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneBrandMax = 300;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneTypeMax = 100;
+
+export const findCatalogMatchesResponseCandidatesItemProductOnePriceMin = 0;
+export const findCatalogMatchesResponseCandidatesItemProductOnePriceMax = 1000000;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneCurrencyRegExp = new RegExp('^[A-Z]{3}$');
+export const findCatalogMatchesResponseCandidatesItemProductOneImgMax = 2048;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneDescMax = 5000;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneAestheticsItemMax = 100;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneAestheticsMax = 20;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneShadesItemNameMax = 100;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneShadesItemHexMax = 20;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneShadesMax = 100;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneSourceUrlMax = 2048;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneImportedAtMax = 30;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneRetailersItemNameMax = 100;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneRetailersItemUrlMax = 2048;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneRetailersItemCheckedAtMax = 30;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneRetailersItemPriceLabelMax = 200;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneRetailersItemRegionNoteMax = 500;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneRetailersMax = 10;
+
+
+
+export const FindCatalogMatchesResponse = zod.object({
+  "exact": zod.object({
+  "id": zod.string(),
+  "product": zod.object({
+  "name": zod.string().min(1).max(findCatalogMatchesResponseExactProductOneNameMax),
+  "brand": zod.string().min(1).max(findCatalogMatchesResponseExactProductOneBrandMax),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "type": zod.string().max(findCatalogMatchesResponseExactProductOneTypeMax),
+  "price": zod.number().min(findCatalogMatchesResponseExactProductOnePriceMin).max(findCatalogMatchesResponseExactProductOnePriceMax),
+  "priceKnown": zod.boolean().optional(),
+  "currency": zod.string().regex(findCatalogMatchesResponseExactProductOneCurrencyRegExp).optional(),
+  "img": zod.string().max(findCatalogMatchesResponseExactProductOneImgMax),
+  "desc": zod.string().max(findCatalogMatchesResponseExactProductOneDescMax),
+  "finish": zod.enum(['matte', 'satin', 'dewy', 'shimmer', 'unspecified']),
+  "aesthetics": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneAestheticsItemMax)).max(findCatalogMatchesResponseExactProductOneAestheticsMax),
+  "shades": zod.array(zod.object({
+  "name": zod.string().max(findCatalogMatchesResponseExactProductOneShadesItemNameMax),
+  "hex": zod.string().max(findCatalogMatchesResponseExactProductOneShadesItemHexMax)
+})).max(findCatalogMatchesResponseExactProductOneShadesMax),
+  "sourceUrl": zod.string().max(findCatalogMatchesResponseExactProductOneSourceUrlMax).optional(),
+  "importedAt": zod.string().max(findCatalogMatchesResponseExactProductOneImportedAtMax).optional(),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(findCatalogMatchesResponseExactProductOneRetailersItemNameMax),
+  "url": zod.string().max(findCatalogMatchesResponseExactProductOneRetailersItemUrlMax),
+  "checkedAt": zod.string().max(findCatalogMatchesResponseExactProductOneRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(findCatalogMatchesResponseExactProductOneRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(findCatalogMatchesResponseExactProductOneRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(findCatalogMatchesResponseExactProductOneRetailersMax).optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "baseRating": zod.number(),
+  "baseCount": zod.number().int()
+})).optional()
+}).optional(),
+  "candidates": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.object({
+  "name": zod.string().min(1).max(findCatalogMatchesResponseCandidatesItemProductOneNameMax),
+  "brand": zod.string().min(1).max(findCatalogMatchesResponseCandidatesItemProductOneBrandMax),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "type": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneTypeMax),
+  "price": zod.number().min(findCatalogMatchesResponseCandidatesItemProductOnePriceMin).max(findCatalogMatchesResponseCandidatesItemProductOnePriceMax),
+  "priceKnown": zod.boolean().optional(),
+  "currency": zod.string().regex(findCatalogMatchesResponseCandidatesItemProductOneCurrencyRegExp).optional(),
+  "img": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneImgMax),
+  "desc": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneDescMax),
+  "finish": zod.enum(['matte', 'satin', 'dewy', 'shimmer', 'unspecified']),
+  "aesthetics": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneAestheticsItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneAestheticsMax),
+  "shades": zod.array(zod.object({
+  "name": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneShadesItemNameMax),
+  "hex": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneShadesItemHexMax)
+})).max(findCatalogMatchesResponseCandidatesItemProductOneShadesMax),
+  "sourceUrl": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneSourceUrlMax).optional(),
+  "importedAt": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneImportedAtMax).optional(),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneRetailersItemNameMax),
+  "url": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneRetailersItemUrlMax),
+  "checkedAt": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(findCatalogMatchesResponseCandidatesItemProductOneRetailersMax).optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "baseRating": zod.number(),
+  "baseCount": zod.number().int()
+})).optional()
+}))
+})
+
+
+/**
  * @summary Read public product details from a retailer link
  */
 export const previewProductLinkBodyUrlMax = 2048;

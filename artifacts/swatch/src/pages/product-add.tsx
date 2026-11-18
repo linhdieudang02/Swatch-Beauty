@@ -1,12 +1,13 @@
-import { useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, Check, ClipboardPaste, Link2, Loader2, PencilLine, RotateCcw, ShieldAlert, X } from 'lucide-react';
-import { usePreviewProductLink, type ProductLinkPreview } from '@workspace/api-client-react';
+import { findCatalogMatches, usePreviewProductLink, type ProductLinkPreview, type CatalogMatch } from '@workspace/api-client-react';
 import { cn } from '@/lib/utils';
-import type { BeautyDomain, Category, ShelfStatus } from '@/lib/data';
+import type { BeautyDomain, Category, Product, ShelfStatus } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { findLinkedProduct } from '@/lib/product-import';
+import { possibleProductMatch } from '@workspace/product-identity';
 import { catsFor } from '@/components/beauty';
 import { BackBar, Btn, Chip, Eyebrow, Img, STATUS_LABEL, useUI } from '@/components/kit';
 
@@ -41,11 +42,16 @@ function friendlyError(e: unknown): string {
 }
 
 export default function ProductAddPage() {
-  const { products, actions } = useStore();
+  return <ProductImportForm />;
+}
+
+export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { onComplete?: (product: Product) => void; onCancel?: () => void; initialUrl?: string }) {
+  const embedded = !!onComplete;
+  const { products, actions, me } = useStore();
   const ui = useUI();
   const [, nav] = useLocation();
   const preview = usePreviewProductLink();
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(initialUrl);
   const [phase, setPhase] = useState<Phase>('idle');
   const [err, setErr] = useState('');
   const [result, setResult] = useState<ProductLinkPreview | null>(null);
@@ -56,12 +62,56 @@ export default function ProductAddPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const reqId = useRef(0);
+  const [sharedExact, setSharedExact] = useState<Product>();
+  const [sharedCandidates, setSharedCandidates] = useState<Product[]>([]);
+  const [matchError, setMatchError] = useState('');
+  const [matching, setMatching] = useState(false);
+  const [confirmDistinct, setConfirmDistinct] = useState(false);
+  const [matchAttempt, setMatchAttempt] = useState(0);
+  const matchRequest = useRef(0);
 
   const parsed = validUrl(url);
-  const existing = parsed ? findLinkedProduct(products, parsed.href) : undefined;
+  const existing = sharedExact ?? (parsed ? findLinkedProduct(products, parsed.href) : undefined) ?? (result?.url ? findLinkedProduct(products, result.url) : undefined);
+  const resolveMatch = (m: CatalogMatch): Product | undefined => m.product ?? products.find(p => p.id === m.id);
+  const localCandidates = draft.name.trim() && draft.brand.trim()
+    ? products.filter(p => p.id !== existing?.id && possibleProductMatch({ ...draft, domain: draft.domain || undefined }, p)) : [];
+  const candidates = [...new Map([...sharedCandidates, ...localCandidates].filter(p => p.id !== existing?.id).map(p => [p.id, p])).values()].slice(0, 6);
+
+  useEffect(() => {
+    const request = ++matchRequest.current;
+    setSharedExact(undefined); setSharedCandidates([]); setConfirmDistinct(false); setMatchError('');
+    if (!validUrl(url) && (!draft.name.trim() || !draft.brand.trim())) { setMatching(false); return; }
+    setMatching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const matches = await findCatalogMatches({ url: result?.url ?? (validUrl(url)?.href), name: draft.name.trim(), brand: draft.brand.trim(), domain: draft.domain || undefined });
+        if (request !== matchRequest.current) return;
+        setSharedExact(matches.exact ? resolveMatch(matches.exact) : undefined);
+        setSharedCandidates(matches.candidates.map(resolveMatch).filter((p): p is Product => !!p));
+      } catch {
+        if (request === matchRequest.current) setMatchError('Could not check the shared catalog yet. Your draft is safe; we will recheck before saving.');
+      } finally { if (request === matchRequest.current) setMatching(false); }
+    }, 450);
+    return () => { clearTimeout(timer); ++matchRequest.current; };
+    // Products are resolved from the latest render when this identity changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, result?.url, draft.name, draft.brand, draft.domain, matchAttempt]);
+
+  const finish = (product: Product) => {
+    if (onComplete) onComplete(product);
+    else nav(`/product/${product.id}`);
+  };
+  const useExisting = (product: Product) => {
+    try {
+      const saved = actions.rememberProduct(product, embedded ? null : me.shelf[product.id] ?? draft.status);
+      ui.toast('Existing product selected', 'No duplicate was created');
+      finish(saved);
+    } catch (error) { setSaveError(error instanceof Error ? error.message : 'Could not save the selection.'); }
+  };
 
   const reset = (next: string) => {
     reqId.current++;
+    ++matchRequest.current; setSharedExact(undefined); setSharedCandidates([]); setMatchError('');
     setUrl(next); setPhase('idle'); setErr(''); setResult(null); setManual(false); setDraft(blankDraft); setTouched(false); setSaveError('');
   };
 
@@ -107,16 +157,19 @@ export default function ProductAddPage() {
   };
   const valid = !Object.values(errors).some(Boolean);
 
-  const save = () => {
+  const save = async () => {
+    if (saving) return;
+    if (existing) { useExisting(existing); return; }
     setTouched(true);
-    if (!valid || !draft.domain || saving) return;
+    if (!valid || !draft.domain) return;
+    if (candidates.length && !confirmDistinct) { setSaveError('Choose an existing product above or confirm this is a different product.'); return; }
     setSaving(true); setSaveError('');
     try {
     const today = new Date().toISOString().slice(0, 10);
     const source = result?.url ?? parsed?.href;
     const retailer = result?.retailer ?? parsed?.hostname.replace(/^www\./, '');
     const priceLabel = priceNum !== null ? `${priceNum} ${draft.currency.trim().toUpperCase()}` : 'Price not listed';
-    const p = actions.addProduct({
+    const p = await actions.addProduct({
       name: draft.name.trim(), brand: draft.brand.trim() || 'Unknown brand',
       category: draft.category as Category, type: draft.category, domain: draft.domain,
       price: priceNum ?? 0, priceKnown: priceNum !== null,
@@ -129,19 +182,24 @@ export default function ProductAddPage() {
         name: retailer, url: source, checkedAt: today, priceLabel,
         ...(retailer === 'Olive Young' || parsed?.hostname === 'global.oliveyoung.com' ? { regionNote: 'Olive Young Global does not ship to the U.S. (50 states and D.C.); check destination availability.' } : {}),
       }] : undefined,
-    }, draft.status);
-    ui.toast('Saved to your shelf', STATUS_LABEL[draft.status]);
-    nav(`/product/${p.id}`);
+    }, embedded ? null : draft.status, { sourceUrls: parsed ? [parsed.href] : undefined, confirmDistinct });
+    ui.toast(embedded ? 'Product selected' : 'Saved to your shelf', embedded ? 'Continue where you left off' : STATUS_LABEL[draft.status]);
+    finish(p);
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'The product could not be saved. Please retry.');
+      const conflict = (error as { data?: { error?: string; candidates?: CatalogMatch[] } }).data;
+      if (conflict?.candidates) {
+        setSharedCandidates(conflict.candidates.map(resolveMatch).filter((p): p is Product => !!p));
+        setConfirmDistinct(false);
+      }
+      setSaveError(conflict?.error ?? (error instanceof Error ? error.message : 'The product could not be saved. Please retry.'));
       setSaving(false);
     }
   };
 
   return (
-    <div className="pb-nav">
-      <BackBar title="Add by link" />
-      <div className="mx-auto max-w-[620px] px-5 pt-2 md:pt-6">
+    <div className={embedded ? '' : 'pb-nav'}>
+      {embedded ? <button onClick={onCancel} disabled={saving} className="mb-4 text-sm font-semibold underline underline-offset-4" data-testid="button-cancel-inline-import">Back to products</button> : <BackBar title="Add by link" />}
+      <div className={cn('mx-auto max-w-[620px]', !embedded && 'px-5 pt-2 md:pt-6')}>
         <Eyebrow>New entry</Eyebrow>
         <h1 className="mt-1 text-[38px] font-light leading-[0.95] md:text-[48px]">Add a product <em>by link</em></h1>
         <p className="serif mt-2 text-[16px] italic text-cocoa">Paste or drop a retailer link. We read what the page shares, you check it, and the original link stays with it.</p>
@@ -168,12 +226,24 @@ export default function ProductAddPage() {
               <div className="min-w-0 flex-1">
                 <div className="eyebrow text-[9px]">Already in Swatch</div>
                 <div className="truncate text-[14px] font-semibold">{existing.name}</div>
-                <div className="text-[12px] text-cocoa">Open it instead of adding a duplicate.</div>
+                <div className="text-[12px] text-cocoa">Use this product instead of adding a duplicate.</div>
               </div>
-              <Btn size="sm" onClick={() => nav(`/product/${existing.id}`)} data-testid="button-open-existing">Open <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></Btn>
+              <Btn size="sm" disabled={saving} onClick={() => useExisting(existing)} data-testid="button-open-existing">Use existing <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></Btn>
             </motion.div>
           )}
         </AnimatePresence>
+
+        {matching && <p className="mt-3 text-xs text-cocoa" role="status">Checking for existing products across Swatch…</p>}
+        {matchError && <p className="mt-3 text-xs text-cocoa" role="status">{matchError} <button onClick={() => setMatchAttempt(v => v + 1)} className="font-semibold underline">Retry check</button></p>}
+        {!existing && candidates.length > 0 && <div className="mt-4 rounded-[18px] bg-butter/50 p-3" data-testid="notice-possible-duplicates">
+          <Eyebrow>Could this be the same product?</Eyebrow>
+          <p className="mt-1 text-xs text-cocoa">Check the exact size, shade, model, and formula. Similar names are suggestions, not automatic merges.</p>
+          {candidates.map(p => <button key={p.id} onClick={() => useExisting(p)} disabled={saving} className="mt-2 flex w-full items-center gap-2 rounded-xl bg-card p-2 text-left" data-testid={`button-use-match-${p.id}`}>
+            <Img src={p.img} alt={p.name} className="h-10 w-10 shrink-0 rounded-lg" /><span className="min-w-0 flex-1 text-xs"><b>{p.brand}</b><span className="block">{p.name}</span></span><span className="text-xs font-semibold">Use this</span>
+          </button>)}
+          <label className="mt-3 flex items-start gap-2 text-xs"><input type="checkbox" checked={confirmDistinct} onChange={e => { setConfirmDistinct(e.target.checked); setSaveError(''); }} data-testid="checkbox-distinct-product" /><span>This is a different product or variant. Create a separate entry.</span></label>
+        </div>}
+        {saveError && phase !== 'review' && <p role="alert" className="mt-3 text-sm text-destructive">{saveError}</p>}
 
         <AnimatePresence mode="wait">
           {phase === 'idle' && (
@@ -234,20 +304,20 @@ export default function ProductAddPage() {
                   <Field label="Currency" error={touched ? errors.currency : ''}><TextIn value={draft.currency} onChange={(v) => set('currency', v.toUpperCase().slice(0, 3))} placeholder="USD" testId="input-currency" /></Field>
                 </div>
                 <Field label="Image link" hint="Blank uses a neutral placeholder" error={touched ? errors.img : ''}><TextIn value={draft.img} onChange={(v) => set('img', v)} placeholder="https://..." inputMode="url" testId="input-image" /></Field>
-                <Field label="Notes and description">
-                  <textarea value={draft.desc} onChange={(e) => set('desc', e.target.value)} rows={3} placeholder="What the retailer says, or what you want to remember" className="w-full rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-description" />
+                <Field label="Product description" hint="Shared product details only; leave out private notes">
+                  <textarea value={draft.desc} onChange={(e) => set('desc', e.target.value)} rows={3} placeholder="What the retailer says about this product" className="w-full rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-description" />
                 </Field>
-                <Field label="Put it on my shelf as">
+                {!embedded && <Field label="Put it on my shelf as">
                   <div className="flex flex-wrap gap-2">{STATUSES.map((s) => <Chip key={s} active={draft.status === s} onClick={() => set('status', s)} testId={`chip-status-${s}`}>{STATUS_LABEL[s]}</Chip>)}</div>
-                </Field>
+                </Field>}
               </div>
 
-              <p className="mt-6 rounded-[14px] bg-cream p-3 text-[12px] leading-relaxed text-cocoa">Saved in this browser for your account only. Details are a snapshot from today, not live prices, and are not shared to the public catalog. No ratings are added until you rate it.</p>
+              <p className="mt-6 rounded-[14px] bg-cream p-3 text-[12px] leading-relaxed text-cocoa">Product details and purchase links will be shared in Swatch’s catalog so everyone can reuse one entry. Your shelf, reviews, and drafts stay separate in this browser for your account. Prices are snapshots, not live. No rating is added until you rate it.</p>
               {touched && !valid && <p className="mt-3 text-[12.5px] font-semibold text-destructive" data-testid="text-form-invalid">{errors.url || 'A few fields need you before saving.'}</p>}
               {saveError && <p role="alert" className="mt-3 text-sm text-destructive">{saveError}</p>}
-              <div className="sticky bottom-[calc(80px+env(safe-area-inset-bottom))] mt-4 flex gap-2 bg-ivory/95 py-3 backdrop-blur md:bottom-0">
+              <div className={cn('sticky mt-4 flex gap-2 bg-ivory/95 py-3 backdrop-blur md:bottom-0', embedded ? 'bottom-0' : 'bottom-[calc(80px+env(safe-area-inset-bottom))]')}>
                 <Btn variant="line" onClick={() => reset(manual ? url : '')} data-testid="button-start-over">Start over</Btn>
-                <Btn className="flex-1" disabled={saving} onClick={save} data-testid="button-save-product"><Check className="mr-1.5 inline h-4 w-4" />{saving ? 'Saving…' : `Save to ${STATUS_LABEL[draft.status]}`}</Btn>
+                <Btn className="flex-1" disabled={saving || matching} onClick={() => void save()} data-testid="button-save-product"><Check className="mr-1.5 inline h-4 w-4" />{saving ? 'Checking & saving…' : existing ? 'Use existing product' : embedded ? 'Use product' : `Save to ${STATUS_LABEL[draft.status]}`}</Btn>
               </div>
             </motion.div>
           )}

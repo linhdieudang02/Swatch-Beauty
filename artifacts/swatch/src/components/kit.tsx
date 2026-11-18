@@ -5,6 +5,7 @@ import { ArrowLeft, Bookmark, Star, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { type Pin, type Product, type ShelfStatus, type User, type Board } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { LinkPinPreview } from './link-pin-preview';
 
 export function Img({ src, alt, className, ratio }: { src: string; alt: string; className?: string; ratio?: number }) {
   const [loaded, setLoaded] = useState(false);
@@ -204,6 +205,7 @@ const NOTE_TONES: Record<string, string> = {
 export function PinCard({ pin, onOpen, overlay }: { pin: Pin; onOpen?: () => void; overlay?: ReactNode }) {
   const { productMap, looks } = useStore();
   const inner = (() => {
+    if (pin.kind === 'link') return <div><LinkPinPreview pin={pin} />{pin.caption && <p className="serif px-1 pt-2 text-[14px] italic text-cocoa">{pin.caption}</p>}</div>;
     if (pin.kind === 'note') {
       return (
         <div className={cn('flex min-h-[150px] flex-col justify-between rounded-[14px] p-4', NOTE_TONES[pin.tone ?? 'blush'])}>

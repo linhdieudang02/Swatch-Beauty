@@ -1,0 +1,54 @@
+import { Router, type IRouter } from 'express';
+import { getAuth } from '@clerk/express';
+import { FindCatalogMatchesBody, FindCatalogMatchesResponse, RegisterCatalogProductBody, RegisterCatalogProductResponse } from '@workspace/api-zod';
+import { CatalogConflict, catalogMatches, listCatalog, publicUrl, registerProduct } from '../lib/product-catalog';
+
+const router: IRouter = Router();
+const attempts = new Map<string, { count: number; until: number }>();
+router.use(['/products/catalog', '/products/matches'], (req, res, next) => {
+  if (req.method === 'GET') { next(); return; }
+  const id = getAuth(req).userId;
+  if (!id) { res.status(401).json({ error: 'Sign in to add or match products.' }); return; }
+  const now = Date.now();
+  for (const [key, value] of attempts) if (value.until < now) attempts.delete(key);
+  const rate = attempts.get(id) ?? { count: 0, until: now + 60_000 };
+  attempts.set(id, rate);
+  if (++rate.count > 90) { res.setHeader('Retry-After', '60'); res.status(429).json({ error: 'Please wait a minute before trying more products.' }); return; }
+  next();
+});
+router.get('/products/catalog', async (req, res): Promise<void> => {
+  try { res.setHeader('Cache-Control', 'no-store'); res.json(await listCatalog()); }
+  catch { req.log.error('Shared product catalog could not be read'); res.status(503).json({ error: 'The shared catalog is temporarily unavailable.' }); }
+});
+router.post('/products/matches', async (req, res): Promise<void> => {
+  const parsed = FindCatalogMatchesBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: 'Enter a product link or name to check.' }); return; }
+  const p = parsed.data;
+  let url: string | undefined;
+  try { url = p.url ? publicUrl(p.url) : undefined; }
+  catch { res.status(400).json({ error: 'Use a public HTTPS product link without credentials.' }); return; }
+  if (!url && (!p.name?.trim() || !p.brand?.trim())) { res.status(400).json({ error: 'Provide a product link or a brand and product name.' }); return; }
+  try {
+    res.json(FindCatalogMatchesResponse.parse(await catalogMatches({ name: p.name ?? '', brand: p.brand ?? '', domain: p.domain, sourceUrl: url })));
+  } catch {
+    res.status(503).json({ error: 'Could not check the shared catalog. Your draft is still here; retry before saving.' });
+  }
+});
+router.post('/products/catalog', async (req, res): Promise<void> => {
+  const parsed = RegisterCatalogProductBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: 'Check the product fields before saving.' }); return; }
+  try {
+    const p = parsed.data.product;
+    if (p.sourceUrl) publicUrl(p.sourceUrl);
+    for (const url of parsed.data.sourceUrls ?? []) publicUrl(url);
+    for (const r of p.retailers ?? []) publicUrl(r.url);
+    if (p.img !== '/img/product-placeholder.svg') publicUrl(p.img);
+  } catch { res.status(400).json({ error: 'Use public HTTPS links and images without credentials.' }); return; }
+  try { res.json(RegisterCatalogProductResponse.parse(await registerProduct(parsed.data))); }
+  catch (error) {
+    if (error instanceof CatalogConflict) { res.status(409).json({ error: error.message, candidates: error.candidates }); return; }
+    req.log.error('Product could not be registered in the shared catalog');
+    res.status(503).json({ error: 'The shared catalog could not save this product. Your draft is still here; retry.' });
+  }
+});
+export default router;

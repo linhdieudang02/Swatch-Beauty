@@ -4,6 +4,8 @@ import { Check, ImagePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ACCENTS, ME_ID, THEMES, img } from '@/lib/data';
 import { PROFILE_TRAIT_FIELDS, profileTraitTags, type ProfileTraits } from '@/lib/profile-traits';
+import { PROFILE_LINK_PLATFORMS, validateProfileLinks, type ProfileLinks as Links } from '@/lib/profile-links';
+import { ProfileLinks } from '@/components/profile-links';
 import { useStore } from '@/lib/store';
 import { BackBar, Btn, Eyebrow, Img, fileToDataUrl, useUI } from '@/components/kit';
 
@@ -16,6 +18,9 @@ export default function ProfileEditPage() {
   const [name, setName] = useState(me.name);
   const [handle, setHandle] = useState(me.handle);
   const [bio, setBio] = useState(me.bio);
+  const [links, setLinks] = useState<Links>(me.profileLinks ?? {});
+  const [linksTouched, setLinksTouched] = useState(false);
+  const checkedLinks = validateProfileLinks(links);
   const [vibe, setVibe] = useState(me.vibe);
   const [beautyTraits, setBeautyTraits] = useState<ProfileTraits>(me.beautyTraits ?? {});
   const [avatar, setAvatar] = useState(me.avatar);
@@ -31,7 +36,13 @@ export default function ProfileEditPage() {
 
   const setBannerAt = (src: string) => setBanner((b) => { const n = [...b]; n[slot] = src; return n; });
   const save = () => {
-    actions.updateMe({ name: name.trim() || me.name, handle: handle.trim().replace(/^@/, '') || me.handle, bio, vibe, beautyTraits, avatar, banner, theme, featuredBoard: featured });
+    setLinksTouched(true);
+    const invalid = PROFILE_LINK_PLATFORMS.find(({ key }) => checkedLinks.errors[key]);
+    if (invalid) {
+      document.getElementById(`input-profile-link-${invalid.key}`)?.focus();
+      return;
+    }
+    actions.updateMe({ name: name.trim() || me.name, handle: handle.trim().replace(/^@/, '') || me.handle, bio, vibe, beautyTraits, profileLinks: checkedLinks.links, avatar, banner, theme, featuredBoard: featured });
     ui.toast('Profile saved', 'Looking very you');
     nav('/profile');
   };
@@ -61,6 +72,7 @@ export default function ProfileEditPage() {
             </div>
           </div>
           <div className="px-4 pb-4"><p className="serif text-[15px] italic">{bio}</p>
+            <ProfileLinks links={links} ink={theme.ink} />
             <div className="mt-2 flex flex-wrap gap-1">{profileTraitTags(beautyTraits).map(({ key, text }) => <span key={key} className="rounded-[4px] px-1.5 py-[2px] text-[9.5px] font-semibold uppercase tracking-[0.1em]" style={{ background: theme.dark ? theme.soft : `${accent}26` }}>{text}</span>)}</div>
           </div>
         </div>
@@ -101,6 +113,24 @@ export default function ProfileEditPage() {
           <Field label="Your vibe, in a few words"><input value={vibe} onChange={(e) => setVibe(e.target.value)} className="inp" data-testid="input-vibe" /></Field>
           <Field label="Bio"><textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 140))} rows={3} className="inp serif !h-auto resize-none py-3 text-[16px] italic" data-testid="input-bio" /><div className="text-right text-[11px] text-cocoa">{bio.length}/140</div></Field>
         </div>
+
+        <fieldset className="mt-6">
+          <legend className="eyebrow">Social &amp; beauty links</legend>
+          <p className="mb-4 mt-2 text-[12px] text-cocoa">Add your public profile or beauty-page links. All five are optional. These are links, not connected accounts; clear a field to remove it.</p>
+          <div className="grid gap-4">
+            {PROFILE_LINK_PLATFORMS.map(({ key, label, placeholder }) => (
+              <Field key={key} label={label}>
+                <input id={`input-profile-link-${key}`} value={links[key] ?? ''}
+                  onChange={e => setLinks(current => ({ ...current, [key]: e.target.value }))}
+                  type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={2048}
+                  placeholder={placeholder} className="inp" data-testid={`input-profile-link-${key}`}
+                  aria-invalid={linksTouched && !!checkedLinks.errors[key]}
+                  aria-describedby={linksTouched && checkedLinks.errors[key] ? `error-profile-link-${key}` : undefined} />
+                {linksTouched && checkedLinks.errors[key] && <span id={`error-profile-link-${key}`} role="alert" className="mt-1 block text-xs text-destructive">{checkedLinks.errors[key]}</span>}
+              </Field>
+            ))}
+          </div>
+        </fieldset>
 
         <Eyebrow className="mb-2 mt-5">Profile tags</Eyebrow>
         <p className="mb-4 text-[12px] text-cocoa">Choose your own details. All fields are optional.</p>

@@ -7,7 +7,25 @@
  */
 
 export * from './apiError';
+export * from './catalogConflict';
+export * from './catalogMatch';
+export * from './catalogMatches';
+export * from './catalogMatchInput';
+export * from './catalogMatchInputDomain';
+export * from './catalogProduct';
+export * from './catalogProductInput';
+export * from './catalogProductInputCategory';
+export * from './catalogProductInputDomain';
+export * from './catalogProductInputFinish';
+export * from './catalogRegistration';
+export * from './catalogRegistrationInput';
+export * from './catalogRetailer';
+export * from './catalogRetailerKind';
+export * from './catalogShade';
 export * from './healthStatus';
+export * from './pinLinkInput';
+export * from './pinLinkPreview';
+export * from './pinLinkPreviewStatus';
 export * from './productLinkInput';
 export * from './productLinkPreview';
 export * from './productLinkPreviewStatus';

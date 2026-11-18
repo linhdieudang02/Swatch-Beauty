@@ -1,0 +1,78 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { inArray } from 'drizzle-orm';
+import { db, pool, catalogLinksTable, catalogProductsTable } from '@workspace/db';
+import { RegisterCatalogProductBody, type CatalogRegistrationInput } from '@workspace/api-zod';
+import { CatalogConflict, catalogMatches, listCatalog, registerProduct } from './product-catalog';
+
+const run = randomUUID();
+const created = new Set<string>();
+const input = (label: string, url: string): CatalogRegistrationInput => ({
+  product: {
+    brand: `QA Swatch ${run}`, name: `Temporary ${label}`, domain: 'skincare', category: 'Serums',
+    type: 'Serum', price: 0, priceKnown: false, img: '/img/product-placeholder.svg',
+    desc: 'Temporary regression test metadata; removed after the test.', finish: 'unspecified',
+    aesthetics: [], shades: [], sourceUrl: url,
+  },
+});
+async function register(p: CatalogRegistrationInput) {
+  const result = await registerProduct(p);
+  if (!result.duplicate) created.add(result.id);
+  return result;
+}
+after(async () => {
+  if (created.size) {
+    const ids = [...created];
+    await db.transaction(async tx => {
+      await tx.delete(catalogLinksTable).where(inArray(catalogLinksTable.productId, ids));
+      await tx.delete(catalogProductsTable).where(inArray(catalogProductsTable.id, ids));
+    });
+  }
+  await pool.end();
+});
+test('simultaneous imports share one ID even when names differ', async () => {
+  const url = `https://example.com/qa/${run}/concurrent`;
+  const values = await Promise.all(Array.from({ length: 8 }, (_, i) => register(input(`concurrent-${i}`, `${url}?utm_source=user-${i}`))));
+  assert.equal(new Set(values.map(v => v.id)).size, 1);
+  assert.equal(values.filter(v => !v.duplicate).length, 1);
+  const match = await catalogMatches({ name: '', brand: '', sourceUrl: url });
+  assert.equal(match.exact?.id, values[0]!.id);
+});
+test('exact brand and name reuse one entry across retailer URLs and remember aliases', async () => {
+  const first = await register(input('exact', `https://example.com/qa/${run}/first`));
+  const second = await register(input('exact', `https://shop.example/qa/${run}/second`));
+  assert.equal(second.id, first.id);
+  assert(second.duplicate);
+  const match = await catalogMatches({ name: '', brand: '', sourceUrl: `https://shop.example/qa/${run}/second` });
+  assert.equal(match.exact?.id, first.id);
+});
+test('similar product names require confirmation and remain distinct when confirmed', async () => {
+  const firstInput = input('Hydrating Daily Serum', `https://example.com/qa/${run}/daily`);
+  const first = await register(firstInput);
+  const secondInput = input('Hydrating Night Serum', `https://example.com/qa/${run}/night`);
+  await assert.rejects(() => registerProduct(secondInput), CatalogConflict);
+  const second = await register({ ...secondInput, confirmDistinct: true });
+  assert.notEqual(first.id, second.id);
+});
+test('built-in short Sephora links reuse the original ID, not a new product', async () => {
+  const p = input('not the title', 'https://www.sephora.com/product/P519637?skuId=999');
+  const result = await registerProduct(p);
+  assert.equal(result.id, 'dior-lip-glow-oil');
+  assert(result.duplicate);
+});
+test('client-supplied IDs, counts, ownership, and timestamps cannot set server fields', async () => {
+  const body = input('server-owned', `https://example.com/qa/${run}/owned`);
+  const parsed = RegisterCatalogProductBody.parse({ product: { ...body.product, id: 'forged', ownerId: 'another-user', baseCount: 900, baseRating: 5, importedAt: '2000-01-01' } });
+  const result = await register(parsed);
+  assert.notEqual(result.id, 'forged');
+  assert.equal(result.product?.baseCount, 0);
+  assert.equal(result.product?.baseRating, 0);
+  assert.notEqual(result.product?.importedAt, '2000-01-01');
+  assert(!('ownerId' in result.product!));
+  const products = await listCatalog();
+  const saved = products.find(p => p.id === result.id)!;
+  assert(!('identityKey' in saved));
+  assert(!('reviews' in saved));
+  assert(!('shelf' in saved));
+});

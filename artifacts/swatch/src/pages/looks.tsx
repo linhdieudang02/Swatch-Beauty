@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { motion } from 'framer-motion';
-import { Bookmark, ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import { Bookmark, ImagePlus, Link2, Plus, Trash2, X } from 'lucide-react';
+import { ProductImportForm } from './product-add';
 import { cn } from '@/lib/utils';
 import { DomainToggle, inDomain, type DomainFilter } from '@/components/beauty';
 import { AESTHETIC_NAMES, ME_ID, OCCASIONS, img } from '@/lib/data';
@@ -88,6 +89,7 @@ export function LookFormPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [prods, setProds] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [q, setQ] = useState('');
   const [pdom, setPdom] = useState<DomainFilter>('all');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -144,7 +146,9 @@ export function LookFormPage() {
       </div>
 
       <Sheet open={picking} onClose={() => setPicking(false)} kicker="Products used" title="Tap everything you used, prep included">
+        {importing ? <ProductImportForm onCancel={() => setImporting(false)} onComplete={p => { setProds(ids => ids.includes(p.id) ? ids : [...ids, p.id]); setImporting(false); }} /> : <>
         <div className="sticky top-0 z-10 bg-ivory pb-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, or haircare" className="h-11 w-full rounded-full border border-espresso/15 bg-card px-4 text-[14px] outline-none" data-testid="input-look-product-search" /><DomainToggle value={pdom} onChange={setPdom} className="mt-2" testPrefix="look-pick" /></div>
+        <button onClick={() => setImporting(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-espresso/20 p-3 text-sm font-semibold" data-testid="button-look-add-link"><Link2 className="h-4 w-4" />Can’t find it? Add by link</button>
         <div className="grid grid-cols-3 gap-2">
           {products.filter((p) => inDomain(p, pdom) && `${p.brand} ${p.name} ${p.category}`.toLowerCase().includes(q.toLowerCase())).map((p) => {
             const on = prods.includes(p.id);
@@ -161,6 +165,7 @@ export function LookFormPage() {
           })}
         </div>
         <Btn className="sticky bottom-0 mt-4 w-full" onClick={() => setPicking(false)} data-testid="button-done-picking">Done &middot; {prods.length} selected</Btn>
+        </>}
       </Sheet>
     </div>
   );

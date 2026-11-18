@@ -187,6 +187,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../lib/db
+      '@workspace/product-identity':
+        specifier: workspace:*
+        version: link:../../lib/product-identity
       cheerio:
         specifier: ^1.2.0
         version: 1.2.0
@@ -548,6 +551,9 @@ importers:
       '@workspace/api-client-react':
         specifier: workspace:*
         version: link:../../lib/api-client-react
+      '@workspace/product-identity':
+        specifier: workspace:*
+        version: link:../../lib/product-identity
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -663,6 +669,8 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+
+  lib/product-identity: {}
 
   scripts:
     devDependencies:

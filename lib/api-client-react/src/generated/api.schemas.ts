@@ -5,6 +5,211 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface PinLinkInput {
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  url: string;
+}
+
+export type PinLinkPreviewStatus = typeof PinLinkPreviewStatus[keyof typeof PinLinkPreviewStatus];
+
+
+export const PinLinkPreviewStatus = {
+  complete: 'complete',
+  partial: 'partial',
+  blocked: 'blocked',
+} as const;
+
+export interface PinLinkPreview {
+  url: string;
+  siteName: string;
+  /** @maxLength 300 */
+  title?: string;
+  /** @maxLength 2000 */
+  description?: string;
+  image?: string;
+  status: PinLinkPreviewStatus;
+  warnings: string[];
+}
+
+export type CatalogProductInputDomain = typeof CatalogProductInputDomain[keyof typeof CatalogProductInputDomain];
+
+
+export const CatalogProductInputDomain = {
+  makeup: 'makeup',
+  skincare: 'skincare',
+  haircare: 'haircare',
+} as const;
+
+export type CatalogProductInputCategory = typeof CatalogProductInputCategory[keyof typeof CatalogProductInputCategory];
+
+
+export const CatalogProductInputCategory = {
+  Lips: 'Lips',
+  Cheeks: 'Cheeks',
+  Eyes: 'Eyes',
+  Face: 'Face',
+  Brows: 'Brows',
+  Setting: 'Setting',
+  Cleansers: 'Cleansers',
+  Toners: 'Toners',
+  Essences: 'Essences',
+  Serums: 'Serums',
+  Moisturizers: 'Moisturizers',
+  Sunscreen: 'Sunscreen',
+  Masks: 'Masks',
+  Eye_Care: 'Eye Care',
+  Treatments: 'Treatments',
+  Shampoos: 'Shampoos',
+  Conditioners: 'Conditioners',
+  Hair_Masks: 'Hair Masks',
+  'Leave-In_Care': 'Leave-In Care',
+  Hair_Oils: 'Hair Oils',
+  Scalp_Care: 'Scalp Care',
+  Styling: 'Styling',
+  Heat_Protection: 'Heat Protection',
+  Dry_Shampoo: 'Dry Shampoo',
+} as const;
+
+export type CatalogProductInputFinish = typeof CatalogProductInputFinish[keyof typeof CatalogProductInputFinish];
+
+
+export const CatalogProductInputFinish = {
+  matte: 'matte',
+  satin: 'satin',
+  dewy: 'dewy',
+  shimmer: 'shimmer',
+  unspecified: 'unspecified',
+} as const;
+
+export interface CatalogShade {
+  /** @maxLength 100 */
+  name: string;
+  /** @maxLength 20 */
+  hex: string;
+}
+
+export type CatalogRetailerKind = typeof CatalogRetailerKind[keyof typeof CatalogRetailerKind];
+
+
+export const CatalogRetailerKind = {
+  product: 'product',
+  search: 'search',
+} as const;
+
+export interface CatalogRetailer {
+  /** @maxLength 100 */
+  name: string;
+  /** @maxLength 2048 */
+  url: string;
+  /** @maxLength 30 */
+  checkedAt: string;
+  /** @maxLength 200 */
+  priceLabel: string;
+  /** @maxLength 500 */
+  regionNote?: string;
+  kind?: CatalogRetailerKind;
+}
+
+export interface CatalogProductInput {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  brand: string;
+  domain: CatalogProductInputDomain;
+  category: CatalogProductInputCategory;
+  /** @maxLength 100 */
+  type: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  price: number;
+  priceKnown?: boolean;
+  /** @pattern ^[A-Z]{3}$ */
+  currency?: string;
+  /** @maxLength 2048 */
+  img: string;
+  /** @maxLength 5000 */
+  desc: string;
+  finish: CatalogProductInputFinish;
+  /**
+     * @maxItems 20
+     * @items.maxLength 100
+     */
+  aesthetics: string[];
+  /** @maxItems 100 */
+  shades: CatalogShade[];
+  /** @maxLength 2048 */
+  sourceUrl?: string;
+  /** @maxLength 30 */
+  importedAt?: string;
+  /** @maxItems 10 */
+  retailers?: CatalogRetailer[];
+}
+
+export type CatalogProduct = CatalogProductInput & {
+  id: string;
+  baseRating: number;
+  baseCount: number;
+};
+
+export type CatalogMatchInputDomain = typeof CatalogMatchInputDomain[keyof typeof CatalogMatchInputDomain];
+
+
+export const CatalogMatchInputDomain = {
+  makeup: 'makeup',
+  skincare: 'skincare',
+  haircare: 'haircare',
+} as const;
+
+export interface CatalogMatchInput {
+  /** @maxLength 2048 */
+  url?: string;
+  /** @maxLength 300 */
+  name?: string;
+  /** @maxLength 300 */
+  brand?: string;
+  domain?: CatalogMatchInputDomain;
+}
+
+export interface CatalogMatch {
+  id: string;
+  product?: CatalogProduct;
+}
+
+export interface CatalogMatches {
+  exact?: CatalogMatch;
+  candidates: CatalogMatch[];
+}
+
+export interface CatalogRegistrationInput {
+  product: CatalogProductInput;
+  /**
+     * @maxItems 3
+     * @items.maxLength 2048
+     */
+  sourceUrls?: string[];
+  confirmDistinct?: boolean;
+}
+
+export type CatalogRegistration = CatalogMatch & {
+  duplicate: boolean;
+};
+
+export interface CatalogConflict {
+  error: string;
+  candidates: CatalogMatch[];
+}
+
 export interface ApiError {
   error: string;
 }

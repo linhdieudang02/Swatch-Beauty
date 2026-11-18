@@ -11,6 +11,81 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /pins/preview:
+    post:
+      operationId: previewPinLink
+      summary: Read public social or shopping page metadata for an editable moodboard pin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PinLinkInput" }
+      responses:
+        "200":
+          description: Preview, or an explicit blocked/partial result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PinLinkPreview" }
+        "400": { description: Invalid or unsupported link }
+        "401": { description: Sign in required }
+        "429": { description: Too many requests }
+        "502": { description: Source unavailable }
+  /products/catalog:
+    get:
+      operationId: listProductCatalog
+      summary: List shared product metadata, without personal shelves or reviews
+      responses:
+        "200":
+          description: Shared products
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CatalogProduct" }
+        "503":
+          description: Catalog unavailable
+    post:
+      operationId: registerCatalogProduct
+      summary: Atomically reuse an existing product or create one shared catalog entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogRegistrationInput" }
+      responses:
+        "200":
+          description: Created or reused product
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogRegistration" }
+        "400": { description: Invalid product }
+        "401": { description: Sign in required }
+        "409":
+          description: Confirm a possible match before creating a distinct product
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogConflict" }
+        "429": { description: Too many requests }
+        "503": { description: Catalog unavailable }
+  /products/matches:
+    post:
+      operationId: findCatalogMatches
+      summary: Check the shared catalog for exact links and possible name matches
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogMatchInput" }
+      responses:
+        "200":
+          description: Exact and possible matches
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogMatches" }
+        "400": { description: Invalid identity }
+        "401": { description: Sign in required }
+        "429": { description: Too many requests }
+        "503": { description: Catalog unavailable }
   /products/preview:
     post:
       operationId: previewProductLink
@@ -67,6 +142,120 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    PinLinkInput:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, minLength: 1, maxLength: 2048 }
+    PinLinkPreview:
+      type: object
+      required: [url, siteName, status, warnings]
+      properties:
+        url: { type: string }
+        siteName: { type: string }
+        title: { type: string, maxLength: 300 }
+        description: { type: string, maxLength: 2000 }
+        image: { type: string }
+        status: { type: string, enum: [complete, partial, blocked] }
+        warnings:
+          type: array
+          items: { type: string }
+    CatalogProductInput:
+      type: object
+      required: [name, brand, domain, category, type, price, img, desc, finish, aesthetics, shades]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 300 }
+        brand: { type: string, minLength: 1, maxLength: 300 }
+        domain: { type: string, enum: [makeup, skincare, haircare] }
+        category:
+          type: string
+          enum: [Lips, Cheeks, Eyes, Face, Brows, Setting, Cleansers, Toners, Essences, Serums, Moisturizers, Sunscreen, Masks, Eye Care, Treatments, Shampoos, Conditioners, Hair Masks, Leave-In Care, Hair Oils, Scalp Care, Styling, Heat Protection, Dry Shampoo]
+        type: { type: string, maxLength: 100 }
+        price: { type: number, minimum: 0, maximum: 1000000 }
+        priceKnown: { type: boolean }
+        currency: { type: string, pattern: "^[A-Z]{3}$" }
+        img: { type: string, maxLength: 2048 }
+        desc: { type: string, maxLength: 5000 }
+        finish: { type: string, enum: [matte, satin, dewy, shimmer, unspecified] }
+        aesthetics: { type: array, maxItems: 20, items: { type: string, maxLength: 100 } }
+        shades:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/CatalogShade" }
+        sourceUrl: { type: string, maxLength: 2048 }
+        importedAt: { type: string, maxLength: 30 }
+        retailers:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/CatalogRetailer" }
+    CatalogShade:
+      type: object
+      required: [name, hex]
+      properties:
+        name: { type: string, maxLength: 100 }
+        hex: { type: string, maxLength: 20 }
+    CatalogRetailer:
+      type: object
+      required: [name, url, checkedAt, priceLabel]
+      properties:
+        name: { type: string, maxLength: 100 }
+        url: { type: string, maxLength: 2048 }
+        checkedAt: { type: string, maxLength: 30 }
+        priceLabel: { type: string, maxLength: 200 }
+        regionNote: { type: string, maxLength: 500 }
+        kind: { type: string, enum: [product, search] }
+    CatalogProduct:
+      allOf:
+        - $ref: "#/components/schemas/CatalogProductInput"
+        - type: object
+          required: [id, baseRating, baseCount]
+          properties:
+            id: { type: string }
+            baseRating: { type: number }
+            baseCount: { type: integer }
+    CatalogMatchInput:
+      type: object
+      properties:
+        url: { type: string, maxLength: 2048 }
+        name: { type: string, maxLength: 300 }
+        brand: { type: string, maxLength: 300 }
+        domain: { type: string, enum: [makeup, skincare, haircare] }
+    CatalogMatch:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        product: { $ref: "#/components/schemas/CatalogProduct" }
+    CatalogMatches:
+      type: object
+      required: [candidates]
+      properties:
+        exact: { $ref: "#/components/schemas/CatalogMatch" }
+        candidates:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogMatch" }
+    CatalogRegistrationInput:
+      type: object
+      required: [product]
+      properties:
+        product: { $ref: "#/components/schemas/CatalogProductInput" }
+        sourceUrls: { type: array, maxItems: 3, items: { type: string, maxLength: 2048 } }
+        confirmDistinct: { type: boolean }
+    CatalogRegistration:
+      allOf:
+        - $ref: "#/components/schemas/CatalogMatch"
+        - type: object
+          required: [duplicate]
+          properties:
+            duplicate: { type: boolean }
+    CatalogConflict:
+      type: object
+      required: [error, candidates]
+      properties:
+        error: { type: string }
+        candidates:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogMatch" }
     ApiError:
       type: object
       required: [error]

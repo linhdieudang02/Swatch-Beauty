@@ -8,6 +8,9 @@ import { REACTIONS, ME_ID, type Pin, type ShelfStatus } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { DomainToggle, SKIN_REACTIONS, HAIR_REACTIONS, inDomain, isSkincare, isHaircare, type DomainFilter } from './beauty';
 import { Btn, Chip, Eyebrow, Img, Sheet, StarInput, Stars, STATUS_LABEL, fileToDataUrl } from './kit';
+import { ProductImportForm } from '@/pages/product-add';
+import { PinLinkImporter } from './pin-link-importer';
+import { publicPinUrl } from '@/lib/pin-links';
 
 type SheetState =
   | { t: 'create' }
@@ -15,7 +18,7 @@ type SheetState =
   | { t: 'shelf'; pid: string }
   | { t: 'pick'; then: 'rate' | 'shelf' }
   | { t: 'saveToBoard'; pin: Omit<Pin, 'id'> }
-  | { t: 'addPin'; boardId?: string; toProfile?: boolean }
+  | { t: 'addPin'; boardId?: string; toProfile?: boolean; startWithLink?: boolean }
   | { t: 'topShelf' }
   | null;
 
@@ -107,10 +110,12 @@ function CreateSheet({ open }: { open: boolean }) {
 }
 
 function ProductPicker({ onPick, selected }: { onPick: (id: string) => void; selected?: string[] }) {
-  const { products } = useStore();
+  const { products, catalogError, catalogLoading, refreshCatalog } = useStore();
   const [q, setQ] = useState('');
   const [dom, setDom] = useState<DomainFilter>('all');
+  const [importing, setImporting] = useState(false);
   const list = products.filter((p) => inDomain(p, dom) && `${p.brand} ${p.name} ${p.type} ${p.category}`.toLowerCase().includes(q.toLowerCase()));
+  if (importing) return <ProductImportForm initialUrl={q.startsWith('https://') ? q : ''} onCancel={() => setImporting(false)} onComplete={p => { setImporting(false); onPick(p.id); }} />;
   return (
     <div>
       <div className="sticky top-0 z-10 bg-ivory pb-3">
@@ -119,6 +124,9 @@ function ProductPicker({ onPick, selected }: { onPick: (id: string) => void; sel
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare…" className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-pick-search" />
         </div>
         <DomainToggle value={dom} onChange={setDom} className="mt-2" testPrefix="pick" />
+        <button onClick={() => setImporting(true)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-espresso/20 bg-card p-3 text-sm font-semibold" data-testid="button-picker-add-link"><Link2 className="h-4 w-4" />Can’t find it? Add by link</button>
+        {catalogLoading && <p className="mt-2 text-xs text-cocoa" role="status">Loading community products…</p>}
+        {catalogError && <p className="mt-2 text-xs text-cocoa" role="status">Community products could not load. <button onClick={() => void refreshCatalog()} className="underline">Retry</button>. New imports will still require a duplicate check.</p>}
       </div>
       <div className="flex flex-col">
         {list.map((p) => {
@@ -304,7 +312,7 @@ function SaveToBoardSheet({ pin }: { pin: Omit<Pin, 'id'> | null }) {
   );
 }
 
-function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean } | null }) {
+function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean; startWithLink?: boolean } | null }) {
   const ui = useUI();
   const { boards, looks, actions } = useStore();
   const mine = boards.filter((b) => b.ownerId === ME_ID);
@@ -316,18 +324,22 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
   const [text, setText] = useState('');
   const [caption, setCaption] = useState('');
   const [link, setLink] = useState('');
+  const [linkPin, setLinkPin] = useState<Omit<Pin, 'id'> | null>(null);
   const [tone, setTone] = useState<Pin['tone']>('blush');
   const fileRef = useRef<HTMLInputElement>(null);
-  const key = state ? `${state.boardId ?? ''}${state.toProfile ? 'p' : ''}` : null;
+  const key = state ? `${state.boardId ?? ''}${state.toProfile ? 'p' : ''}${state.startWithLink ? 'l' : ''}` : null;
   useEffect(() => {
     if (key === null) return;
-    setKind('image'); setImg(undefined); setProductId(undefined); setLookId(undefined); setText(''); setCaption(''); setLink(''); setTone('blush');
+    setKind(state?.startWithLink ? 'link' : 'image'); setLinkPin(null); setImg(undefined); setProductId(undefined); setLookId(undefined); setText(''); setCaption(''); setLink(''); setTone('blush');
     setTarget(state?.boardId ?? (state?.toProfile ? 'profile' : mine[0]?.id ?? 'profile'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  const valid = kind === 'image' ? !!imgData : kind === 'product' ? !!productId : kind === 'look' ? !!lookId : text.trim().length > 0;
+  const safeLink = link.trim() ? publicPinUrl(link) : undefined;
+  const invalidLink = kind !== 'link' && !!link.trim() && !safeLink;
+  const valid = !invalidLink && (kind === 'link' ? !!linkPin : kind === 'image' ? !!imgData : kind === 'product' ? !!productId : kind === 'look' ? !!lookId : text.trim().length > 0);
   const submit = () => {
-    const pin: Omit<Pin, 'id'> = { kind, caption: caption.trim() || undefined, link: link.trim() || undefined };
+    if (!valid) return;
+    const pin: Omit<Pin, 'id'> = kind === 'link' && linkPin ? { ...linkPin, caption: caption.trim() || undefined } : { kind, caption: caption.trim() || undefined, link: safeLink };
     if (kind === 'image') { pin.img = imgData; pin.tall = 1.25; }
     if (kind === 'product') pin.productId = productId;
     if (kind === 'look') pin.lookId = lookId;
@@ -338,11 +350,12 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
     ui.toast('Pinned', target === 'profile' ? 'Added to your profile moodboard' : `Added to ${mine.find((b) => b.id === target)?.title}`);
   };
   const kinds: { k: Pin['kind']; label: string; icon: typeof Upload }[] = [
+    { k: 'link', label: 'Link', icon: Link2 },
     { k: 'image', label: 'Upload', icon: Upload }, { k: 'product', label: 'Product', icon: Archive }, { k: 'note', label: 'Note', icon: StickyNote }, { k: 'look', label: 'Look', icon: Wand2 },
   ];
   return (
     <Sheet open={!!state} onClose={ui.close} kicker="Inspiration" title="Add a pin">
-      <div className="mt-1 grid grid-cols-4 gap-2">
+      <div className="mt-1 grid grid-cols-5 gap-1.5">
         {kinds.map((k) => (
           <button key={k.k} onClick={() => setKind(k.k)} data-testid={`button-pinkind-${k.k}`}
             className={cn('flex flex-col items-center gap-1.5 rounded-[14px] border py-3 text-[12px] font-semibold transition', kind === k.k ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
@@ -351,6 +364,7 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
         ))}
       </div>
       <div className="mt-4">
+        {state && <div className={kind === 'link' ? '' : 'hidden'}><PinLinkImporter key={key} onChange={setLinkPin} /></div>}
         {kind === 'image' && (
           <div>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" data-testid="input-pin-file" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setImg(await fileToDataUrl(f)); }} />
@@ -361,7 +375,7 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
             </button>
           </div>
         )}
-        {kind === 'product' && <div className="max-h-[300px] overflow-y-auto"><ProductPicker onPick={setProductId} selected={productId ? [productId] : []} /></div>}
+        {kind === 'product' && <div className="max-h-[60vh] overflow-y-auto"><ProductPicker onPick={setProductId} selected={productId ? [productId] : []} /></div>}
         {kind === 'look' && (
           <div className="grid max-h-[300px] grid-cols-3 gap-2 overflow-y-auto">
             {looks.map((l) => (
@@ -387,7 +401,8 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
       </div>
       <div className="mt-4 grid gap-2">
         <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Caption (optional)" data-testid="input-pin-caption" className="h-11 rounded-full border border-espresso/12 bg-card px-4 text-[14px] outline-none focus:border-rose" />
-        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Product link (optional)" data-testid="input-pin-link" className="h-11 rounded-full border border-espresso/12 bg-card px-4 text-[14px] outline-none focus:border-rose" />
+        {kind !== 'link' && <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Source link (optional)" type="url" aria-label="Source link (optional)" data-testid="input-pin-link" className="h-11 rounded-full border border-espresso/12 bg-card px-4 text-[14px] outline-none focus:border-rose" />}
+        {invalidLink && <p role="alert" className="text-xs text-destructive">Use a public HTTPS source link, or clear the field.</p>}
       </div>
       <Eyebrow className="mb-2 mt-5">Pin to</Eyebrow>
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
@@ -403,12 +418,15 @@ function TopShelfSheet({ open }: { open: boolean }) {
   const ui = useUI();
   const { me, actions, productMap, products } = useStore();
   const [sel, setSel] = useState<string[]>(me.topShelf);
+  const [importing, setImporting] = useState(false);
+  useEffect(() => { if (open) setImporting(false); }, [open]);
   useEffect(() => { if (open) setSel(me.topShelf); }, [open, me.topShelf]);
   const owned = Object.entries(me.shelf).filter(([, s]) => s !== 'wishlist').map(([id]) => id);
   const pool = [...owned, ...products.map((p) => p.id).filter((id) => !owned.includes(id))];
   const move = (i: number, d: number) => setSel((s) => { const n = [...s]; const j = i + d; if (j < 0 || j >= n.length) return s; [n[i], n[j]] = [n[j], n[i]]; return n; });
   return (
     <Sheet open={open} onClose={ui.close} kicker="My Top Shelf" title="Your five, in order">
+      {importing ? <ProductImportForm onCancel={() => setImporting(false)} onComplete={p => { setSel(ids => ids.includes(p.id) || ids.length >= 5 ? ids : [...ids, p.id]); setImporting(false); }} /> : <>
       <div className="mt-2 flex flex-col gap-1.5">
         {sel.map((id, i) => {
           const p = productMap[id];
@@ -426,6 +444,7 @@ function TopShelfSheet({ open }: { open: boolean }) {
         {sel.length < 5 && <div className="rounded-[14px] border border-dashed border-espresso/20 p-3 text-center text-[13px] text-cocoa">{5 - sel.length} spot{5 - sel.length > 1 ? 's' : ''} open. Pick from below.</div>}
       </div>
       <Eyebrow className="mb-2 mt-5">Your collection first</Eyebrow>
+      <button disabled={sel.length >= 5} onClick={() => setImporting(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-espresso/20 p-3 text-sm font-semibold disabled:opacity-40" data-testid="button-topshelf-add-link"><Link2 className="h-4 w-4" />Add a product by link</button>
       <div className="grid grid-cols-4 gap-2">
         {pool.filter((id) => !sel.includes(id)).map((id) => {
           const p = productMap[id];
@@ -438,6 +457,7 @@ function TopShelfSheet({ open }: { open: boolean }) {
         })}
       </div>
       <Btn className="sticky bottom-0 mt-5 w-full" onClick={() => { actions.setTopShelf(sel); ui.close(); ui.toast('Top Shelf saved'); }} data-testid="button-save-topshelf">Save my Top Shelf</Btn>
+      </>}
     </Sheet>
   );
 }

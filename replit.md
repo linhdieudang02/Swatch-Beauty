@@ -26,9 +26,9 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-- Product/social content uses local demo data and browser persistence, not a production social backend.
+- Built-in social content is demo data. Personal shelves, reviews, boards, and looks use account-scoped browser persistence. Newly imported product metadata uses a shared PostgreSQL catalog.
 - Login is real Clerk authentication. Account content is isolated by Clerk user ID in this browser; it is not synchronized between devices. Legacy guest demo data is preserved separately and never silently assigned to a new account.
-- Do not add AI makeup application or database infrastructure unless requested.
+- Do not add AI makeup application or migrate personal collections to a backend unless requested.
 - Fictional reviews must be clearly labeled as sample content.
 - Retailer catalog imports are dated snapshots, not live inventory or prices. Keep retailer source links, region/size details, and Swatch sample ratings distinct from retailer reviews.
 
@@ -46,6 +46,8 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - Include skincare throughout the experience alongside makeup. Source product information from YesStyle, Olive Young, and Sephora, with retailer purchase links where verified.
 - Include haircare alongside makeup and skincare throughout browsing, imports, shelves, reviews, and product pickers.
 - Users can paste or drop retailer links to preview product metadata and review/edit fields before saving. Respect retailer blocks; leave unavailable facts unspecified and offer manual entry, never fabricate extracted details.
+- Link imports are available inline in product pickers for reviews, shelves, moodboards/eras, profile pins, Top Shelf, and looks. Keep unfinished parent forms intact and return the product to the initiating picker.
+- New product metadata is public and shared across users; personal collections remain account-local. Existing private imports are not automatically published or destructively merged. Match canonical retailer IDs/URLs and conservative exact identities; require confirmation for similar-name variants.
 
 ## Gotchas
 

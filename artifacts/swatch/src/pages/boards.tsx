@@ -81,7 +81,7 @@ export function BoardDetailPage() {
       </header>
       <div className="px-4">
         {b.pins.length === 0 ? (
-          <Empty title="A blank canvas for your beauty era." line="Add a photo, a product, a look, or a little note." img={b.cover} action={isMine ? <Btn size="sm" onClick={() => ui.open({ t: 'addPin', boardId: b.id })}>Add the first pin</Btn> : undefined} />
+          <Empty title="A blank canvas for your beauty era." line="Drop a social or shopping link, or add a photo, product, look, or note." img={b.cover} action={isMine ? <Btn size="sm" onClick={() => ui.open({ t: 'addPin', boardId: b.id })}>Add the first pin</Btn> : undefined} />
         ) : (
           <Masonry>
             {b.pins.map((p) => (
@@ -118,28 +118,29 @@ export function BoardFormPage() {
     }
   }, [existing]);
 
-  const submit = () => {
+  const submit = (addLink = false) => {
     if (!title.trim()) return;
     if (existing) {
       actions.updateBoard(existing.id, { title: title.trim(), desc: desc.trim(), cover, tags });
       ui.toast('Board updated');
       nav(`/board/${existing.id}`);
     } else {
-      const b = actions.createBoard({ title: title.trim(), desc: desc.trim(), cover, tags });
+      const b = actions.createBoard({ title: title.trim(), desc: desc.trim(), cover, tags: [] });
       ui.toast('Board created', 'Now fill it with pretty things');
       nav(`/board/${b.id}`);
+      if (addLink) ui.open({ t: 'addPin', boardId: b.id, startWithLink: true });
     }
   };
 
   return (
     <div>
-      <BackBar title={existing ? 'Edit board' : 'New board'} right={<Btn size="sm" disabled={!title.trim()} onClick={submit} data-testid="button-submit-board">{existing ? 'Save' : 'Create'}</Btn>} />
+      <BackBar title={existing ? 'Edit board' : 'New board'} right={<Btn size="sm" disabled={!title.trim()} onClick={() => submit()} data-testid="button-submit-board">{existing ? 'Save' : 'Create'}</Btn>} />
       <div className="mx-auto max-w-[620px] px-5 pb-10 pt-4">
         <div className="relative overflow-hidden rounded-[22px]">
           <Img src={cover} alt="Cover" ratio={0.62} />
           <div className="absolute inset-0 bg-gradient-to-t from-espresso/70 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-5 text-ivory">
-            <div className="eyebrow text-butter">{tags.join(' \u00b7 ') || 'Moodboard'}</div>
+            <div className="eyebrow text-butter">{existing ? tags.join(' \u00b7 ') || 'Moodboard' : 'Moodboard'}</div>
             <div className="serif text-[32px] leading-none">{title || 'Untitled board'}</div>
           </div>
         </div>
@@ -158,11 +159,17 @@ export function BoardFormPage() {
           ))}
         </div>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" data-testid="input-cover-file" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCover(await fileToDataUrl(f)); }} />
-        <Eyebrow className="mb-2 mt-6">4 &middot; Aesthetic tags</Eyebrow>
-        <div className="flex flex-wrap gap-2">
-          {AESTHETIC_NAMES.map((t) => <Chip key={t} active={tags.includes(t)} onClick={() => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} testId={`chip-board-tag-${t}`}>{t}</Chip>)}
-        </div>
-        <Btn className="mt-8 w-full" disabled={!title.trim()} onClick={submit} data-testid="button-submit-board-bottom">{existing ? 'Save changes' : '5 \u00b7 Create board'}</Btn>
+        {existing && <>
+          <Eyebrow className="mb-2 mt-6">4 &middot; Aesthetic tags</Eyebrow>
+          <div className="flex flex-wrap gap-2">
+            {AESTHETIC_NAMES.map((t) => <Chip key={t} active={tags.includes(t)} onClick={() => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} testId={`chip-board-tag-${t}`}>{t}</Chip>)}
+          </div>
+        </>}
+        <Btn className="mt-8 w-full" disabled={!title.trim()} onClick={() => submit()} data-testid="button-submit-board-bottom">{existing ? 'Save changes' : '4 \u00b7 Create board'}</Btn>
+        {!existing && <div className="mt-3">
+          <Btn variant="line" className="w-full" disabled={!title.trim()} onClick={() => submit(true)} data-testid="button-create-board-add-link">Create &amp; add a link pin</Btn>
+          <p className="mt-2 text-center text-[12px] text-cocoa">Start with a link from Instagram, Pinterest, or a beauty store.</p>
+        </div>}
         {existing && (
           <button onClick={() => { if (confirm(`Delete "${existing.title}"? This cannot be undone.`)) { actions.deleteBoard(existing.id); ui.toast('Board deleted'); nav('/boards'); } }}
             className="mx-auto mt-5 flex items-center gap-2 text-[13px] text-destructive" data-testid="button-delete-board">

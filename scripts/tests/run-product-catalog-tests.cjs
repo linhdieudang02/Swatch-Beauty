@@ -1,0 +1,25 @@
+const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+const { createRequire } = require('node:module');
+const { spawnSync } = require('node:child_process');
+const root = path.resolve(__dirname, '../..');
+const apiRequire = createRequire(path.join(root, 'artifacts/api-server/package.json'));
+const { build } = apiRequire('esbuild');
+
+// Run only against development: the integration cases create temporary catalog
+// metadata and remove their own rows in an after hook. No personal data is used.
+(async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'swatch-catalog-'));
+  try {
+    const outfile = path.join(temp, 'catalog.test.mjs');
+    await build({
+      entryPoints: [path.join(root, 'artifacts/api-server/src/lib/product-catalog.test.ts')],
+      outfile, platform: 'node', format: 'esm', bundle: true, external: ['pg-native'],
+      banner: { js: "import {createRequire as makeRequire} from 'node:module';const require=makeRequire(import.meta.url);" },
+    });
+    const run = spawnSync(process.execPath, ['--test', path.join(__dirname, 'product-identity.test.cjs'), outfile], { cwd: root, stdio: 'inherit' });
+    if (run.error) throw run.error;
+    process.exitCode = run.status ?? 1;
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

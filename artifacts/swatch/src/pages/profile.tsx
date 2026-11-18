@@ -5,6 +5,9 @@ import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Se
 import { cn } from '@/lib/utils';
 import { img, ME_ID, type Pin, type User } from '@/lib/data';
 import { profileTraitTags } from '@/lib/profile-traits';
+import { ProfileLinks } from '@/components/profile-links';
+import { LinkPinPreview } from '@/components/link-pin-preview';
+import { publicPinUrl } from '@/lib/pin-links';
 import { useStore } from '@/lib/store';
 import { BackBar, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
 import { ShelfView } from './shelf';
@@ -31,12 +34,13 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
   if (!pin) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
   const p = pin.productId ? productMap[pin.productId] : undefined;
   const l = pin.lookId ? looks.find((x) => x.id === pin.lookId) : undefined;
+  const sourceLink = publicPinUrl(pin.link ?? '');
   const { id: _omit, ...rest } = pin;
   void _omit;
   return (
     <Sheet open onClose={onClose}>
       <div className="pt-3">
-        {pin.kind === 'note' ? (
+        {pin.kind === 'link' ? <LinkPinPreview pin={pin} /> : pin.kind === 'note' ? (
           <div className={cn('rounded-[20px] p-8', { blush: 'bg-blush', butter: 'bg-butter', sage: 'bg-sage/50', espresso: 'bg-espresso text-ivory', ivory: 'bg-cream' }[pin.tone ?? 'blush'])}>
             <p className="serif text-[30px] italic leading-[1.1]">{pin.text}</p>
           </div>
@@ -58,9 +62,9 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
             <div className="mt-1 text-[12.5px] text-cocoa">{l.productIds.length} products used</div>
           </Link>
         )}
-        {pin.link && (
-          <a href={pin.link.startsWith('http') ? pin.link : `https://${pin.link}`} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 text-[13px] font-semibold underline underline-offset-4" data-testid="link-pin-external">
-            <ExternalLink className="h-3.5 w-3.5" /> {pin.link}
+        {sourceLink && (
+          <a href={sourceLink} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-11 items-center gap-2 break-all text-[13px] font-semibold underline underline-offset-4" data-testid="link-pin-external">
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" /> {pin.kind === 'link' ? `Open on ${pin.siteName || new URL(sourceLink).hostname}` : sourceLink}
           </a>
         )}
         <div className="mt-5 flex gap-2">
@@ -126,6 +130,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         <h1 className="mt-3 text-[34px] font-normal leading-none" data-testid="text-profile-name">{user.name}</h1>
         <div className="mt-1 text-[13px] opacity-70">@{user.handle} &middot; {user.vibe}</div>
         <p className="serif mt-3 max-w-[460px] text-[18px] italic leading-snug" data-testid="text-profile-bio">{user.bio}</p>
+        <ProfileLinks links={user.profileLinks} ink={t.ink} />
         <div className="mt-3 flex flex-wrap gap-1.5">
           {profileTraitTags(user.beautyTraits).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>

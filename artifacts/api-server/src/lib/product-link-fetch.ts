@@ -42,11 +42,11 @@ export interface RetailerDocument { html: string; url: string; retailer: string;
 
 // Every redirect is revalidated, and DNS is pinned to a checked public address.
 // No cookies, credentials, JavaScript execution, CAPTCHA bypasses or paid proxies.
-export async function fetchRetailerDocument(raw: string): Promise<RetailerDocument> {
+export async function fetchRetailerDocument(raw: string, validate = validateRetailerUrl): Promise<RetailerDocument> {
   const deadline = Date.now() + 25_000;
   let current = raw;
   for (let hop = 0; hop <= 3; hop++) {
-    const { url, retailer } = validateRetailerUrl(current);
+    const { url, retailer } = validate(current);
     const addresses = await lookup(url.hostname, { all: true });
     if (!addresses.length || addresses.some(item => !isPublicAddress(item.address))) {
       throw new ProductLinkError('This retailer link does not resolve to a public internet address.');

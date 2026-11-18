@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" data-testid="link-logo"><Wordmark className="text-[34px]" /></Link>
         <p className="serif mt-1 text-[13px] italic text-cocoa">a vanity, a diary, a moodboard</p>
         <nav className="mt-10 flex flex-col gap-1">
-          {TABS.map((t) => {
+          {TABS.filter((t) => t.href !== '/profile').map((t) => {
             const on = t.match(loc);
             return (
               <Link key={t.href} href={t.href} data-testid={`link-nav-${t.label.toLowerCase()}`}
@@ -48,10 +48,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button onClick={() => ui.open({ t: 'create' })} data-testid="button-create-desktop" className="mt-6 flex items-center justify-center gap-2 rounded-full bg-espresso py-3 text-[14px] font-semibold text-ivory transition active:scale-95">
           <Plus className="h-4 w-4" /> New entry
         </button>
-        {isSignedIn && <div className="mt-auto flex items-center gap-3 rounded-[16px] bg-cream p-3">
+        {isSignedIn && <Link href="/profile" data-testid="link-profile-card" aria-label="View your profile"
+          aria-current={loc.startsWith('/profile') ? 'page' : undefined}
+          className={cn('mt-auto flex items-center gap-3 rounded-[16px] p-3 transition hover:bg-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose', loc.startsWith('/profile') ? 'bg-blush' : 'bg-cream')}>
           <Avatar user={me} size={38} />
           <div className="min-w-0"><div className="truncate text-[13px] font-semibold">{me.name}</div><div className="truncate text-[12px] text-cocoa">@{me.handle}</div></div>
-        </div>}
+        </Link>}
       </aside>
 
       <main className="md:pl-[232px]">

@@ -7,7 +7,9 @@ import { SKINCARE_DEMO_ACTIVITY, SKINCARE_DEMO_BOARDS, SKINCARE_DEMO_REVIEWS, SK
 import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
-import { findLinkedProduct, type NewProductInput } from './product-import';
+import { type NewProductInput } from './product-import';
+import { getListProductCatalogQueryKey, useListProductCatalog, useRegisterCatalogProduct, type CatalogProduct } from '@workspace/api-client-react';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface State {
   customProducts?: Product[];
@@ -91,6 +93,11 @@ function useStoreValue() {
     handle: user.username || `beauty${user.id.slice(-8).toLowerCase()}`,
   } : undefined;
   const [s, rawSetS] = useState<State>(() => load(key, identity));
+  const latestState = useRef(s);
+  latestState.current = s;
+  const queryClient = useQueryClient();
+  const catalog = useListProductCatalog({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
+  const register = useRegisterCatalogProduct();
   const setS: Dispatch<SetStateAction<State>> = useCallback((value) => {
     if (!isSignedIn) { navigate('/sign-in'); return; }
     rawSetS(value);
@@ -103,7 +110,7 @@ function useStoreValue() {
 
   const me = s.users.find((u) => u.id === ME_ID)!;
   const userMap = useMemo(() => Object.fromEntries(s.users.map((u) => [u.id, u])), [s.users]);
-  const products = useMemo(() => [...PRODUCTS, ...(s.customProducts ?? [])], [s.customProducts]);
+  const products = useMemo(() => [...new Map([...PRODUCTS, ...(s.customProducts ?? []), ...(catalog.data ?? [])].map(p => [p.id, p as Product])).values()], [s.customProducts, catalog.data]);
   const productMap = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])) as Record<string, Product>, [products]);
 
   const log = (a: Omit<Activity, 'id' | 'createdAt' | 'userId'>): Activity => ({ ...a, id: uid('a'), userId: ME_ID, createdAt: Date.now() });
@@ -127,21 +134,36 @@ function useStoreValue() {
     return { pos: peers.findIndex((x) => x.id === pid) + 1, of: peers.length };
   }, [productMap, stats, products]);
 
+  const rememberProduct = (product: Product, status: ShelfStatus | null = null) => {
+    if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before adding a product.'); }
+    const current = latestState.current;
+    const next: State = {
+      ...current,
+      customProducts: PRODUCTS.some(p => p.id === product.id) ? current.customProducts : [
+        ...(current.customProducts ?? []).filter(p => p.id !== product.id), product,
+      ],
+      users: status ? current.users.map(u => u.id === ME_ID ? { ...u, shelf: { ...u.shelf, [product.id]: status } } : u) : current.users,
+    };
+    try { localStorage.setItem(key, JSON.stringify(next)); }
+    catch { throw new Error('The product exists in the catalog, but this browser could not save your selection. Free some storage and retry.'); }
+    latestState.current = next;
+    setS(next);
+    return product;
+  };
+
   const actions = {
-    addProduct(input: NewProductInput, status: ShelfStatus = 'wishlist'): Product {
+    rememberProduct,
+    async addProduct(input: NewProductInput, status: ShelfStatus | null = 'wishlist', options?: { sourceUrls?: string[]; confirmDistinct?: boolean }): Promise<Product> {
       if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before adding a product.'); }
-      const duplicate = input.sourceUrl ? findLinkedProduct(products, input.sourceUrl) : undefined;
-      const product: Product = duplicate ?? { ...input, id: uid('product'), baseCount: 0, baseRating: 0 };
-      const next = {
-        ...s,
-        customProducts: duplicate ? s.customProducts : [...(s.customProducts ?? []), product],
-        users: s.users.map(u => u.id === ME_ID ? { ...u, shelf: { ...u.shelf, [product.id]: status } } : u),
-      };
-      // Confirm persistence before reporting success or navigating away.
-      try { localStorage.setItem(key, JSON.stringify(next)); }
-      catch { throw new Error('This browser could not save the product. Storage may be full or disabled. Free some space and try again.'); }
-      setS(next);
-      return product;
+      const result = await register.mutateAsync({ data: { product: { ...input, domain: input.domain ?? 'makeup' }, ...options } });
+      const product: Product | undefined = result.product ?? products.find(p => p.id === result.id);
+      if (!product) throw new Error('This catalog product needs a newer app version. Refresh and try again.');
+      // Cache public metadata before the caller navigates or opens a review.
+      if (result.product) queryClient.setQueryData<CatalogProduct[]>(getListProductCatalogQueryKey(), old => [
+        ...(old ?? []).filter(p => p.id !== result.id), result.product!,
+      ]);
+      const currentStatus = latestState.current.users.find(u => u.id === ME_ID)?.shelf[product.id];
+      return rememberProduct(product, result.duplicate ? currentStatus ?? status : status);
     },
     rate(pid: string, input: RatingInput) {
       setS((st) => {
@@ -219,7 +241,7 @@ function useStoreValue() {
     reset() { if (!isSignedIn) { navigate('/sign-in'); return; } localStorage.removeItem(key); setS(accountSeed(identity)); },
   };
 
-  return { ...s, products, me, userMap, productMap, stats, rank, actions, myReview: (pid: string) => s.reviews.find((r) => r.userId === ME_ID && r.productId === pid) };
+  return { ...s, products, catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch, me, userMap, productMap, stats, rank, actions, myReview: (pid: string) => s.reviews.find((r) => r.userId === ME_ID && r.productId === pid) };
 }
 
 type Store = ReturnType<typeof useStoreValue>;

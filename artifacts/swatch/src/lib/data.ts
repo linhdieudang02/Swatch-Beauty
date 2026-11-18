@@ -37,7 +37,10 @@ export const getProductDomain = (product: Product) => product.domain ?? 'makeup'
 
 export interface Pin {
   id: string;
-  kind: 'image' | 'product' | 'note' | 'look';
+  kind: 'image' | 'product' | 'note' | 'look' | 'link';
+  title?: string;
+  description?: string;
+  siteName?: string;
   img?: string;
   productId?: string;
   lookId?: string;
@@ -98,6 +101,7 @@ export interface User {
   bio: string;
   tags: string[];
   beautyTraits?: import('./profile-traits').ProfileTraits;
+  profileLinks?: import('./profile-links').ProfileLinks;
   avatar: string;
   banner: string[];
   theme: Theme;

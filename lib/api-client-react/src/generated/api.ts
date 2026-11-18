@@ -26,7 +26,15 @@ import type {
 
 import type {
   ApiError,
+  CatalogConflict,
+  CatalogMatchInput,
+  CatalogMatches,
+  CatalogProduct,
+  CatalogRegistration,
+  CatalogRegistrationInput,
   HealthStatus,
+  PinLinkInput,
+  PinLinkPreview,
   ProductLinkInput,
   ProductLinkPreview
 } from './api.schemas';
@@ -57,6 +65,371 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getPreviewPinLinkUrl = () => {
+
+
+
+
+  return `/api/pins/preview`
+}
+
+/**
+ * @summary Read public social or shopping page metadata for an editable moodboard pin
+ */
+export const previewPinLink = async (pinLinkInput: PinLinkInput, options?: Parameters<typeof customFetch>[1]): Promise<PinLinkPreview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PinLinkPreview>(getPreviewPinLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pinLinkInput)
+  }
+);}
+
+
+
+
+
+export const getPreviewPinLinkMutationKey = () => ['previewPinLink'] as const;
+
+export const getPreviewPinLinkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewPinLink>>, TError,PreviewPinLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewPinLink>>, TError,PreviewPinLinkMutationVariables, TContext> => {
+
+const mutationKey = getPreviewPinLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewPinLink>>, PreviewPinLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewPinLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewPinLinkMutationResult = NonNullable<Awaited<ReturnType<typeof previewPinLink>>>
+    export type PreviewPinLinkMutationBody = BodyType<PinLinkInput>
+    export type PreviewPinLinkMutationError = ErrorType<void>
+    export type PreviewPinLinkMutationVariables = {data: BodyType<PinLinkInput>}
+
+    /**
+ * @summary Read public social or shopping page metadata for an editable moodboard pin
+ */
+export const usePreviewPinLink = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewPinLink>>, TError,PreviewPinLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewPinLink>>,
+        TError,
+        PreviewPinLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewPinLinkMutationOptions(options), queryClient);
+    }
+
+export const getListProductCatalogUrl = () => {
+
+
+
+
+  return `/api/products/catalog`
+}
+
+/**
+ * @summary List shared product metadata, without personal shelves or reviews
+ */
+export const listProductCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<CatalogProduct[]> => {
+
+  return customFetch<CatalogProduct[]>(getListProductCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProductCatalogQueryKey = () => {
+    return [
+    `/api/products/catalog`
+    ] as const;
+    }
+
+
+export const getListProductCatalogQueryOptions = <TData = Awaited<ReturnType<typeof listProductCatalog>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductCatalog>>> = ({ signal }) => listProductCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof listProductCatalog>>>
+export type ListProductCatalogQueryError = ErrorType<void>
+
+
+export function useListProductCatalog<TData = Awaited<ReturnType<typeof listProductCatalog>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductCatalog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof listProductCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductCatalog<TData = Awaited<ReturnType<typeof listProductCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductCatalog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof listProductCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductCatalog<TData = Awaited<ReturnType<typeof listProductCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List shared product metadata, without personal shelves or reviews
+ */
+
+export function useListProductCatalog<TData = Awaited<ReturnType<typeof listProductCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRegisterCatalogProductUrl = () => {
+
+
+
+
+  return `/api/products/catalog`
+}
+
+/**
+ * @summary Atomically reuse an existing product or create one shared catalog entry
+ */
+export const registerCatalogProduct = async (catalogRegistrationInput: CatalogRegistrationInput, options?: Parameters<typeof customFetch>[1]): Promise<CatalogRegistration> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CatalogRegistration>(getRegisterCatalogProductUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogRegistrationInput)
+  }
+);}
+
+
+
+
+
+export const getRegisterCatalogProductMutationKey = () => ['registerCatalogProduct'] as const;
+
+export const getRegisterCatalogProductMutationOptions = <TError = ErrorType<void | CatalogConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerCatalogProduct>>, TError,RegisterCatalogProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerCatalogProduct>>, TError,RegisterCatalogProductMutationVariables, TContext> => {
+
+const mutationKey = getRegisterCatalogProductMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerCatalogProduct>>, RegisterCatalogProductMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerCatalogProduct(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterCatalogProductMutationResult = NonNullable<Awaited<ReturnType<typeof registerCatalogProduct>>>
+    export type RegisterCatalogProductMutationBody = BodyType<CatalogRegistrationInput>
+    export type RegisterCatalogProductMutationError = ErrorType<void | CatalogConflict>
+    export type RegisterCatalogProductMutationVariables = {data: BodyType<CatalogRegistrationInput>}
+
+    /**
+ * @summary Atomically reuse an existing product or create one shared catalog entry
+ */
+export const useRegisterCatalogProduct = <TError = ErrorType<void | CatalogConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerCatalogProduct>>, TError,RegisterCatalogProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerCatalogProduct>>,
+        TError,
+        RegisterCatalogProductMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterCatalogProductMutationOptions(options), queryClient);
+    }
+
+export const getFindCatalogMatchesUrl = () => {
+
+
+
+
+  return `/api/products/matches`
+}
+
+/**
+ * @summary Check the shared catalog for exact links and possible name matches
+ */
+export const findCatalogMatches = async (catalogMatchInput: CatalogMatchInput, options?: Parameters<typeof customFetch>[1]): Promise<CatalogMatches> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CatalogMatches>(getFindCatalogMatchesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogMatchInput)
+  }
+);}
+
+
+
+
+
+export const getFindCatalogMatchesMutationKey = () => ['findCatalogMatches'] as const;
+
+export const getFindCatalogMatchesMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof findCatalogMatches>>, TError,FindCatalogMatchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof findCatalogMatches>>, TError,FindCatalogMatchesMutationVariables, TContext> => {
+
+const mutationKey = getFindCatalogMatchesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof findCatalogMatches>>, FindCatalogMatchesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  findCatalogMatches(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FindCatalogMatchesMutationResult = NonNullable<Awaited<ReturnType<typeof findCatalogMatches>>>
+    export type FindCatalogMatchesMutationBody = BodyType<CatalogMatchInput>
+    export type FindCatalogMatchesMutationError = ErrorType<void>
+    export type FindCatalogMatchesMutationVariables = {data: BodyType<CatalogMatchInput>}
+
+    /**
+ * @summary Check the shared catalog for exact links and possible name matches
+ */
+export const useFindCatalogMatches = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof findCatalogMatches>>, TError,FindCatalogMatchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof findCatalogMatches>>,
+        TError,
+        FindCatalogMatchesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getFindCatalogMatchesMutationOptions(options), queryClient);
+    }
 
 export const getPreviewProductLinkUrl = () => {
 
