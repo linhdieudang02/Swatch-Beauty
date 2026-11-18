@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
+import { useUser } from '@clerk/react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Archive, ArrowDown, ArrowUp, Check, FolderHeart, Heart, ImagePlus, LayoutGrid, Palette, Search, Sparkles, Star, StickyNote, Trash2, Upload, Wand2 } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Check, FolderHeart, Heart, ImagePlus, Link2, LayoutGrid, Palette, Search, Sparkles, Star, StickyNote, Trash2, Upload, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PRODUCTS, REACTIONS, ME_ID, type Pin, type ShelfStatus } from '@/lib/data';
+import { REACTIONS, ME_ID, type Pin, type ShelfStatus } from '@/lib/data';
 import { useStore } from '@/lib/store';
-import { DomainToggle, SKIN_REACTIONS, inDomain, isSkincare, type DomainFilter } from './beauty';
+import { DomainToggle, SKIN_REACTIONS, HAIR_REACTIONS, inDomain, isSkincare, isHaircare, type DomainFilter } from './beauty';
 import { Btn, Chip, Eyebrow, Img, Sheet, StarInput, Stars, STATUS_LABEL, fileToDataUrl } from './kit';
 
 type SheetState =
@@ -29,17 +30,22 @@ const Ctx = createContext<UI | null>(null);
 export const useUI = () => useContext(Ctx)!;
 
 export function UIProvider({ children }: { children: ReactNode }) {
+  const { isSignedIn } = useUser();
+  const [, navigate] = useLocation();
   const [sheet, setSheet] = useState<SheetState>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const ui = useMemo<UI>(() => ({
-    open: (s) => setSheet(s),
+    open: (s) => {
+      if (s && !isSignedIn) { navigate('/sign-in'); return; }
+      setSheet(s);
+    },
     close: () => setSheet(null),
     toast: (title, sub) => {
       const id = Date.now() + Math.random();
       setToasts((t) => [...t.slice(-1), { id, title, sub }]);
       setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2600);
     },
-  }), []);
+  }), [isSignedIn, navigate]);
 
   return (
     <Ctx.Provider value={ui}>
@@ -76,10 +82,11 @@ function CreateSheet({ open }: { open: boolean }) {
   const [, nav] = useLocation();
   const items = [
     { icon: Star, label: 'Rate a product', line: 'Stars, a shade or a skin note, a hot take', go: () => ui.open({ t: 'pick', then: 'rate' }), tone: 'bg-blush' },
+    { icon: Link2, label: 'Add product by link', line: 'Paste a retailer link, review, then save', go: () => { ui.close(); nav('/products/add'); }, tone: 'bg-sage/45' },
     { icon: Archive, label: 'Add to my shelf', line: 'Owned, wishlist, holy grail, empties', go: () => ui.open({ t: 'pick', then: 'shelf' }), tone: 'bg-butter' },
     { icon: LayoutGrid, label: 'Create a moodboard', line: 'A blank canvas for your beauty era', go: () => { ui.close(); nav('/boards/new'); }, tone: 'bg-sage/45' },
     { icon: ImagePlus, label: 'Add an inspiration pin', line: 'A photo, a product, a note', go: () => ui.open({ t: 'addPin' }), tone: 'bg-cream' },
-    { icon: Wand2, label: 'Create a look', line: 'The face, the skin prep, and what made it', go: () => { ui.close(); nav('/looks/new'); }, tone: 'bg-blush' },
+    { icon: Wand2, label: 'Create a look', line: 'Makeup, skin prep, hair, and what made it', go: () => { ui.close(); nav('/looks/new'); }, tone: 'bg-blush' },
   ];
   return (
     <Sheet open={open} onClose={ui.close} kicker="New entry" title="What are we adding?">
@@ -100,15 +107,16 @@ function CreateSheet({ open }: { open: boolean }) {
 }
 
 function ProductPicker({ onPick, selected }: { onPick: (id: string) => void; selected?: string[] }) {
+  const { products } = useStore();
   const [q, setQ] = useState('');
   const [dom, setDom] = useState<DomainFilter>('all');
-  const list = PRODUCTS.filter((p) => inDomain(p, dom) && `${p.brand} ${p.name} ${p.type} ${p.category}`.toLowerCase().includes(q.toLowerCase()));
+  const list = products.filter((p) => inDomain(p, dom) && `${p.brand} ${p.name} ${p.type} ${p.category}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
       <div className="sticky top-0 z-10 bg-ivory pb-3">
         <div className="flex items-center gap-2 rounded-full border border-espresso/15 bg-card px-4">
           <Search className="h-4 w-4 text-cocoa" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, or brands" className="h-11 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-pick-search" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare…" className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-pick-search" />
         </div>
         <DomainToggle value={dom} onChange={setDom} className="mt-2" testPrefix="pick" />
       </div>
@@ -163,7 +171,8 @@ function RateSheet({ pid }: { pid: string | null }) {
   if (!p) return <Sheet open={false} onClose={ui.close}>{null}</Sheet>;
   const editing = !!myReview(p.id);
   const skin = isSkincare(p);
-  const reactions = skin ? SKIN_REACTIONS : REACTIONS;
+  const hair = isHaircare(p);
+  const reactions = hair ? HAIR_REACTIONS : skin ? SKIN_REACTIONS : REACTIONS;
   const save = () => {
     actions.rate(p.id, { rating, shade, tags, text: text.trim() });
     setSaved(true);
@@ -186,7 +195,7 @@ function RateSheet({ pid }: { pid: string | null }) {
           </motion.div>
         </AnimatePresence>
       </div>
-      {!skin && p.shades.length > 0 && <>
+      {!skin && !hair && p.shades.length > 0 && <>
       <Eyebrow className="mb-2 mt-6">Shade <span className="normal-case tracking-normal text-cocoa/70">(optional)</span></Eyebrow>
       <div className="flex flex-wrap gap-2">
         {p.shades.map((s) => (
@@ -204,7 +213,7 @@ function RateSheet({ pid }: { pid: string | null }) {
         ))}
       </div>
       <Eyebrow className="mb-2 mt-6">Spill the tea</Eyebrow>
-      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?'} data-testid="input-review"
+      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={hair ? 'How did it work for your hair or scalp? Mention your hair type and routine.' : skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?'} data-testid="input-review"
         className="w-full resize-none rounded-[16px] border border-espresso/12 bg-card p-3.5 text-[14px] outline-none focus:border-rose" />
       <div className="text-right text-[11px] text-cocoa">{text.length}/280</div>
       <div className="mt-3 flex gap-2">
@@ -392,11 +401,11 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
 
 function TopShelfSheet({ open }: { open: boolean }) {
   const ui = useUI();
-  const { me, actions, productMap } = useStore();
+  const { me, actions, productMap, products } = useStore();
   const [sel, setSel] = useState<string[]>(me.topShelf);
   useEffect(() => { if (open) setSel(me.topShelf); }, [open, me.topShelf]);
   const owned = Object.entries(me.shelf).filter(([, s]) => s !== 'wishlist').map(([id]) => id);
-  const pool = [...owned, ...PRODUCTS.map((p) => p.id).filter((id) => !owned.includes(id))];
+  const pool = [...owned, ...products.map((p) => p.id).filter((id) => !owned.includes(id))];
   const move = (i: number, d: number) => setSel((s) => { const n = [...s]; const j = i + d; if (j < 0 || j >= n.length) return s; [n[i], n[j]] = [n[j], n[i]]; return n; });
   return (
     <Sheet open={open} onClose={ui.close} kicker="My Top Shelf" title="Your five, in order">

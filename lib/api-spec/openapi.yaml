@@ -11,6 +11,47 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /products/preview:
+    post:
+      operationId: previewProductLink
+      summary: Read public product details from a retailer link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductLinkInput"
+      responses:
+        "200":
+          description: Editable product preview, including unavailable fields and extraction warnings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductLinkPreview"
+        "400":
+          description: Invalid or unsupported retailer URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Too many import attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Cannot fetch this retailer right now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +67,32 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    ProductLinkInput:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, minLength: 1, maxLength: 2048 }
+    ProductLinkPreview:
+      type: object
+      required: [url, retailer, status, warnings]
+      properties:
+        url: { type: string }
+        retailer: { type: string }
+        status: { type: string, enum: [complete, partial, blocked] }
+        warnings:
+          type: array
+          items: { type: string }
+        name: { type: string }
+        brand: { type: string }
+        description: { type: string }
+        image: { type: string }
+        price: { type: number, minimum: 0 }
+        currency: { type: string }
     HealthStatus:
       type: object
       properties:

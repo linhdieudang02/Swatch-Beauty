@@ -4,8 +4,13 @@ import {
   type Activity, type Board, type Look, type Pin, type Product, type Review, type ShelfStatus, type User,
 } from './data';
 import { SKINCARE_DEMO_ACTIVITY, SKINCARE_DEMO_BOARDS, SKINCARE_DEMO_REVIEWS, SKINCARE_DEMO_SHELVES } from './skincare-demo';
+import { useUser } from '@clerk/react';
+import { useLocation } from 'wouter';
+import type { Dispatch, SetStateAction } from 'react';
+import { findLinkedProduct, type NewProductInput } from './product-import';
 
 interface State {
+  customProducts?: Product[];
   skincareDemoAdded?: boolean;
   users: User[];
   following: string[];
@@ -42,9 +47,26 @@ const seed = (): State => includeSkincareDemo({
   savedLooks: [],
 });
 
-function load(): State {
+function accountSeed(identity?: { name: string; avatar: string; handle: string }): State {
+  const st = seed();
+  if (!identity) return st;
+  return {
+    ...st,
+    users: st.users.map((u) => u.id !== ME_ID ? u : {
+      ...u, name: identity.name, handle: identity.handle, avatar: identity.avatar,
+      bio: '', vibe: '', tags: [], beautyTraits: {}, shelf: {}, topShelf: [],
+      profilePins: [], featuredBoard: undefined, followers: 0,
+    }),
+    reviews: st.reviews.filter(r => r.userId !== ME_ID),
+    boards: st.boards.filter(b => b.ownerId !== ME_ID),
+    looks: st.looks.filter(l => l.ownerId !== ME_ID),
+    activity: st.activity.filter(a => a.userId !== ME_ID),
+  };
+}
+
+function load(key: string, identity?: { name: string; avatar: string; handle: string }): State {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const saved = JSON.parse(raw) as State;
       return includeSkincareDemo({ ...seed(), ...saved, skincareDemoAdded: saved.skincareDemoAdded ?? false });
@@ -52,7 +74,7 @@ function load(): State {
   } catch {
     /* ignore */
   }
-  return seed();
+  return accountSeed(identity);
 }
 
 export const uid = (p = 'id') => `${p}-${Math.random().toString(36).slice(2, 9)}`;
@@ -60,22 +82,35 @@ export const uid = (p = 'id') => `${p}-${Math.random().toString(36).slice(2, 9)}
 export type RatingInput = { rating: number; shade?: string; tags: string[]; text: string };
 
 function useStoreValue() {
-  const [s, setS] = useState<State>(load);
+  const { user, isSignedIn } = useUser();
+  const [, navigate] = useLocation();
+  const key = user ? `${KEY}:account:${user.id}` : KEY;
+  const identity = user ? {
+    name: user.fullName || user.firstName || 'Beauty lover',
+    avatar: user.imageUrl,
+    handle: user.username || `beauty${user.id.slice(-8).toLowerCase()}`,
+  } : undefined;
+  const [s, rawSetS] = useState<State>(() => load(key, identity));
+  const setS: Dispatch<SetStateAction<State>> = useCallback((value) => {
+    if (!isSignedIn) { navigate('/sign-in'); return; }
+    rawSetS(value);
+  }, [isSignedIn, navigate]);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* quota */ }
-  }, [s]);
+    try { localStorage.setItem(key, JSON.stringify(s)); } catch { /* quota */ }
+  }, [s, key]);
 
   const me = s.users.find((u) => u.id === ME_ID)!;
   const userMap = useMemo(() => Object.fromEntries(s.users.map((u) => [u.id, u])), [s.users]);
-  const productMap = useMemo(() => Object.fromEntries(PRODUCTS.map((p) => [p.id, p])) as Record<string, Product>, []);
+  const products = useMemo(() => [...PRODUCTS, ...(s.customProducts ?? [])], [s.customProducts]);
+  const productMap = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])) as Record<string, Product>, [products]);
 
   const log = (a: Omit<Activity, 'id' | 'createdAt' | 'userId'>): Activity => ({ ...a, id: uid('a'), userId: ME_ID, createdAt: Date.now() });
 
   const patchMe = useCallback((fn: (u: User) => User) => {
     setS((st) => ({ ...st, users: st.users.map((u) => (u.id === ME_ID ? fn(u) : u)) }));
-  }, []);
+  }, [setS]);
 
   const stats = useCallback((pid: string) => {
     const p = productMap[pid];
@@ -88,11 +123,26 @@ function useStoreValue() {
 
   const rank = useCallback((pid: string) => {
     const p = productMap[pid];
-    const peers = PRODUCTS.filter((x) => x.category === p.category).map((x) => ({ id: x.id, avg: stats(x.id).avg })).sort((a, b) => b.avg - a.avg);
+    const peers = products.filter((x) => x.category === p.category).map((x) => ({ id: x.id, avg: stats(x.id).avg })).sort((a, b) => b.avg - a.avg);
     return { pos: peers.findIndex((x) => x.id === pid) + 1, of: peers.length };
-  }, [productMap, stats]);
+  }, [productMap, stats, products]);
 
   const actions = {
+    addProduct(input: NewProductInput, status: ShelfStatus = 'wishlist'): Product {
+      if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before adding a product.'); }
+      const duplicate = input.sourceUrl ? findLinkedProduct(products, input.sourceUrl) : undefined;
+      const product: Product = duplicate ?? { ...input, id: uid('product'), baseCount: 0, baseRating: 0 };
+      const next = {
+        ...s,
+        customProducts: duplicate ? s.customProducts : [...(s.customProducts ?? []), product],
+        users: s.users.map(u => u.id === ME_ID ? { ...u, shelf: { ...u.shelf, [product.id]: status } } : u),
+      };
+      // Confirm persistence before reporting success or navigating away.
+      try { localStorage.setItem(key, JSON.stringify(next)); }
+      catch { throw new Error('This browser could not save the product. Storage may be full or disabled. Free some space and try again.'); }
+      setS(next);
+      return product;
+    },
     rate(pid: string, input: RatingInput) {
       setS((st) => {
         const existing = st.reviews.find((r) => r.userId === ME_ID && r.productId === pid);
@@ -166,10 +216,10 @@ function useStoreValue() {
     toggleSaveLook(id: string) {
       setS((st) => ({ ...st, savedLooks: st.savedLooks.includes(id) ? st.savedLooks.filter((x) => x !== id) : [...st.savedLooks, id] }));
     },
-    reset() { localStorage.removeItem(KEY); setS(seed()); },
+    reset() { if (!isSignedIn) { navigate('/sign-in'); return; } localStorage.removeItem(key); setS(accountSeed(identity)); },
   };
 
-  return { ...s, me, userMap, productMap, stats, rank, actions, myReview: (pid: string) => s.reviews.find((r) => r.userId === ME_ID && r.productId === pid) };
+  return { ...s, products, me, userMap, productMap, stats, rank, actions, myReview: (pid: string) => s.reviews.find((r) => r.userId === ME_ID && r.productId === pid) };
 }
 
 type Store = ReturnType<typeof useStoreValue>;

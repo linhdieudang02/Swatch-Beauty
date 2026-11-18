@@ -7,6 +7,7 @@ import { useStore } from '@/lib/store';
 import { Avatar, BoardCover, Chip, Empty, Eyebrow, HeartSave, Img, SectionHead, Stars, Tag, timeAgo, useUI } from '@/components/kit';
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Wordmark } from '@/components/shell';
+import { useUser } from '@clerk/react';
 
 function greeting() {
   const h = new Date().getHours();
@@ -14,7 +15,8 @@ function greeting() {
 }
 
 export default function HomePage() {
-  const { me, following, activity, userMap, productMap, stats, looks, boards } = useStore();
+  const { isSignedIn } = useUser();
+  const { me, following, activity, userMap, productMap, products, stats, looks, boards } = useStore();
   const [cat, setCat] = useState<string>('All');
   const [dom, setDom] = useState<DomainFilter>('all');
   const pickDom = (d: DomainFilter) => { setDom(d); setCat('All'); };
@@ -27,7 +29,7 @@ export default function HomePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [activity, following, cat, dom, productMap]);
 
-  const obsessed = useMemo(() => PRODUCTS
+  const obsessed = useMemo(() => products
     .filter((p) => inDomain(p, dom) && (cat === 'All' || p.category === cat))
     .map((p) => {
       const lovers = following.filter((u) => { const s = userMap[u]?.shelf[p.id]; return s === 'holygrail' || s === 'owned'; });
@@ -36,7 +38,7 @@ export default function HomePage() {
     })
     .filter((x) => x.lovers.length > 0)
     .sort((a, b) => b.lovers.length - a.lovers.length || b.avg - a.avg)
-    .slice(0, 8), [cat, dom, following, userMap, stats]);
+    .slice(0, 8), [cat, dom, following, userMap, stats, products]);
 
   const circle = useMemo(() => {
     const ls = looks.filter((l) => following.includes(l.ownerId)).map((l) => ({ kind: 'look' as const, t: l.createdAt, l }));
@@ -48,7 +50,7 @@ export default function HomePage() {
     <div>
       <header className="sticky top-0 z-30 bg-ivory/90 backdrop-blur-md">
         <div className="flex items-center justify-between px-5 pt-4 md:pt-7">
-          <Link href="/profile" data-testid="link-home-avatar"><Avatar user={me} size={34} /></Link>
+          {isSignedIn ? <Link href="/profile" data-testid="link-home-avatar"><Avatar user={me} size={34} /></Link> : <Link href="/sign-up" className="text-xs font-semibold text-rosedeep">Join Swatch</Link>}
           <Wordmark className="md:hidden" />
           <Link href="/discover" data-testid="link-home-search" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-espresso/5"><Search className="h-5 w-5" strokeWidth={1.6} /></Link>
         </div>
@@ -61,9 +63,9 @@ export default function HomePage() {
       <section className="px-5 pb-6 pt-3">
         <Eyebrow>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</Eyebrow>
         <h1 className="mt-2 text-[40px] font-light leading-[0.98] md:text-[56px]">
-          {greeting()}, <em className="text-rosedeep">{me.name.split(' ')[0]}</em>.
+          {isSignedIn ? <>{greeting()}, <em className="text-rosedeep">{me.name.split(' ')[0]}</em>.</> : <>Find your next <em className="text-rosedeep">favorite.</em></>}
         </h1>
-        <p className="mt-2 max-w-[420px] text-[14px] text-cocoa">Your circle swatched {feed.length} new things. From blush to barrier creams, here is what landed on their shelves.</p>
+        <p className="mt-2 max-w-[420px] text-[14px] text-cocoa">{isSignedIn ? `Your circle swatched ${feed.length} new things. From blush and barrier creams to wash-day favorites, see what landed on their shelves.` : 'Discover makeup, skincare, and haircare, explore sample beauty shelves, and join to start your own diary.'}</p>
       </section>
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_340px] md:gap-8 md:px-5">
@@ -130,7 +132,7 @@ export default function HomePage() {
             <div className="mt-6 rounded-[20px] bg-butter p-5">
               <Eyebrow>Most-rated this week</Eyebrow>
               <ol className="mt-3 flex flex-col divide-y divide-espresso/10">
-                {[...PRODUCTS].filter((p) => inDomain(p, dom) && stats(p.id).count > 0).sort((a, b) => stats(b.id).count - stats(a.id).count).slice(0, 5).map((p, i) => (
+                {[...products].filter((p) => inDomain(p, dom) && stats(p.id).count > 0).sort((a, b) => stats(b.id).count - stats(a.id).count).slice(0, 5).map((p, i) => (
                   <li key={p.id}>
                     <Link href={`/product/${p.id}`} data-testid={`link-trending-product-${p.id}`} className="flex items-center gap-3 py-2.5">
                       <span className="serif w-6 text-[24px] italic text-rosedeep">{i + 1}</span>

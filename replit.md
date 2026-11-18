@@ -1,6 +1,6 @@
 # Swatch
 
-A mobile-first beauty social prototype for rating makeup and skincare, curating a personal shelf, and sharing beauty moodboards.
+A mobile-first beauty social prototype for rating makeup, skincare, and haircare, curating a personal shelf, and sharing beauty moodboards.
 
 ## Run & Operate
 
@@ -26,8 +26,9 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-- This first version intentionally uses local demo data and browser persistence, not a production backend.
-- Do not add authentication, AI makeup application, or database infrastructure unless requested.
+- Product/social content uses local demo data and browser persistence, not a production social backend.
+- Login is real Clerk authentication. Account content is isolated by Clerk user ID in this browser; it is not synchronized between devices. Legacy guest demo data is preserved separately and never silently assigned to a new account.
+- Do not add AI makeup application or database infrastructure unless requested.
 - Fictional reviews must be clearly labeled as sample content.
 - Retailer catalog imports are dated snapshots, not live inventory or prices. Keep retailer source links, region/size details, and Swatch sample ratings distinct from retailer reviews.
 
@@ -43,6 +44,8 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - Support iPhone-sized screens first, with fixed bottom navigation and thumb-friendly controls; also support desktop.
 - Profile tags must be structured fields: skin undertone, skin tone, skin type, hair type, and Kibbe body type—not random aesthetic tags. Leave unselected details unspecified rather than assigning them.
 - Include skincare throughout the experience alongside makeup. Source product information from YesStyle, Olive Young, and Sephora, with retailer purchase links where verified.
+- Include haircare alongside makeup and skincare throughout browsing, imports, shelves, reviews, and product pickers.
+- Users can paste or drop retailer links to preview product metadata and review/edit fields before saving. Respect retailer blocks; leave unavailable facts unspecified and offer manual entry, never fabricate extracted details.
 
 ## Gotchas
 

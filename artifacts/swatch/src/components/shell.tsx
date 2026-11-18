@@ -6,9 +6,11 @@ import { cn } from '@/lib/utils';
 import { useStore } from '@/lib/store';
 import { Avatar } from './kit';
 import { useUI } from './ui';
+import { AccountMenu } from '@/lib/auth';
+import { useUser } from '@clerk/react';
 
 const TABS = [
-  { href: '/', label: 'Home', icon: Home, match: (l: string) => l === '/' },
+  { href: '/', label: 'Home', icon: Home, match: (l: string) => l === '/' || l === '/feed' },
   { href: '/discover', label: 'Discover', icon: Compass, match: (l: string) => l.startsWith('/discover') || l.startsWith('/aesthetic') },
   { href: '/boards', label: 'Boards', icon: LayoutGrid, match: (l: string) => l.startsWith('/board') },
   { href: '/profile', label: 'Profile', icon: UserRound, match: (l: string) => l.startsWith('/profile') },
@@ -22,6 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const ui = useUI();
   const { me } = useStore();
+  const { isSignedIn } = useUser();
   return (
     <div className="min-h-[100dvh] bg-ivory text-espresso">
       {/* desktop rail */}
@@ -45,13 +48,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button onClick={() => ui.open({ t: 'create' })} data-testid="button-create-desktop" className="mt-6 flex items-center justify-center gap-2 rounded-full bg-espresso py-3 text-[14px] font-semibold text-ivory transition active:scale-95">
           <Plus className="h-4 w-4" /> New entry
         </button>
-        <div className="mt-auto flex items-center gap-3 rounded-[16px] bg-cream p-3">
+        {isSignedIn && <div className="mt-auto flex items-center gap-3 rounded-[16px] bg-cream p-3">
           <Avatar user={me} size={38} />
           <div className="min-w-0"><div className="truncate text-[13px] font-semibold">{me.name}</div><div className="truncate text-[12px] text-cocoa">@{me.handle}</div></div>
-        </div>
+        </div>}
       </aside>
 
       <main className="md:pl-[232px]">
+        <header className="relative z-50 flex min-h-16 items-center justify-between border-b border-espresso/8 px-5 py-3 md:px-8">
+          <span className="max-w-[65%] text-xs text-cocoa">{isSignedIn ? 'Your beauty space' : 'Makeup, skincare & haircare'}</span>
+          <AccountMenu />
+        </header>
         <motion.div key={loc} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-[1180px] pb-nav">
           {children}
         </motion.div>

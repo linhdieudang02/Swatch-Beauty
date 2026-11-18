@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, Link2, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { img, PRODUCTS, type ShelfStatus, type User } from '@/lib/data';
+import { img, type ShelfStatus, type User } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { DomainToggle, inDomain, type DomainFilter } from '@/components/beauty';
 import { BackBar, Btn, Chip, Empty, Eyebrow, Img, Stars, STATUS_LABEL, useUI } from '@/components/kit';
@@ -13,11 +13,11 @@ const FILTERS: { k: 'all' | ShelfStatus; label: string; empty: string }[] = [
   { k: 'owned', label: 'Owned', empty: 'Nothing on the vanity yet.' },
   { k: 'wishlist', label: 'Wishlist', empty: 'Pretty things you are dreaming about. Bookmark one to start.' },
   { k: 'holygrail', label: 'Holy Grails', empty: 'No holy grails yet. The right one will find you.' },
-  { k: 'empty', label: 'Empties', empty: 'No empties. Finish a lipstick or a sunscreen and log it here.' },
+  { k: 'empty', label: 'Empties', empty: 'No empties. Finish a lipstick, sunscreen, or shampoo and log it here.' },
 ];
 
 export function ShelfView({ user, editable }: { user: User; editable?: boolean }) {
-  const { reviews, stats } = useStore();
+  const { reviews, stats, productMap } = useStore();
   const ui = useUI();
   const [f, setF] = useState<(typeof FILTERS)[number]['k']>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -25,7 +25,7 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
   const entries = Object.entries(user.shelf);
   const items = entries
     .filter(([, s]) => f === 'all' || s === f || (f === 'owned' && s === 'holygrail'))
-    .map(([id, s]) => ({ p: PRODUCTS.find((x) => x.id === id)!, s, r: reviews.find((r) => r.userId === user.id && r.productId === id) }))
+    .map(([id, s]) => ({ p: productMap[id], s, r: reviews.find((r) => r.userId === user.id && r.productId === id) }))
     .filter((x) => x.p && inDomain(x.p, dom));
   const summary = [
     { l: 'Owned', v: entries.filter(([, s]) => s === 'owned' || s === 'holygrail').length },
@@ -114,13 +114,18 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
 export default function ShelfPage() {
   const { me } = useStore();
   const ui = useUI();
+  const [, nav] = useLocation();
   return (
     <div>
       <div className="md:hidden"><BackBar title="" right={<Btn size="sm" variant="line" onClick={() => ui.open({ t: 'pick', then: 'shelf' })} data-testid="button-shelf-add">Add</Btn>} /></div>
       <div className="px-5 pt-2 md:pt-8">
         <Eyebrow>Personal collection</Eyebrow>
         <h1 className="mb-1 mt-1 text-[40px] font-light leading-none md:text-[52px]">My Beauty <em>Shelf</em></h1>
-        <p className="serif mb-5 text-[16px] italic text-cocoa">Tap anything to rate, move, pin, or retire it.</p>
+        <p className="serif mb-3 text-[16px] italic text-cocoa">Tap anything to rate, move, pin, or retire it.</p>
+        <button onClick={() => nav('/products/add')} data-testid="button-shelf-add-link" className="mb-5 flex w-full items-center gap-3 rounded-[16px] border border-dashed border-espresso/20 p-3 text-left transition hover:bg-espresso/[0.03] active:scale-[0.99]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-sage/45"><Link2 className="h-4 w-4" strokeWidth={1.6} /></span>
+          <span><span className="serif block text-[16px] leading-tight">Add product by link</span><span className="text-[12px] text-cocoa">Not in Swatch yet? Paste where you bought it.</span></span>
+        </button>
         <ShelfView user={me} editable />
       </div>
     </div>

@@ -1,0 +1,1 @@
+- [Retailer link verification](retailer-link-verification.md) — search results and successful fetches can conceal removed listings or changed formulas.

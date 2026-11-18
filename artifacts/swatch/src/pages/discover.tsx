@@ -1,26 +1,23 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'wouter';
+import { Link, useLocation, useParams } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Link2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AESTHETICS, FINISHES, ME_ID, PRODUCTS, type Product, type User } from '@/lib/data';
+import { AESTHETICS, FINISHES, ME_ID, getProductDomain, type Product, type User } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { profileTraitTags } from '@/lib/profile-traits';
-import { DomainToggle, catsFor, inDomain, isSkincare, type DomainFilter } from '@/components/beauty';
+import { formatProductPrice } from '@/lib/product-import';
+import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
 
 const TABS = ['For You', 'Products', 'Looks', 'Moodboards', 'People'] as const;
 type Tab = (typeof TABS)[number];
-const BRANDS = Array.from(new Set(PRODUCTS.map((p) => p.brand))).sort();
 const uniq = (xs: string[]) => Array.from(new Set(xs)).sort();
-const SKIN_TYPES = uniq(PRODUCTS.flatMap((p) => p.skincare?.skinTypes ?? []));
-const CONCERNS = uniq(PRODUCTS.flatMap((p) => p.skincare?.concerns ?? []));
-const RETAILERS = uniq(PRODUCTS.flatMap((p) => (p.retailers ?? []).map((r) => r.name)));
 const PRICES = [{ l: 'Under $20', min: 0, max: 20 }, { l: '$20 to $40', min: 20, max: 40 }, { l: '$40 to $70', min: 40, max: 70 }, { l: '$70+', min: 70, max: 9999 }];
 
-interface Filters { cats: string[]; brands: string[]; price: number | null; minRating: number; finishes: string[]; aesthetics: string[]; skinTypes: string[]; concerns: string[]; retailers: string[] }
-const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finishes: [], aesthetics: [], skinTypes: [], concerns: [], retailers: [] };
-type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'concerns' | 'retailers';
+interface Filters { cats: string[]; brands: string[]; price: number | null; minRating: number; finishes: string[]; aesthetics: string[]; skinTypes: string[]; hairTypes: string[]; concerns: string[]; retailers: string[] }
+const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finishes: [], aesthetics: [], skinTypes: [], hairTypes: [], concerns: [], retailers: [] };
+type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'hairTypes' | 'concerns' | 'retailers';
 
 export function PersonCard({ u }: { u: User }) {
   const { following, actions, boards } = useStore();
@@ -52,32 +49,40 @@ export function PersonCard({ u }: { u: User }) {
 }
 
 export default function DiscoverPage() {
-  const { users, looks, boards, stats } = useStore();
+  const { users, looks, boards, stats, products: catalog } = useStore();
+  const BRANDS = uniq(catalog.map(p => p.brand).filter(Boolean));
+  const SKIN_TYPES = uniq(catalog.flatMap(p => p.skincare?.skinTypes ?? []));
+  const HAIR_TYPES = uniq(catalog.flatMap(p => p.haircare?.hairTypes ?? []));
+  const RETAILERS = uniq(catalog.flatMap(p => (p.retailers ?? []).map(r => r.name)));
   const initialQ = new URLSearchParams(window.location.search).get('q') ?? '';
   const [q, setQ] = useState(initialQ);
   const [tab, setTab] = useState<Tab>(initialQ ? 'Products' : 'For You');
   const [f, setF] = useState<Filters>(EMPTY);
   const [showF, setShowF] = useState(false);
   const [dom, setDom] = useState<DomainFilter>('all');
-  const pickDom = (d: DomainFilter) => { setDom(d); setF((x) => ({ ...x, cats: x.cats.filter((c) => catsFor(d).includes(c)), finishes: d === 'skincare' ? [] : x.finishes, aesthetics: d === 'skincare' ? [] : x.aesthetics, skinTypes: d === 'makeup' ? [] : x.skinTypes, concerns: d === 'makeup' ? [] : x.concerns })); };
-  const activeCount = f.cats.length + f.brands.length + (f.price !== null ? 1 : 0) + (f.minRating ? 1 : 0) + f.finishes.length + f.aesthetics.length + f.skinTypes.length + f.concerns.length + f.retailers.length;
+  const CONCERNS = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => [...(p.skincare?.concerns ?? []), ...(p.haircare?.concerns ?? [])]));
+  const [, nav] = useLocation();
+  const pickDom = (d: DomainFilter) => { setDom(d); setF((x) => ({ ...x, cats: x.cats.filter((c) => catsFor(d).includes(c)), finishes: d === 'all' || d === 'makeup' ? x.finishes : [], aesthetics: d === 'all' || d === 'makeup' ? x.aesthetics : [], skinTypes: d === 'all' || d === 'skincare' ? x.skinTypes : [], hairTypes: d === 'all' || d === 'haircare' ? x.hairTypes : [], concerns: [] })); };
+  const activeCount = f.cats.length + f.brands.length + (f.price !== null ? 1 : 0) + (f.minRating ? 1 : 0) + f.finishes.length + f.aesthetics.length + f.skinTypes.length + f.hairTypes.length + f.concerns.length + f.retailers.length;
 
   const ql = q.trim().toLowerCase();
-  const products = useMemo(() => PRODUCTS.filter((p) => {
+  const products = useMemo(() => catalog.filter((p) => {
     if (!inDomain(p, dom)) return false;
     const sk = p.skincare;
-    if (ql && !`${p.brand} ${p.name} ${p.type} ${p.category} ${isSkincare(p) ? 'skincare' : `makeup ${p.finish}`} ${p.aesthetics.join(' ')} ${sk ? [...sk.skinTypes, ...sk.concerns, ...sk.keyIngredients, sk.texture].join(' ') : ''}`.toLowerCase().includes(ql)) return false;
+    const hair = p.haircare;
+    if (ql && !`${p.brand} ${p.name} ${p.type} ${p.category} ${getProductDomain(p)} ${getProductDomain(p) === 'makeup' ? p.finish : ''} ${p.aesthetics.join(' ')} ${sk ? [...sk.skinTypes, ...sk.concerns, ...sk.keyIngredients, sk.texture].join(' ') : ''} ${hair ? [...hair.hairTypes, ...hair.concerns, ...hair.keyIngredients, hair.texture].join(' ') : ''}`.toLowerCase().includes(ql)) return false;
     if (f.cats.length && !f.cats.includes(p.category)) return false;
     if (f.brands.length && !f.brands.includes(p.brand)) return false;
-    if (f.price !== null) { const r = PRICES[f.price]; if (p.price < r.min || p.price >= r.max) return false; }
+    if (f.price !== null) { const r = PRICES[f.price]; if (p.priceKnown === false || (p.currency && p.currency !== 'USD') || p.price < r.min || p.price >= r.max) return false; }
     if (f.minRating && stats(p.id).avg < f.minRating) return false;
-    if (f.finishes.length && (isSkincare(p) || !f.finishes.includes(p.finish))) return false;
+    if (f.finishes.length && (getProductDomain(p) !== 'makeup' || !f.finishes.includes(p.finish))) return false;
     if (f.aesthetics.length && !p.aesthetics.some((a) => f.aesthetics.includes(a))) return false;
     if (f.skinTypes.length && !(sk?.skinTypes ?? []).some((x) => x === 'All skin types' || f.skinTypes.includes(x))) return false;
-    if (f.concerns.length && !(sk?.concerns ?? []).some((x) => f.concerns.includes(x))) return false;
+    if (f.hairTypes.length && !(hair?.hairTypes ?? []).some(x => x === 'All hair types' || f.hairTypes.includes(x))) return false;
+    if (f.concerns.length && ![...(sk?.concerns ?? []), ...(hair?.concerns ?? [])].some((x) => f.concerns.includes(x))) return false;
     if (f.retailers.length && !(p.retailers ?? []).some((r) => f.retailers.includes(r.name))) return false;
     return true;
-  }), [ql, f, stats, dom]);
+  }), [ql, f, stats, dom, catalog]);
   const people = users.filter((u) => u.id !== ME_ID && (!ql || `${u.name} ${u.handle} ${u.tags.join(' ')} ${u.vibe}`.toLowerCase().includes(ql)));
   const lks = looks.filter((l) => !ql || `${l.title} ${l.desc} ${l.tags.join(' ')} ${l.occasion}`.toLowerCase().includes(ql));
   const bds = boards.filter((b) => !ql || `${b.title} ${b.desc} ${b.tags.join(' ')}`.toLowerCase().includes(ql));
@@ -92,7 +97,7 @@ export default function DiscoverPage() {
         <div className="flex gap-2">
           <div className="flex flex-1 items-center gap-2 rounded-full border border-espresso/12 bg-card px-4 focus-within:border-rose">
             <Search className="h-4 w-4 shrink-0 text-cocoa" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, ingredients, people..." className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare…" className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
             {q && <button onClick={() => setQ('')} data-testid="button-clear-search"><X className="h-4 w-4 text-cocoa" /></button>}
           </div>
           <button onClick={() => setShowF(true)} data-testid="button-filters" className={cn('relative flex h-12 w-12 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
@@ -141,14 +146,14 @@ export default function DiscoverPage() {
             <>
               {activeCount > 0 && (
                 <div className="mb-4 flex flex-wrap items-center gap-2">
-                  {[...f.cats, ...f.brands, ...f.finishes, ...f.aesthetics, ...f.skinTypes, ...f.concerns, ...f.retailers].map((x) => <Tag key={x}>{x}</Tag>)}
+                  {[...f.cats, ...f.brands, ...f.finishes, ...f.aesthetics, ...f.skinTypes, ...f.hairTypes, ...f.concerns, ...f.retailers].map((x) => <Tag key={x}>{x}</Tag>)}
                   {f.price !== null && <Tag tone="butter">{PRICES[f.price].l}</Tag>}
                   {f.minRating > 0 && <Tag tone="sage">{f.minRating}+ stars</Tag>}
                   <button onClick={() => setF(EMPTY)} className="text-[12px] font-semibold underline underline-offset-4" data-testid="button-clear-filters">Clear</button>
                 </div>
               )}
-              <Eyebrow className="mb-3">{products.length} products</Eyebrow>
-              {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter, switch between makeup and skincare, or try a brand you love." action={<Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn>} />}
+              <div className="mb-3 flex items-center justify-between"><Eyebrow>{products.length} products</Eyebrow><button onClick={() => nav('/products/add')} data-testid="button-discover-add-link" className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold underline underline-offset-4"><Link2 className="h-3.5 w-3.5" />Add product by link</button></div>
+              {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter, switch between makeup, skincare, and haircare, or try a brand you love." action={<div className="flex gap-2"><Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn><Btn size="sm" onClick={() => nav('/products/add')} data-testid="button-empty-add-link">Add by link</Btn></div>} />}
             </>
           )}
           {tab === 'Looks' && (lks.length ? (
@@ -169,14 +174,15 @@ export default function DiscoverPage() {
 
       <Sheet open={showF} onClose={() => setShowF(false)} kicker="Refine" title="Filters">
         <div className="mt-2"><DomainToggle value={dom} onChange={pickDom} testPrefix="filters" /></div>
-        <FGroup title={dom === 'skincare' ? 'Skincare type' : dom === 'makeup' ? 'Makeup category' : 'Category'}>{catsFor(dom).map((c) => <Chip key={c} active={f.cats.includes(c)} onClick={() => toggle('cats', c)} testId={`chip-f-cat-${c}`}>{c}</Chip>)}</FGroup>
-        {dom !== 'skincare' && <FGroup title="Makeup finish">{FINISHES.map((c) => <Chip key={c} active={f.finishes.includes(c)} onClick={() => toggle('finishes', c)} className="capitalize" testId={`chip-f-finish-${c}`}>{c}</Chip>)}</FGroup>}
-        {dom !== 'makeup' && SKIN_TYPES.length > 0 && <FGroup title="Skin type">{SKIN_TYPES.map((c) => <Chip key={c} active={f.skinTypes.includes(c)} onClick={() => toggle('skinTypes', c)} testId={`chip-f-skintype-${c}`}>{c}</Chip>)}</FGroup>}
-        {dom !== 'makeup' && CONCERNS.length > 0 && <FGroup title="Skin concern">{CONCERNS.map((c) => <Chip key={c} active={f.concerns.includes(c)} onClick={() => toggle('concerns', c)} testId={`chip-f-concern-${c}`}>{c}</Chip>)}</FGroup>}
+        <FGroup title={dom === 'haircare' ? 'Haircare type' : dom === 'skincare' ? 'Skincare type' : dom === 'makeup' ? 'Makeup category' : 'Category'}>{catsFor(dom).map((c) => <Chip key={c} active={f.cats.includes(c)} onClick={() => toggle('cats', c)} testId={`chip-f-cat-${c}`}>{c}</Chip>)}</FGroup>
+        {(dom === 'all' || dom === 'makeup') && <FGroup title="Makeup finish">{FINISHES.map((c) => <Chip key={c} active={f.finishes.includes(c)} onClick={() => toggle('finishes', c)} className="capitalize" testId={`chip-f-finish-${c}`}>{c}</Chip>)}</FGroup>}
+        {(dom === 'all' || dom === 'skincare') && SKIN_TYPES.length > 0 && <FGroup title="Skin type">{SKIN_TYPES.map((c) => <Chip key={c} active={f.skinTypes.includes(c)} onClick={() => toggle('skinTypes', c)} testId={`chip-f-skintype-${c}`}>{c}</Chip>)}</FGroup>}
+        {(dom === 'all' || dom === 'haircare') && HAIR_TYPES.length > 0 && <FGroup title="Hair type">{HAIR_TYPES.map((c) => <Chip key={c} active={f.hairTypes.includes(c)} onClick={() => toggle('hairTypes', c)} testId={`chip-f-hairtype-${c}`}>{c}</Chip>)}</FGroup>}
+        {CONCERNS.length > 0 && <FGroup title={dom === 'haircare' ? 'Hair concern' : dom === 'skincare' ? 'Skin concern' : 'Product concern'}>{CONCERNS.map((c) => <Chip key={c} active={f.concerns.includes(c)} onClick={() => toggle('concerns', c)} testId={`chip-f-concern-${c}`}>{c}</Chip>)}</FGroup>}
         {RETAILERS.length > 0 && <FGroup title="Sold at">{RETAILERS.map((c) => <Chip key={c} active={f.retailers.includes(c)} onClick={() => toggle('retailers', c)} testId={`chip-f-retailer-${c}`}>{c}</Chip>)}</FGroup>}
         <FGroup title="Price">{PRICES.map((p, i) => <Chip key={p.l} active={f.price === i} onClick={() => setF((x) => ({ ...x, price: x.price === i ? null : i }))} testId={`chip-f-price-${i}`}>{p.l}</Chip>)}</FGroup>
         <FGroup title="Rating">{[0, 4, 4.3, 4.5].map((r) => <Chip key={r} active={f.minRating === r} onClick={() => setF((x) => ({ ...x, minRating: r }))} testId={`chip-f-rating-${r}`}>{r ? `${r}+ stars` : 'Any'}</Chip>)}</FGroup>
-        {dom !== 'skincare' && <FGroup title="Makeup aesthetic">{AESTHETICS.map((a) => <Chip key={a.slug} active={f.aesthetics.includes(a.name)} onClick={() => toggle('aesthetics', a.name)} testId={`chip-f-aes-${a.slug}`}>{a.name}</Chip>)}</FGroup>}
+        {(dom === 'all' || dom === 'makeup') && <FGroup title="Makeup aesthetic">{AESTHETICS.map((a) => <Chip key={a.slug} active={f.aesthetics.includes(a.name)} onClick={() => toggle('aesthetics', a.name)} testId={`chip-f-aes-${a.slug}`}>{a.name}</Chip>)}</FGroup>}
         <FGroup title="Brand">{BRANDS.map((b) => <Chip key={b} active={f.brands.includes(b)} onClick={() => toggle('brands', b)} testId={`chip-f-brand-${b}`}>{b}</Chip>)}</FGroup>
         <div className="sticky bottom-0 mt-4 flex gap-2 bg-ivory pt-2">
           <Btn variant="line" onClick={() => setF(EMPTY)} data-testid="button-reset-filters">Reset</Btn>
@@ -201,7 +207,7 @@ function ProductGrid({ list }: { list: Product[] }) {
     <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
       {list.map((p, i) => (
         <motion.div key={p.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.03 }}>
-          <ProductCard p={p} note={<span className="ml-auto">${p.price}</span>} />
+          <ProductCard p={p} note={<span className="ml-auto">{formatProductPrice(p)}</span>} />
         </motion.div>
       ))}
     </div>
@@ -210,10 +216,10 @@ function ProductGrid({ list }: { list: Product[] }) {
 
 export function AestheticPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { users, boards, looks } = useStore();
+  const { users, boards, looks, products } = useStore();
   const a = AESTHETICS.find((x) => x.slug === slug);
   if (!a) return <div><BackBar /><Empty title="That aesthetic does not exist yet." /></div>;
-  const prods = PRODUCTS.filter((p) => p.aesthetics.includes(a.name));
+  const prods = products.filter((p) => p.aesthetics.includes(a.name));
   const bds = boards.filter((b) => b.tags.includes(a.name));
   const lks = looks.filter((l) => l.tags.includes(a.name));
   const ppl = users.filter((u) => u.id !== ME_ID && (u.tags.includes(a.name) || u.vibe === a.name));

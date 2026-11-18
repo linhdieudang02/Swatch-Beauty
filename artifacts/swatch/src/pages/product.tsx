@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { motion } from 'framer-motion';
 import { Archive, ArrowUpRight, Bookmark, Share2, Star } from 'lucide-react';
-import { isSkincare } from '@/components/beauty';
+import { isSkincare, isHaircare } from '@/components/beauty';
 import { cn } from '@/lib/utils';
 import { ME_ID, type Review } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { formatProductPrice } from '@/lib/product-import';
 import { Avatar, BackBar, BoardCover, Chip, Empty, Eyebrow, HeartSave, IconBtn, Img, SectionHead, Stars, STATUS_LABEL, Tag, timeAgo, useUI } from '@/components/kit';
 
 export default function ProductPage() {
@@ -26,8 +27,11 @@ export default function ProductPage() {
   const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: st.reviews.filter((r) => Math.ceil(r.rating) === n).length }));
   const maxD = Math.max(1, ...dist.map((d) => d.c));
   const skin = isSkincare(p);
+  const hair = isHaircare(p);
   const rated = st.count > 0;
   const sk = p.skincare;
+  const care = hair ? p.haircare : sk;
+  const careTypes = hair ? p.haircare?.hairTypes : sk?.skinTypes;
   const retailers = p.retailers ?? [];
 
   return (
@@ -43,7 +47,7 @@ export default function ProductPage() {
 
         <div className="px-5 pt-6 md:px-0 md:pt-2">
           <div className="hidden md:block"><BackBar transparent /></div>
-          <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag>{skin ? <Tag tone="sage">Skincare</Tag> : <Tag tone="sage">{p.finish}</Tag>}</div>
+          <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag>{hair ? <Tag tone="sage">Haircare</Tag> : skin ? <Tag tone="sage">Skincare</Tag> : p.finish !== 'unspecified' && <Tag tone="sage">{p.finish}</Tag>}{p.sourceUrl && <Tag tone="butter">Added by you</Tag>}</div>
           <Eyebrow className="mt-4">{p.brand}</Eyebrow>
           <h1 className="mt-1 text-[34px] font-normal leading-[1.02] md:text-[44px]">{p.name}</h1>
           <div className="mt-4 flex items-end gap-5">
@@ -59,7 +63,7 @@ export default function ProductPage() {
               {rated ? <>{st.count.toLocaleString()} rating{st.count === 1 ? '' : 's'}<br />
               {rk.pos <= 3 ? <span className="font-semibold text-rosedeep">No. {rk.pos} in {p.category}</span> : <>Ranked {rk.pos} of {rk.of} in {p.category}</>}
               <br /></> : <>No Swatch ratings yet<br /></>}
-              {skin && retailers.length ? <>Price varies by retailer</> : <>${p.price}</>}
+              {formatProductPrice(p)}
             </div>
           </div>
 
@@ -79,15 +83,27 @@ export default function ProductPage() {
             </button>
           </div>
 
+          {retailers.length > 0 && <div className="mt-3">
+            <a href={retailers[0].url} target="_blank" rel="noopener noreferrer" data-testid="link-buy-product"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] border border-espresso/15 bg-sage/35 px-4 py-3 text-center text-[14px] font-semibold transition hover:border-espresso/40 active:scale-[0.99]">
+              {retailers[0].kind === 'search' ? 'Find on' : 'Buy at'} {retailers[0].name}<ArrowUpRight className="h-4 w-4 shrink-0" />
+            </a>
+            <p className="mt-1.5 text-center text-[10.5px] leading-relaxed text-cocoa">
+              {retailers[0].kind === 'search' ? 'Retailer search · exact product availability is unconfirmed' : 'Opens retailer · check current price, shade, and shipping'}
+              {retailers[0].regionNote && <span className="block">{retailers[0].regionNote}</span>}
+            </p>
+          </div>}
+
           <section className="mt-8">
             <Eyebrow className="mb-2">Overview</Eyebrow>
-            <p className="serif text-[18px] leading-snug">{p.desc}</p>
-            {skin && sk && (
-              <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-espresso/10 bg-espresso/10" data-testid="section-skincare-details">
-                {[['Texture', sk.texture], ['Size', sk.size]].filter(([, v]) => v).map(([k, v]) => (
+            <p className="serif text-[18px] leading-snug">{p.desc || 'No description provided yet. Visit the retailer for more product details.'}</p>
+            {p.sourceUrl && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Saved to your account in this browser only. Details were imported or entered by you; review the retailer listing before buying.</p>}
+            {(skin || hair) && care && (
+              <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-espresso/10 bg-espresso/10" data-testid={hair ? 'section-haircare-details' : 'section-skincare-details'}>
+                {[['Texture', care.texture], ['Size', care.size]].filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="col-span-2 bg-card p-3.5 sm:col-span-1"><Eyebrow className="text-[9px]">{k}</Eyebrow><div className="serif mt-1 text-[16px] leading-tight">{v}</div></div>
                 ))}
-                {[['Skin types', sk.skinTypes], ['Concerns it targets', sk.concerns], ['Key ingredients', sk.keyIngredients]].filter(([, v]) => (v as string[]).length).map(([k, v]) => (
+                {[[hair ? 'Hair types' : 'Skin types', careTypes ?? []], [hair ? 'Hair concerns' : 'Concerns it targets', care.concerns], ['Key ingredients', care.keyIngredients]].filter(([, v]) => (v as string[]).length).map(([k, v]) => (
                   <div key={k as string} className="col-span-2 bg-card p-3.5">
                     <Eyebrow className="mb-2 text-[9px]">{k as string}</Eyebrow>
                     <div className="flex flex-wrap gap-1">{(v as string[]).map((x) => <Tag key={x} tone={k === 'Key ingredients' ? 'butter' : k === 'Skin types' ? 'blush' : 'sage'}>{x}</Tag>)}</div>
@@ -96,7 +112,8 @@ export default function ProductPage() {
               </div>
             )}
             {skin && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Details come from brand and retailer listings. They describe what a product is made for, not a promised result. Patch test, and ask a dermatologist about persistent skin conditions.</p>}
-            {!skin && p.shades.length > 0 && <>
+            {hair && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Hair types and concerns come from retailer descriptions, not guaranteed results. Follow the product directions and check ingredients for sensitivities.</p>}
+            {!skin && !hair && p.shades.length > 0 && <>
             <Eyebrow className="mb-2 mt-5">{p.shades.length} shades</Eyebrow>
             <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
               {p.shades.map((s) => (
@@ -115,14 +132,14 @@ export default function ProductPage() {
                     <a key={r.name} href={r.url} target="_blank" rel="noopener noreferrer" data-testid={`link-retailer-${r.name.replace(/\s+/g, '-').toLowerCase()}`}
                       className="group flex items-center gap-3 rounded-[16px] border border-espresso/12 bg-card p-3.5 transition hover:border-espresso/40 active:scale-[0.99]">
                       <span className="min-w-0 flex-1">
-                        <span className="serif block text-[17px] leading-tight">{r.name}</span>
-                        <span className="block text-[11.5px] text-cocoa">{r.priceLabel} &middot; checked {r.checkedAt}{r.regionNote ? ` \u00b7 ${r.regionNote}` : ''}</span>
+                        <span className="serif block text-[17px] leading-tight">{r.kind === 'search' ? 'Search' : 'Buy at'} {r.name}</span>
+                        <span className="block text-[11.5px] text-cocoa">{r.priceLabel} &middot; {p.sourceUrl ? 'saved' : 'checked'} {r.checkedAt}{r.regionNote ? ` \u00b7 ${r.regionNote}` : ''}</span>
                       </span>
                       <ArrowUpRight className="h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </a>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Product info sourced from the linked retailer pages. Prices are a snapshot from the date shown, not live, and may differ by region or sale. Swatch does not sell products or earn from these links. Retailer reviews are not counted as Swatch ratings.</p>
+                <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Purchase links open external retailer or brand sites. Catalog prices are reference values or dated snapshots, not live offers. Prices, formulas, shades, stock, and shipping may differ by retailer and region. Confirm the exact item before buying. Swatch does not sell products or earn from these links. Retailer reviews are not counted as Swatch ratings.</p>
               </div>
             )}
             {rated ? <div className="mt-5 flex flex-col gap-1.5 rounded-[16px] bg-cream p-4">
@@ -161,7 +178,7 @@ export default function ProductPage() {
               <div className="flex gap-1"><Chip active={sort === 'newest'} onClick={() => setSort('newest')} testId="chip-sort-newest">Newest</Chip><Chip active={sort === 'highest'} onClick={() => setSort('highest')} testId="chip-sort-highest">Highest</Chip></div>
             } />
             {community.length ? <div className="flex flex-col gap-3">{community.map((r) => <ReviewCard key={r.id} r={r} />)}</div> : (
-              <Empty title={skin ? 'Be the first to say how your skin took it.' : 'Be the first to spill the tea on this product.'} action={<button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[13px] font-semibold underline underline-offset-4" data-testid="button-first-review">Write a review</button>} img={p.img} />
+              <Empty title={hair ? 'Be the first to share how it worked for your hair.' : skin ? 'Be the first to say how your skin took it.' : 'Be the first to spill the tea on this product.'} action={<button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[13px] font-semibold underline underline-offset-4" data-testid="button-first-review">Write a review</button>} img={p.img} />
             )}
           </section>
 
