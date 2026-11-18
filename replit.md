@@ -40,6 +40,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - Make product ratings quick, profiles creatively customizable, and friends' collections enjoyable to explore.
 - Use an ivory, blush, dusty rose, butter yellow, sage, and espresso palette with editorial serif headings and clean sans-serif body text.
 - Support iPhone-sized screens first, with fixed bottom navigation and thumb-friendly controls; also support desktop.
+- Profile tags must be structured fields: skin undertone, skin tone, skin type, hair type, and Kibbe body type—not random aesthetic tags. Leave unselected details unspecified rather than assigning them.
 
 ## Gotchas
 

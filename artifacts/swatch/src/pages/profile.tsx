@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { img, ME_ID, type Pin, type User } from '@/lib/data';
+import { profileTraitTags } from '@/lib/profile-traits';
 import { useStore } from '@/lib/store';
 import { BackBar, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
 import { ShelfView } from './shelf';
@@ -126,7 +127,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         <div className="mt-1 text-[13px] opacity-70">@{user.handle} &middot; {user.vibe}</div>
         <p className="serif mt-3 max-w-[460px] text-[18px] italic leading-snug" data-testid="text-profile-bio">{user.bio}</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {user.tags.map((tg) => <span key={tg} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{tg}</span>)}
+          {profileTraitTags(user.beautyTraits).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>
         <div className="mt-4 flex gap-6 text-[13px]">
           <span><b className="serif text-[19px] font-normal">{compact(user.followers)}</b> <span className="opacity-70">followers</span></span>

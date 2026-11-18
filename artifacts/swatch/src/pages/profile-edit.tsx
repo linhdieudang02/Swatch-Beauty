@@ -1,13 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
-import { Check, ImagePlus, Plus, X } from 'lucide-react';
+import { Check, ImagePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ACCENTS, AESTHETIC_NAMES, ME_ID, THEMES, img } from '@/lib/data';
+import { ACCENTS, ME_ID, THEMES, img } from '@/lib/data';
+import { PROFILE_TRAIT_FIELDS, profileTraitTags, type ProfileTraits } from '@/lib/profile-traits';
 import { useStore } from '@/lib/store';
-import { BackBar, Btn, Chip, Eyebrow, Img, fileToDataUrl, useUI } from '@/components/kit';
+import { BackBar, Btn, Eyebrow, Img, fileToDataUrl, useUI } from '@/components/kit';
 
 const BANNER_LIBRARY = ['m-flatlay', 'm-peony', 'm-swatches', 'm-pinkflat', 'm-vanity', 'm-softpink', 'm-glass', 'm-berry', 'm-vintage', 'm-bronze', 'm-graphic', 'm-douyin', 'p-blush', 'p-lipstick', 'p-palette', 'p-highlighter'].map(img);
-const TAG_SUGGESTIONS = [...AESTHETIC_NAMES, 'Dewy', 'Matte', 'Berry Lips', 'Pink Blush', 'Glass Skin', 'Graphic Liner', 'Satin Skin', 'Neutrals', 'Red Lips', 'Gloss Girl', 'Brows First'];
 
 export default function ProfileEditPage() {
   const { me, actions, boards } = useStore();
@@ -17,8 +17,7 @@ export default function ProfileEditPage() {
   const [handle, setHandle] = useState(me.handle);
   const [bio, setBio] = useState(me.bio);
   const [vibe, setVibe] = useState(me.vibe);
-  const [tags, setTags] = useState(me.tags);
-  const [newTag, setNewTag] = useState('');
+  const [beautyTraits, setBeautyTraits] = useState<ProfileTraits>(me.beautyTraits ?? {});
   const [avatar, setAvatar] = useState(me.avatar);
   const [banner, setBanner] = useState<string[]>(me.banner.slice(0, 3));
   const [slot, setSlot] = useState(0);
@@ -32,7 +31,7 @@ export default function ProfileEditPage() {
 
   const setBannerAt = (src: string) => setBanner((b) => { const n = [...b]; n[slot] = src; return n; });
   const save = () => {
-    actions.updateMe({ name: name.trim() || me.name, handle: handle.trim().replace(/^@/, '') || me.handle, bio, vibe, tags, avatar, banner, theme, featuredBoard: featured });
+    actions.updateMe({ name: name.trim() || me.name, handle: handle.trim().replace(/^@/, '') || me.handle, bio, vibe, beautyTraits, avatar, banner, theme, featuredBoard: featured });
     ui.toast('Profile saved', 'Looking very you');
     nav('/profile');
   };
@@ -62,7 +61,7 @@ export default function ProfileEditPage() {
             </div>
           </div>
           <div className="px-4 pb-4"><p className="serif text-[15px] italic">{bio}</p>
-            <div className="mt-2 flex flex-wrap gap-1">{tags.map((t) => <span key={t} className="rounded-[4px] px-1.5 py-[2px] text-[9.5px] font-semibold uppercase tracking-[0.1em]" style={{ background: theme.dark ? theme.soft : `${accent}26` }}>{t}</span>)}</div>
+            <div className="mt-2 flex flex-wrap gap-1">{profileTraitTags(beautyTraits).map(({ key, text }) => <span key={key} className="rounded-[4px] px-1.5 py-[2px] text-[9.5px] font-semibold uppercase tracking-[0.1em]" style={{ background: theme.dark ? theme.soft : `${accent}26` }}>{text}</span>)}</div>
           </div>
         </div>
         <input ref={avRef} type="file" accept="image/*" className="hidden" data-testid="input-avatar-file" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setAvatar(await fileToDataUrl(f, 400)); }} />
@@ -103,16 +102,17 @@ export default function ProfileEditPage() {
           <Field label="Bio"><textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 140))} rows={3} className="inp serif !h-auto resize-none py-3 text-[16px] italic" data-testid="input-bio" /><div className="text-right text-[11px] text-cocoa">{bio.length}/140</div></Field>
         </div>
 
-        <Eyebrow className="mb-2 mt-5">Beauty vibe tags &middot; {tags.length}/6</Eyebrow>
-        <div className="flex flex-wrap gap-2">
-          {tags.map((t) => <Chip key={t} active onClick={() => setTags((x) => x.filter((y) => y !== t))} testId={`chip-tag-remove-${t}`}><span className="flex items-center gap-1">{t}<X className="h-3 w-3" /></span></Chip>)}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {TAG_SUGGESTIONS.filter((t) => !tags.includes(t)).map((t) => <Chip key={t} onClick={() => tags.length < 6 && setTags((x) => [...x, t])} testId={`chip-tag-add-${t}`}>{t}</Chip>)}
-        </div>
-        <div className="mt-3 flex gap-2">
-          <input value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="Your own tag" className="inp flex-1" data-testid="input-new-tag" />
-          <Btn variant="line" onClick={() => { const v = newTag.trim(); if (v && !tags.includes(v) && tags.length < 6) { setTags((x) => [...x, v]); setNewTag(''); } }} data-testid="button-add-tag"><Plus className="h-4 w-4" /></Btn>
+        <Eyebrow className="mb-2 mt-5">Profile tags</Eyebrow>
+        <p className="mb-4 text-[12px] text-cocoa">Choose your own details. All fields are optional.</p>
+        <div className="grid gap-4">
+          {PROFILE_TRAIT_FIELDS.map(({ key, label, options }) => (
+            <Field key={key} label={label}>
+              <select value={beautyTraits[key] ?? ''} onChange={(e) => setBeautyTraits((current) => ({ ...current, [key]: e.target.value }))} className="inp" data-testid={`select-${key}`}>
+                <option value="">Not specified</option>
+                {options.map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </Field>
+          ))}
         </div>
 
         <Eyebrow className="mb-2 mt-7">Featured moodboard</Eyebrow>

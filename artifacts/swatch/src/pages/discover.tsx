@@ -5,6 +5,7 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AESTHETICS, CATEGORIES, FINISHES, ME_ID, PRODUCTS, type Product, type User } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { profileTraitTags } from '@/lib/profile-traits';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
 
 const TABS = ['For You', 'Products', 'Looks', 'Moodboards', 'People'] as const;
@@ -28,7 +29,7 @@ export function PersonCard({ u }: { u: User }) {
           <span className="inline-block rounded-full p-[3px]" style={{ background: u.theme.bg }}><Avatar user={u} size={52} /></span>
           <div className="serif text-[19px] leading-tight">{u.name}</div>
           <div className="text-[12px] opacity-70">@{u.handle} &middot; {compact(u.followers)} followers</div>
-          <div className="mt-2 flex flex-wrap gap-1">{u.tags.slice(0, 3).map((t) => <span key={t} className="rounded-[4px] px-1.5 py-[2px] text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ background: u.theme.soft }}>{t}</span>)}</div>
+          <div className="mt-2 flex flex-wrap gap-1">{profileTraitTags(u.beautyTraits).filter(({ key }) => u.beautyTraits?.[key]).map(({ key, text }) => <span key={key} className="rounded-[4px] px-1.5 py-[2px] text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ background: u.theme.soft }}>{text}</span>)}</div>
         </div>
       </Link>
       <div className="p-4 pt-3">

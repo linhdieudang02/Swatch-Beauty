@@ -82,6 +82,7 @@ export interface User {
   name: string;
   bio: string;
   tags: string[];
+  beautyTraits?: import('./profile-traits').ProfileTraits;
   avatar: string;
   banner: string[];
   theme: Theme;
