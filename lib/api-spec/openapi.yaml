@@ -30,6 +30,97 @@ paths:
         "401": { description: Sign in required }
         "429": { description: Too many requests }
         "502": { description: Source unavailable }
+  /products/metadata-overrides:
+    get:
+      operationId: listProductMetadataOverrides
+      summary: Public corrections to bundled product metadata, without report information
+      responses:
+        "200":
+          description: Corrected bundled metadata
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ProductMetadataOverride" }
+        "503": { description: Catalog unavailable }
+  /products/{id}/reports:
+    post:
+      operationId: reportProduct
+      summary: Privately report incorrect shared metadata
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductReportInput" }
+      responses:
+        "201":
+          description: Report received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportReceipt" }
+        "400": { description: Invalid report }
+        "401": { description: Sign in required }
+        "404": { description: Shared product not found }
+        "429": { description: Too many reports }
+        "503": { description: Reports unavailable }
+  /product-reports/access:
+    get:
+      operationId: getProductReviewAccess
+      responses:
+        "200":
+          description: Current server-verified permission
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [canReview]
+                properties:
+                  canReview: { type: boolean }
+        "401": { description: Sign in required }
+        "503": { description: Permission check unavailable }
+  /product-reports:
+    get:
+      operationId: listProductReports
+      summary: Reviewer-only queue, never includes reporter identities
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, corrected, dismissed], default: open } }
+      responses:
+        "200":
+          description: Most recent reports, capped at 100
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ProductReport" }
+        "400": { description: Invalid filter }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "503": { description: Queue unavailable }
+  /product-reports/{id}/resolve:
+    post:
+      operationId: resolveProductReport
+      summary: Correct metadata or dismiss without modifying personal collections
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductReportResolution" }
+      responses:
+        "200":
+          description: Resolved report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportReceipt" }
+        "400": { description: Invalid correction }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "404": { description: Report not found }
+        "409": { description: Report changed or product identity conflicts }
+        "503": { description: Could not save resolution }
   /products/catalog:
     get:
       operationId: listProductCatalog
@@ -160,6 +251,62 @@ components:
         warnings:
           type: array
           items: { type: string }
+    ProductMetadataPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 300 }
+        brand: { type: string, minLength: 1, maxLength: 300 }
+        img: { type: string, minLength: 1, maxLength: 2048 }
+        sourceUrl: { type: string, maxLength: 2048, description: Empty string removes a wrong source link }
+        retailers:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/CatalogRetailer" }
+    ProductMetadataOverride:
+      type: object
+      required: [id, metadata, excludedMatchingLinks]
+      properties:
+        id: { type: string }
+        metadata: { $ref: "#/components/schemas/ProductMetadataPatch" }
+        excludedMatchingLinks: { type: array, items: { type: string } }
+    ProductReportInput:
+      type: object
+      additionalProperties: false
+      required: [reason, details]
+      properties:
+        reason: { type: string, enum: [name, image, link, accidental_match, other] }
+        details: { type: string, minLength: 1, maxLength: 2000 }
+    ReportReceipt:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [open, corrected, dismissed] }
+    ProductReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportReceipt"
+        - $ref: "#/components/schemas/ProductReportInput"
+        - type: object
+          required: [productId, createdAt, metadata, matchingLinks, resolutionNote, version]
+          properties:
+            productId: { type: string }
+            createdAt: { type: string }
+            resolvedAt: { type: string }
+            metadata: { $ref: "#/components/schemas/ProductMetadataPatch" }
+            matchingLinks: { type: array, items: { type: string } }
+            resolutionNote: { type: string }
+            version: { type: string }
+    ProductReportResolution:
+      type: object
+      additionalProperties: false
+      required: [action, note, version]
+      properties:
+        action: { type: string, enum: [correct, dismiss] }
+        note: { type: string, minLength: 1, maxLength: 2000 }
+        version: { type: string, description: Current metadata version from queue; prevents overwriting another correction }
+        metadata: { $ref: "#/components/schemas/ProductMetadataPatch" }
+        removeMatchingLinks: { type: array, maxItems: 100, items: { type: string, maxLength: 2048 } }
     CatalogProductInput:
       type: object
       required: [name, brand, domain, category, type, price, img, desc, finish, aesthetics, shades]

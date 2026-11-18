@@ -11,6 +11,7 @@ import HomePage from '@/pages/home';
 import DiscoverPage, { AestheticPage } from '@/pages/discover';
 import ProductPage from '@/pages/product';
 import ProductAddPage from '@/pages/product-add';
+import ProductReportsPage from '@/pages/product-reports';
 import ShelfPage from '@/pages/shelf';
 import { MePage, UserPage } from '@/pages/profile';
 import ProfileEditPage from '@/pages/profile-edit';
@@ -46,6 +47,7 @@ function Router() {
           <Route path="/aesthetic/:slug" component={AestheticPage} />
           <Route path="/products/add"><PrivatePage component={ProductAddPage} /></Route>
           <Route path="/product/:id" component={ProductPage} />
+          <Route path="/product-reports"><PrivatePage component={ProductReportsPage} /></Route>
           <Route path="/shelf"><PrivatePage component={ShelfPage} /></Route>
           <Route path="/profile"><PrivatePage component={MePage} /></Route>
           <Route path="/profile/edit"><PrivatePage component={ProfileEditPage} /></Route>

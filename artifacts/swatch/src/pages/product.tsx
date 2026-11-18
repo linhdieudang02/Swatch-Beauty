@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ReportProduct } from '@/components/report-product';
 import { Link, useParams } from 'wouter';
 import { motion } from 'framer-motion';
 import { Archive, ArrowUpRight, Bookmark, Share2, Star } from 'lucide-react';
@@ -11,10 +12,11 @@ import { Avatar, BackBar, BoardCover, Chip, Empty, Eyebrow, HeartSave, IconBtn, 
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { productMap, catalogLoading, catalogError, refreshCatalog, stats, rank, me, following, users, boards, userMap, actions } = useStore();
+  const { productMap, catalogLoading, catalogError, refreshCatalog, overridesError, refreshOverrides, isSharedProduct, stats, rank, me, following, users, boards, userMap, actions } = useStore();
   const ui = useUI();
   const [sort, setSort] = useState<'newest' | 'highest'>('newest');
   const p = productMap[id];
+  useEffect(() => { document.title = p ? `${p.name} · ${p.brand} · Swatch` : 'Product · Swatch'; }, [p?.name, p?.brand]);
   if (!p) return <div><BackBar /><Empty
     title={catalogLoading ? 'Loading product…' : catalogError ? 'Could not load this product.' : 'This product wandered off.'}
     line={catalogLoading ? 'Checking the shared catalog.' : catalogError ? 'The community catalog is temporarily unavailable. Try again without changing your collection.' : 'This product is not in the catalog.'}
@@ -52,6 +54,7 @@ export default function ProductPage() {
         <div className="px-5 pt-6 md:px-0 md:pt-2">
           <div className="hidden md:block"><BackBar transparent /></div>
           <div className="flex flex-wrap items-center gap-2"><Tag>{p.category}</Tag><Tag tone="butter">{p.type}</Tag>{hair ? <Tag tone="sage">Haircare</Tag> : skin ? <Tag tone="sage">Skincare</Tag> : p.finish !== 'unspecified' && <Tag tone="sage">{p.finish}</Tag>}{p.sourceUrl && <Tag tone="butter">Imported product</Tag>}</div>
+          {overridesError && <div role="alert" className="mt-3 flex items-center justify-between gap-3 rounded-[12px] bg-butter/70 px-3 py-2 text-[12px]" data-testid="status-overrides-error"><span>Latest product corrections could not load. Details may be outdated.</span><button onClick={() => void refreshOverrides()} className="shrink-0 font-semibold underline underline-offset-4" data-testid="button-retry-overrides">Retry</button></div>}
           <Eyebrow className="mt-4">{p.brand}</Eyebrow>
           <h1 className="mt-1 break-anywhere text-[28px] font-normal leading-[1.04] min-[380px]:text-[34px] md:text-[44px]">{p.name}</h1>
           <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3">
@@ -201,7 +204,7 @@ export default function ProductPage() {
             ) : <p className="text-[13px] text-cocoa">Nobody has shelved this yet.</p>}
           </section>
 
-          <section className="mb-6 mt-10">
+          <section className="mt-10">
             <SectionHead kicker="Featured in boards" title="Where it shows up" />
             {inBoards.length ? (
               <div className="grid grid-cols-2 gap-3">
@@ -219,6 +222,7 @@ export default function ProductPage() {
               </button>
             )}
           </section>
+          <div className="mb-6">{isSharedProduct(p.id) && <ReportProduct key={p.id} productId={p.id} />}</div>
         </div>
       </div>
     </div>

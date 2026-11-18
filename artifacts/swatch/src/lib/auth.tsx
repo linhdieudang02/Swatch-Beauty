@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { ClerkProvider, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { useLocation, Link, Redirect } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
+import { getGetProductReviewAccessQueryKey, useGetProductReviewAccess } from '@workspace/api-client-react';
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -80,8 +81,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function AuthReady({ children }: { children: ReactNode }) {
   const { isLoaded, user } = useUser();
   const queryClient = useQueryClient();
-  useEffect(() => { queryClient.clear(); }, [user?.id, queryClient]);
-  if (!isLoaded) return <div className="flex min-h-screen items-center justify-center bg-ivory text-cocoa" role="status">Loading Swatch…</div>;
+  const account = user?.id ?? 'guest';
+  const [preparedAccount, setPreparedAccount] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isLoaded) return;
+    // Clear the previous account BEFORE mounting queries for the new one.
+    // Clearing after children mount aborts their initial catalog requests.
+    queryClient.clear();
+    setPreparedAccount(account);
+  }, [isLoaded, account, queryClient]);
+  if (!isLoaded || preparedAccount !== account) return <div className="flex min-h-screen items-center justify-center bg-ivory text-cocoa" role="status">Loading Swatch…</div>;
   return children;
 }
 
@@ -106,6 +115,7 @@ export function AuthPage({ signup = false }: { signup?: boolean }) {
 export function AccountMenu() {
   const { user, isSignedIn } = useUser();
   const { signOut } = useClerk();
+  const access = useGetProductReviewAccess({ query: { enabled: !!isSignedIn, queryKey: getGetProductReviewAccessQueryKey(), staleTime: 60_000 } });
   if (!isSignedIn) return <Link href="/sign-in" data-testid="link-login" className="rounded-full bg-espresso px-5 py-2 text-sm font-semibold text-ivory">Log in</Link>;
   return <details className="relative">
     <summary className="cursor-pointer list-none rounded-full border border-espresso/15 bg-cream px-4 py-2 text-sm font-semibold" data-testid="button-account">
@@ -115,6 +125,7 @@ export function AccountMenu() {
       <p className="font-semibold" data-testid="account-name">{user.fullName || 'My account'}</p>
       <p className="mt-1 break-all text-xs text-cocoa" data-testid="account-email">{user.primaryEmailAddress?.emailAddress}</p>
       <Link href="/profile" className="mt-4 block text-sm font-semibold">My profile</Link>
+      {access.data?.canReview && <Link href="/product-reports" data-testid="link-product-reports" className="mt-3 block text-sm font-semibold">Product reports</Link>}
       <button type="button" data-testid="button-logout" onClick={() => signOut({ redirectUrl: basePath || '/' })} className="mt-4 text-sm font-semibold text-[#864552]">Log out</button>
     </div>
   </details>;

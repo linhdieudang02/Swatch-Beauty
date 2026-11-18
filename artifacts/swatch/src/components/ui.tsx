@@ -24,6 +24,12 @@ type SheetState =
 
 interface Toast { id: number; title: string; sub?: string }
 
+interface Toast { id: number; title: string; sub?: string }
+
+interface Toast { id: number; title: string; sub?: string }
+
+interface Toast { id: number; title: string; sub?: string }
+
 interface UI {
   open: (s: SheetState) => void;
   close: () => void;
@@ -422,7 +428,9 @@ function TopShelfSheet({ open }: { open: boolean }) {
   useEffect(() => { if (open) setImporting(false); }, [open]);
   useEffect(() => { if (open) setSel(me.topShelf); }, [open, me.topShelf]);
   const owned = Object.entries(me.shelf).filter(([, s]) => s !== 'wishlist').map(([id]) => id);
-  const pool = [...owned, ...products.map((p) => p.id).filter((id) => !owned.includes(id))];
+  // Keep saved IDs intact while shared metadata loads; only hide unresolved
+  // choices from the picker, never delete them from the person's collection.
+  const pool = [...owned.filter(id => !!productMap[id]), ...products.map((p) => p.id).filter((id) => !owned.includes(id))];
   const move = (i: number, d: number) => setSel((s) => { const n = [...s]; const j = i + d; if (j < 0 || j >= n.length) return s; [n[i], n[j]] = [n[j], n[i]]; return n; });
   return (
     <Sheet open={open} onClose={ui.close} kicker="My Top Shelf" title="Your five, in order">
@@ -433,8 +441,8 @@ function TopShelfSheet({ open }: { open: boolean }) {
           return (
             <motion.div layout key={id} className="grid grid-cols-[24px_44px_minmax(0,1fr)] items-center gap-2 rounded-[14px] bg-card p-2 paper sm:flex sm:gap-3">
               <span className="serif w-6 text-center text-[22px] italic text-rosedeep">{i + 1}</span>
-              <Img src={p.img} alt={p.name} className="h-11 w-11 shrink-0 rounded-[10px]" />
-              <span className="min-w-0 flex-1"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="block truncate text-[13.5px]">{p.name}</span></span>
+              <Img src={p?.img ?? '/img/product-placeholder.svg'} alt={p?.name ?? 'Saved product'} className="h-11 w-11 shrink-0 rounded-[10px]" />
+              <span className="min-w-0 flex-1"><Eyebrow className="text-[9px]">{p?.brand ?? 'Saved product'}</Eyebrow><span className="block truncate text-[13.5px]">{p?.name ?? 'Product details not loaded yet'}</span></span>
               <div className="col-start-3 flex justify-end gap-1 sm:contents">
                 <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-20 md:h-7 md:w-7" data-testid={`button-top-up-${id}`}><ArrowUp className="h-4 w-4" /></button>
                 <button onClick={() => move(i, 1)} disabled={i === sel.length - 1} aria-label="Move down" className="flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-20 md:h-7 md:w-7" data-testid={`button-top-down-${id}`}><ArrowDown className="h-4 w-4" /></button>

@@ -4,6 +4,7 @@ import { db, catalogLinksTable as links, catalogProductsTable as products } from
 import { ListProductCatalogResponse, type CatalogMatch, type CatalogMatches, type CatalogRegistrationInput, type CatalogProduct } from '@workspace/api-zod';
 import { possibleProductMatch, productIdentityKey, productLinkKey, productLinks, type ProductIdentity } from '@workspace/product-identity';
 import { builtinIdentities } from './builtin-identities';
+import { effectiveBuiltinIdentities } from './effective-builtin-identities';
 
 type Reader = Pick<typeof db, 'select'>;
 const builtinMatch = (id: string): CatalogMatch => ({ id });
@@ -20,9 +21,10 @@ export function publicUrl(value: string): string {
 }
 
 export async function catalogMatches(identity: ProductIdentity, extraUrls: string[] = [], reader: Reader = db): Promise<CatalogMatches> {
+  const builtinProducts = await effectiveBuiltinIdentities(reader);
   const keys = [...new Set([...productLinks(identity), ...extraUrls].map(productLinkKey))];
   const identityKey = productIdentityKey(identity);
-  const builtin = builtinIdentities.find(p => p.keys.some(k => keys.includes(k)) || (identityKey && identityKey === p.identityKey));
+  const builtin = builtinProducts.find(p => p.keys.some(k => keys.includes(k)) || (identityKey && identityKey === p.identityKey));
   if (builtin) return { exact: builtinMatch(builtin.id), candidates: [] };
   if (keys.length) {
     const [alias] = await reader.select().from(links).where(inArray(links.key, keys)).limit(1);
@@ -39,7 +41,7 @@ export async function catalogMatches(identity: ProductIdentity, extraUrls: strin
   // This capped pass is suggestions only. Exact checks above use unique indexes.
   const rows = identity.name && identity.brand ? await reader.select().from(products).limit(500) : [];
   const candidates = [
-    ...builtinIdentities.filter(p => possibleProductMatch(identity, p)).map(p => builtinMatch(p.id)),
+    ...builtinProducts.filter(p => possibleProductMatch(identity, p)).map(p => builtinMatch(p.id)),
     ...rows.filter(p => possibleProductMatch(identity, p.payload as unknown as ProductIdentity)).map(p => dynamicMatch(p.payload)),
   ].slice(0, 6);
   return { candidates };

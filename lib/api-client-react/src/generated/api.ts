@@ -32,11 +32,18 @@ import type {
   CatalogProduct,
   CatalogRegistration,
   CatalogRegistrationInput,
+  GetProductReviewAccess200,
   HealthStatus,
+  ListProductReportsParams,
   PinLinkInput,
   PinLinkPreview,
   ProductLinkInput,
-  ProductLinkPreview
+  ProductLinkPreview,
+  ProductMetadataOverride,
+  ProductReport,
+  ProductReportInput,
+  ProductReportResolution,
+  ReportReceipt
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -152,6 +159,488 @@ export const usePreviewPinLink = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getPreviewPinLinkMutationOptions(options), queryClient);
+    }
+
+export const getListProductMetadataOverridesUrl = () => {
+
+
+
+
+  return `/api/products/metadata-overrides`
+}
+
+/**
+ * @summary Public corrections to bundled product metadata, without report information
+ */
+export const listProductMetadataOverrides = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProductMetadataOverride[]> => {
+
+  return customFetch<ProductMetadataOverride[]>(getListProductMetadataOverridesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProductMetadataOverridesQueryKey = () => {
+    return [
+    `/api/products/metadata-overrides`
+    ] as const;
+    }
+
+
+export const getListProductMetadataOverridesQueryOptions = <TData = Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductMetadataOverridesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductMetadataOverrides>>> = ({ signal }) => listProductMetadataOverrides({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductMetadataOverridesQueryResult = NonNullable<Awaited<ReturnType<typeof listProductMetadataOverrides>>>
+export type ListProductMetadataOverridesQueryError = ErrorType<void>
+
+
+export function useListProductMetadataOverrides<TData = Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductMetadataOverrides>>,
+          TError,
+          Awaited<ReturnType<typeof listProductMetadataOverrides>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductMetadataOverrides<TData = Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductMetadataOverrides>>,
+          TError,
+          Awaited<ReturnType<typeof listProductMetadataOverrides>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductMetadataOverrides<TData = Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Public corrections to bundled product metadata, without report information
+ */
+
+export function useListProductMetadataOverrides<TData = Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductMetadataOverrides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductMetadataOverridesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/products/${id}/reports`
+}
+
+/**
+ * @summary Privately report incorrect shared metadata
+ */
+export const reportProduct = async (id: string,
+    productReportInput: ProductReportInput, options?: Parameters<typeof customFetch>[1]): Promise<ReportReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ReportReceipt>(getReportProductUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(productReportInput)
+  }
+);}
+
+
+
+
+
+export const getReportProductMutationKey = () => ['reportProduct'] as const;
+
+export const getReportProductMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportProduct>>, TError,ReportProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportProduct>>, TError,ReportProductMutationVariables, TContext> => {
+
+const mutationKey = getReportProductMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportProduct>>, ReportProductMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reportProduct(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportProductMutationResult = NonNullable<Awaited<ReturnType<typeof reportProduct>>>
+    export type ReportProductMutationBody = BodyType<ProductReportInput>
+    export type ReportProductMutationError = ErrorType<void>
+    export type ReportProductMutationVariables = {id: string;data: BodyType<ProductReportInput>}
+
+    /**
+ * @summary Privately report incorrect shared metadata
+ */
+export const useReportProduct = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportProduct>>, TError,ReportProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reportProduct>>,
+        TError,
+        ReportProductMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReportProductMutationOptions(options), queryClient);
+    }
+
+export const getGetProductReviewAccessUrl = () => {
+
+
+
+
+  return `/api/product-reports/access`
+}
+
+export const getProductReviewAccess = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetProductReviewAccess200> => {
+
+  return customFetch<GetProductReviewAccess200>(getGetProductReviewAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductReviewAccessQueryKey = () => {
+    return [
+    `/api/product-reports/access`
+    ] as const;
+    }
+
+
+export const getGetProductReviewAccessQueryOptions = <TData = Awaited<ReturnType<typeof getProductReviewAccess>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductReviewAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductReviewAccessQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductReviewAccess>>> = ({ signal }) => getProductReviewAccess({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductReviewAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductReviewAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getProductReviewAccess>>>
+export type GetProductReviewAccessQueryError = ErrorType<void>
+
+
+export function useGetProductReviewAccess<TData = Awaited<ReturnType<typeof getProductReviewAccess>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductReviewAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductReviewAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getProductReviewAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductReviewAccess<TData = Awaited<ReturnType<typeof getProductReviewAccess>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductReviewAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductReviewAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getProductReviewAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductReviewAccess<TData = Awaited<ReturnType<typeof getProductReviewAccess>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductReviewAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetProductReviewAccess<TData = Awaited<ReturnType<typeof getProductReviewAccess>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductReviewAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductReviewAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListProductReportsUrl = (params?: ListProductReportsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/product-reports?${stringifiedParams}` : `/api/product-reports`
+}
+
+/**
+ * @summary Reviewer-only queue, never includes reporter identities
+ */
+export const listProductReports = async (params?: ListProductReportsParams, options?: Parameters<typeof customFetch>[1]): Promise<ProductReport[]> => {
+
+  return customFetch<ProductReport[]>(getListProductReportsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProductReportsQueryKey = (params?: ListProductReportsParams,) => {
+    return [
+    `/api/product-reports`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListProductReportsQueryOptions = <TData = Awaited<ReturnType<typeof listProductReports>>, TError = ErrorType<void>>(params?: ListProductReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductReportsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductReports>>> = ({ signal }) => listProductReports(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductReportsQueryResult = NonNullable<Awaited<ReturnType<typeof listProductReports>>>
+export type ListProductReportsQueryError = ErrorType<void>
+
+
+export function useListProductReports<TData = Awaited<ReturnType<typeof listProductReports>>, TError = ErrorType<void>>(
+ params: undefined |  ListProductReportsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductReports>>,
+          TError,
+          Awaited<ReturnType<typeof listProductReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductReports<TData = Awaited<ReturnType<typeof listProductReports>>, TError = ErrorType<void>>(
+ params?: ListProductReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductReports>>,
+          TError,
+          Awaited<ReturnType<typeof listProductReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductReports<TData = Awaited<ReturnType<typeof listProductReports>>, TError = ErrorType<void>>(
+ params?: ListProductReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Reviewer-only queue, never includes reporter identities
+ */
+
+export function useListProductReports<TData = Awaited<ReturnType<typeof listProductReports>>, TError = ErrorType<void>>(
+ params?: ListProductReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductReportsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getResolveProductReportUrl = (id: string,) => {
+
+
+
+
+  return `/api/product-reports/${id}/resolve`
+}
+
+/**
+ * @summary Correct metadata or dismiss without modifying personal collections
+ */
+export const resolveProductReport = async (id: string,
+    productReportResolution: ProductReportResolution, options?: Parameters<typeof customFetch>[1]): Promise<ReportReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ReportReceipt>(getResolveProductReportUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(productReportResolution)
+  }
+);}
+
+
+
+
+
+export const getResolveProductReportMutationKey = () => ['resolveProductReport'] as const;
+
+export const getResolveProductReportMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveProductReport>>, TError,ResolveProductReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveProductReport>>, TError,ResolveProductReportMutationVariables, TContext> => {
+
+const mutationKey = getResolveProductReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveProductReport>>, ResolveProductReportMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resolveProductReport(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveProductReportMutationResult = NonNullable<Awaited<ReturnType<typeof resolveProductReport>>>
+    export type ResolveProductReportMutationBody = BodyType<ProductReportResolution>
+    export type ResolveProductReportMutationError = ErrorType<void>
+    export type ResolveProductReportMutationVariables = {id: string;data: BodyType<ProductReportResolution>}
+
+    /**
+ * @summary Correct metadata or dismiss without modifying personal collections
+ */
+export const useResolveProductReport = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveProductReport>>, TError,ResolveProductReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveProductReport>>,
+        TError,
+        ResolveProductReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveProductReportMutationOptions(options), queryClient);
     }
 
 export const getListProductCatalogUrl = () => {

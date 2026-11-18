@@ -37,6 +37,213 @@ export const PreviewPinLinkResponse = zod.object({
 
 
 /**
+ * @summary Public corrections to bundled product metadata, without report information
+ */
+export const listProductMetadataOverridesResponseMetadataNameMax = 300;
+
+export const listProductMetadataOverridesResponseMetadataBrandMax = 300;
+
+export const listProductMetadataOverridesResponseMetadataImgMax = 2048;
+
+export const listProductMetadataOverridesResponseMetadataSourceUrlMax = 2048;
+
+export const listProductMetadataOverridesResponseMetadataRetailersItemNameMax = 100;
+
+export const listProductMetadataOverridesResponseMetadataRetailersItemUrlMax = 2048;
+
+export const listProductMetadataOverridesResponseMetadataRetailersItemCheckedAtMax = 30;
+
+export const listProductMetadataOverridesResponseMetadataRetailersItemPriceLabelMax = 200;
+
+export const listProductMetadataOverridesResponseMetadataRetailersItemRegionNoteMax = 500;
+
+export const listProductMetadataOverridesResponseMetadataRetailersMax = 10;
+
+
+
+export const ListProductMetadataOverridesResponseItem = zod.object({
+  "id": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().min(1).max(listProductMetadataOverridesResponseMetadataNameMax).optional(),
+  "brand": zod.string().min(1).max(listProductMetadataOverridesResponseMetadataBrandMax).optional(),
+  "img": zod.string().min(1).max(listProductMetadataOverridesResponseMetadataImgMax).optional(),
+  "sourceUrl": zod.string().max(listProductMetadataOverridesResponseMetadataSourceUrlMax).optional().describe('Empty string removes a wrong source link'),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(listProductMetadataOverridesResponseMetadataRetailersItemNameMax),
+  "url": zod.string().max(listProductMetadataOverridesResponseMetadataRetailersItemUrlMax),
+  "checkedAt": zod.string().max(listProductMetadataOverridesResponseMetadataRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(listProductMetadataOverridesResponseMetadataRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(listProductMetadataOverridesResponseMetadataRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(listProductMetadataOverridesResponseMetadataRetailersMax).optional()
+}),
+  "excludedMatchingLinks": zod.array(zod.string())
+})
+export const ListProductMetadataOverridesResponse = zod.array(ListProductMetadataOverridesResponseItem)
+
+
+/**
+ * @summary Privately report incorrect shared metadata
+ */
+export const reportProductPathIdMax = 200;
+
+
+
+export const ReportProductParams = zod.object({
+  "id": zod.coerce.string().min(1).max(reportProductPathIdMax)
+})
+
+export const reportProductBodyDetailsMax = 2000;
+
+
+
+export const ReportProductBody = zod.object({
+  "reason": zod.enum(['name', 'image', 'link', 'accidental_match', 'other']),
+  "details": zod.string().min(1).max(reportProductBodyDetailsMax)
+})
+
+export const ReportProductResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'corrected', 'dismissed'])
+})
+
+
+export const GetProductReviewAccessResponse = zod.object({
+  "canReview": zod.boolean()
+})
+
+
+/**
+ * @summary Reviewer-only queue, never includes reporter identities
+ */
+export const listProductReportsQueryStatusDefault = `open`;
+
+export const ListProductReportsQueryParams = zod.object({
+  "status": zod.enum(['open', 'corrected', 'dismissed']).default(listProductReportsQueryStatusDefault)
+})
+
+export const listProductReportsResponseTwoDetailsMax = 2000;
+
+export const listProductReportsResponseThreeMetadataNameMax = 300;
+
+export const listProductReportsResponseThreeMetadataBrandMax = 300;
+
+export const listProductReportsResponseThreeMetadataImgMax = 2048;
+
+export const listProductReportsResponseThreeMetadataSourceUrlMax = 2048;
+
+export const listProductReportsResponseThreeMetadataRetailersItemNameMax = 100;
+
+export const listProductReportsResponseThreeMetadataRetailersItemUrlMax = 2048;
+
+export const listProductReportsResponseThreeMetadataRetailersItemCheckedAtMax = 30;
+
+export const listProductReportsResponseThreeMetadataRetailersItemPriceLabelMax = 200;
+
+export const listProductReportsResponseThreeMetadataRetailersItemRegionNoteMax = 500;
+
+export const listProductReportsResponseThreeMetadataRetailersMax = 10;
+
+
+
+export const ListProductReportsResponseItem = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'corrected', 'dismissed'])
+}).and(zod.object({
+  "reason": zod.enum(['name', 'image', 'link', 'accidental_match', 'other']),
+  "details": zod.string().min(1).max(listProductReportsResponseTwoDetailsMax)
+})).and(zod.object({
+  "productId": zod.string(),
+  "createdAt": zod.string(),
+  "resolvedAt": zod.string().optional(),
+  "metadata": zod.object({
+  "name": zod.string().min(1).max(listProductReportsResponseThreeMetadataNameMax).optional(),
+  "brand": zod.string().min(1).max(listProductReportsResponseThreeMetadataBrandMax).optional(),
+  "img": zod.string().min(1).max(listProductReportsResponseThreeMetadataImgMax).optional(),
+  "sourceUrl": zod.string().max(listProductReportsResponseThreeMetadataSourceUrlMax).optional().describe('Empty string removes a wrong source link'),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(listProductReportsResponseThreeMetadataRetailersItemNameMax),
+  "url": zod.string().max(listProductReportsResponseThreeMetadataRetailersItemUrlMax),
+  "checkedAt": zod.string().max(listProductReportsResponseThreeMetadataRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(listProductReportsResponseThreeMetadataRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(listProductReportsResponseThreeMetadataRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(listProductReportsResponseThreeMetadataRetailersMax).optional()
+}),
+  "matchingLinks": zod.array(zod.string()),
+  "resolutionNote": zod.string(),
+  "version": zod.string()
+}))
+export const ListProductReportsResponse = zod.array(ListProductReportsResponseItem)
+
+
+/**
+ * @summary Correct metadata or dismiss without modifying personal collections
+ */
+export const resolveProductReportPathIdMax = 200;
+
+
+
+export const ResolveProductReportParams = zod.object({
+  "id": zod.coerce.string().min(1).max(resolveProductReportPathIdMax)
+})
+
+export const resolveProductReportBodyNoteMax = 2000;
+
+export const resolveProductReportBodyMetadataNameMax = 300;
+
+export const resolveProductReportBodyMetadataBrandMax = 300;
+
+export const resolveProductReportBodyMetadataImgMax = 2048;
+
+export const resolveProductReportBodyMetadataSourceUrlMax = 2048;
+
+export const resolveProductReportBodyMetadataRetailersItemNameMax = 100;
+
+export const resolveProductReportBodyMetadataRetailersItemUrlMax = 2048;
+
+export const resolveProductReportBodyMetadataRetailersItemCheckedAtMax = 30;
+
+export const resolveProductReportBodyMetadataRetailersItemPriceLabelMax = 200;
+
+export const resolveProductReportBodyMetadataRetailersItemRegionNoteMax = 500;
+
+export const resolveProductReportBodyMetadataRetailersMax = 10;
+
+export const resolveProductReportBodyRemoveMatchingLinksItemMax = 2048;
+
+export const resolveProductReportBodyRemoveMatchingLinksMax = 100;
+
+
+
+export const ResolveProductReportBody = zod.object({
+  "action": zod.enum(['correct', 'dismiss']),
+  "note": zod.string().min(1).max(resolveProductReportBodyNoteMax),
+  "version": zod.string().describe('Current metadata version from queue; prevents overwriting another correction'),
+  "metadata": zod.object({
+  "name": zod.string().min(1).max(resolveProductReportBodyMetadataNameMax).optional(),
+  "brand": zod.string().min(1).max(resolveProductReportBodyMetadataBrandMax).optional(),
+  "img": zod.string().min(1).max(resolveProductReportBodyMetadataImgMax).optional(),
+  "sourceUrl": zod.string().max(resolveProductReportBodyMetadataSourceUrlMax).optional().describe('Empty string removes a wrong source link'),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(resolveProductReportBodyMetadataRetailersItemNameMax),
+  "url": zod.string().max(resolveProductReportBodyMetadataRetailersItemUrlMax),
+  "checkedAt": zod.string().max(resolveProductReportBodyMetadataRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(resolveProductReportBodyMetadataRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(resolveProductReportBodyMetadataRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(resolveProductReportBodyMetadataRetailersMax).optional()
+}).optional(),
+  "removeMatchingLinks": zod.array(zod.string().max(resolveProductReportBodyRemoveMatchingLinksItemMax)).max(resolveProductReportBodyRemoveMatchingLinksMax).optional()
+})
+
+export const ResolveProductReportResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'corrected', 'dismissed'])
+})
+
+
+/**
  * @summary List shared product metadata, without personal shelves or reviews
  */
 export const listProductCatalogResponseOneNameMax = 300;

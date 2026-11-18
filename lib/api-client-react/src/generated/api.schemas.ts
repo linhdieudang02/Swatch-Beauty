@@ -34,6 +34,128 @@ export interface PinLinkPreview {
   warnings: string[];
 }
 
+export type CatalogRetailerKind = typeof CatalogRetailerKind[keyof typeof CatalogRetailerKind];
+
+
+export const CatalogRetailerKind = {
+  product: 'product',
+  search: 'search',
+} as const;
+
+export interface CatalogRetailer {
+  /** @maxLength 100 */
+  name: string;
+  /** @maxLength 2048 */
+  url: string;
+  /** @maxLength 30 */
+  checkedAt: string;
+  /** @maxLength 200 */
+  priceLabel: string;
+  /** @maxLength 500 */
+  regionNote?: string;
+  kind?: CatalogRetailerKind;
+}
+
+export interface ProductMetadataPatch {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  brand?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  img?: string;
+  /**
+     * Empty string removes a wrong source link
+     * @maxLength 2048
+     */
+  sourceUrl?: string;
+  /** @maxItems 10 */
+  retailers?: CatalogRetailer[];
+}
+
+export interface ProductMetadataOverride {
+  id: string;
+  metadata: ProductMetadataPatch;
+  excludedMatchingLinks: string[];
+}
+
+export type ProductReportInputReason = typeof ProductReportInputReason[keyof typeof ProductReportInputReason];
+
+
+export const ProductReportInputReason = {
+  name: 'name',
+  image: 'image',
+  link: 'link',
+  accidental_match: 'accidental_match',
+  other: 'other',
+} as const;
+
+export interface ProductReportInput {
+  reason: ProductReportInputReason;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  details: string;
+}
+
+export type ReportReceiptStatus = typeof ReportReceiptStatus[keyof typeof ReportReceiptStatus];
+
+
+export const ReportReceiptStatus = {
+  open: 'open',
+  corrected: 'corrected',
+  dismissed: 'dismissed',
+} as const;
+
+export interface ReportReceipt {
+  id: string;
+  status: ReportReceiptStatus;
+}
+
+export type ProductReport = ReportReceipt & ProductReportInput & {
+  productId: string;
+  createdAt: string;
+  resolvedAt?: string;
+  metadata: ProductMetadataPatch;
+  matchingLinks: string[];
+  resolutionNote: string;
+  version: string;
+};
+
+export type ProductReportResolutionAction = typeof ProductReportResolutionAction[keyof typeof ProductReportResolutionAction];
+
+
+export const ProductReportResolutionAction = {
+  correct: 'correct',
+  dismiss: 'dismiss',
+} as const;
+
+export interface ProductReportResolution {
+  action: ProductReportResolutionAction;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  note: string;
+  /** Current metadata version from queue; prevents overwriting another correction */
+  version: string;
+  metadata?: ProductMetadataPatch;
+  /**
+     * @maxItems 100
+     * @items.maxLength 2048
+     */
+  removeMatchingLinks?: string[];
+}
+
 export type CatalogProductInputDomain = typeof CatalogProductInputDomain[keyof typeof CatalogProductInputDomain];
 
 
@@ -89,28 +211,6 @@ export interface CatalogShade {
   name: string;
   /** @maxLength 20 */
   hex: string;
-}
-
-export type CatalogRetailerKind = typeof CatalogRetailerKind[keyof typeof CatalogRetailerKind];
-
-
-export const CatalogRetailerKind = {
-  product: 'product',
-  search: 'search',
-} as const;
-
-export interface CatalogRetailer {
-  /** @maxLength 100 */
-  name: string;
-  /** @maxLength 2048 */
-  url: string;
-  /** @maxLength 30 */
-  checkedAt: string;
-  /** @maxLength 200 */
-  priceLabel: string;
-  /** @maxLength 500 */
-  regionNote?: string;
-  kind?: CatalogRetailerKind;
 }
 
 export interface CatalogProductInput {
@@ -248,4 +348,21 @@ export interface ProductLinkPreview {
 export interface HealthStatus {
   status: string;
 }
+
+export type GetProductReviewAccess200 = {
+  canReview: boolean;
+};
+
+export type ListProductReportsParams = {
+status?: ListProductReportsStatus;
+};
+
+export type ListProductReportsStatus = typeof ListProductReportsStatus[keyof typeof ListProductReportsStatus];
+
+
+export const ListProductReportsStatus = {
+  open: 'open',
+  corrected: 'corrected',
+  dismissed: 'dismissed',
+} as const;
 

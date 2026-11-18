@@ -8,8 +8,9 @@ import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
-import { getListProductCatalogQueryKey, useListProductCatalog, useRegisterCatalogProduct, type CatalogProduct } from '@workspace/api-client-react';
+import { getListProductCatalogQueryKey, useListProductCatalog, useListProductMetadataOverrides, useRegisterCatalogProduct, type CatalogProduct } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { productLinkKey } from '@workspace/product-identity';
 
 interface State {
   customProducts?: Product[];
@@ -97,6 +98,7 @@ function useStoreValue() {
   latestState.current = s;
   const queryClient = useQueryClient();
   const catalog = useListProductCatalog({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
+  const overrides = useListProductMetadataOverrides({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
   const register = useRegisterCatalogProduct();
   const setS: Dispatch<SetStateAction<State>> = useCallback((value) => {
     if (!isSignedIn) { navigate('/sign-in'); return; }
@@ -110,7 +112,26 @@ function useStoreValue() {
 
   const me = s.users.find((u) => u.id === ME_ID)!;
   const userMap = useMemo(() => Object.fromEntries(s.users.map((u) => [u.id, u])), [s.users]);
-  const products = useMemo(() => [...new Map([...PRODUCTS, ...(s.customProducts ?? []), ...(catalog.data ?? [])].map(p => [p.id, p as Product])).values()], [s.customProducts, catalog.data]);
+  const products = useMemo(() => {
+    const merged = new Map([...PRODUCTS, ...(s.customProducts ?? []), ...(catalog.data ?? [])].map(p => [p.id, p as Product]));
+    // Sparse public corrections apply last; shallow merge keeps all other fields intact.
+    for (const o of overrides.data ?? []) {
+      const base = merged.get(o.id);
+      if (!base) continue;
+      const patch = Object.fromEntries(Object.entries(o.metadata).filter(([, v]) => v !== undefined));
+      const next = { ...base, ...patch } as Product;
+      const excluded = new Set(o.excludedMatchingLinks);
+      if (excluded.size) {
+        const hit = (u?: string) => !!u && excluded.has(productLinkKey(u));
+        if (hit(next.sourceUrl)) next.sourceUrl = '';
+        if (next.retailers) next.retailers = next.retailers.filter((r) => !hit(r.url));
+      }
+      merged.set(o.id, next);
+    }
+    return [...merged.values()];
+  }, [s.customProducts, catalog.data, overrides.data]);
+  const sharedIds = useMemo(() => new Set([...PRODUCTS.map(p => p.id), ...(catalog.data ?? []).map(p => p.id)]), [catalog.data]);
+  const isSharedProduct = useCallback((id: string) => sharedIds.has(id), [sharedIds]);
   const productMap = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])) as Record<string, Product>, [products]);
 
   const log = (a: Omit<Activity, 'id' | 'createdAt' | 'userId'>): Activity => ({ ...a, id: uid('a'), userId: ME_ID, createdAt: Date.now() });
@@ -241,7 +262,7 @@ function useStoreValue() {
     reset() { if (!isSignedIn) { navigate('/sign-in'); return; } localStorage.removeItem(key); setS(accountSeed(identity)); },
   };
 
-  return { ...s, products, catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch, me, userMap, productMap, stats, rank, actions, myReview: (pid: string) => s.reviews.find((r) => r.userId === ME_ID && r.productId === pid) };
+  return { ...s, products, catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch, overridesError: overrides.isError, overridesLoading: overrides.isPending, refreshOverrides: overrides.refetch, isSharedProduct, me, userMap, productMap, stats, rank, actions, myReview: (pid: string) => s.reviews.find((r) => r.userId === ME_ID && r.productId === pid) };
 }
 
 type Store = ReturnType<typeof useStoreValue>;
