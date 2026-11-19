@@ -3,7 +3,7 @@ import { ReportProduct } from '@/components/report-product';
 import { PurchaseLinks } from '@/components/purchase-links';
 import { Link, useParams } from 'wouter';
 import { motion } from 'framer-motion';
-import { Archive, ArrowUpRight, Bookmark, Share2, Star } from 'lucide-react';
+import { Archive, ArrowUpRight, Bookmark, Share2, Star, ThumbsUp } from 'lucide-react';
 import { isSkincare, isHaircare } from '@/components/beauty';
 import { cn } from '@/lib/utils';
 import { ME_ID, type Review } from '@/lib/data';
@@ -232,9 +232,10 @@ export default function ProductPage() {
 }
 
 export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?: boolean; onEdit?: () => void; showProduct?: boolean }) {
-  const { userMap, productMap } = useStore();
+  const { userMap, productMap, helpfulReviewIds, actions } = useStore();
   const u = userMap[r.userId];
   const p = productMap[r.productId];
+  const markedHelpful = helpfulReviewIds.includes(r.id);
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className={cn('rounded-[18px] p-4', mine ? 'bg-butter/70' : 'bg-card paper')} data-testid={`card-review-${r.id}`}>
       {showProduct && p && (
@@ -254,6 +255,24 @@ export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?:
       {r.text && <p className="mt-2.5 text-[14px] leading-relaxed">{r.text}</p>}
       {r.tags.length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{r.tags.map((t) => <Tag key={t} tone={t === 'Holy Grail' ? 'butter' : t === 'Overrated' || t === 'Patchy' ? 'sage' : 'blush'}>{t}</Tag>)}</div>}
       {r.sample && <div className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-cocoa/70">Sample review &middot; fictional</div>}
+      {r.userId !== ME_ID && !mine && (
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={() => actions.toggleReviewHelpful(r.id)}
+            aria-pressed={markedHelpful}
+            aria-label={markedHelpful ? 'Remove helpful mark from review' : 'Mark review as helpful'}
+            className={cn(
+              'inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition active:scale-95',
+              markedHelpful ? 'bg-blush text-rosedeep' : 'text-cocoa hover:bg-cream hover:text-espresso',
+            )}
+            data-testid={`button-helpful-review-${r.id}`}
+          >
+            <ThumbsUp className={cn('h-3.5 w-3.5', markedHelpful && 'fill-current')} />
+            {markedHelpful ? 'Marked helpful' : 'Helpful?'}
+          </button>
+        </div>
+      )}
     </motion.div>
   );
 }

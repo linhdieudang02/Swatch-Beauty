@@ -18,6 +18,7 @@ interface State {
   users: User[];
   following: string[];
   reviews: Review[];
+  helpfulReviewIds: string[];
   boards: Board[];
   looks: Look[];
   activity: Activity[];
@@ -44,6 +45,7 @@ const seed = (): State => includeSkincareDemo({
   users: SEED_USERS,
   following: ['sophie', 'mia', 'jade'],
   reviews: SEED_REVIEWS,
+  helpfulReviewIds: [],
   boards: SEED_BOARDS,
   looks: SEED_LOOKS,
   activity: SEED_ACTIVITY,
@@ -204,6 +206,14 @@ function useStoreValue() {
     },
     deleteReview(pid: string) {
       setS((st) => ({ ...st, reviews: st.reviews.filter((r) => !(r.userId === ME_ID && r.productId === pid)) }));
+    },
+    toggleReviewHelpful(reviewId: string) {
+      setS((st) => ({
+        ...st,
+        helpfulReviewIds: st.helpfulReviewIds.includes(reviewId)
+          ? st.helpfulReviewIds.filter((id) => id !== reviewId)
+          : [...st.helpfulReviewIds, reviewId],
+      }));
     },
     setShelf(pid: string, status: ShelfStatus | null) {
       setS((st) => ({
