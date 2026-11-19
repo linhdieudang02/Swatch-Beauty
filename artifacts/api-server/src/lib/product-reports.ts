@@ -9,13 +9,14 @@ import { productIdentityKey, productLinkKey, productLinks, type ProductIdentity 
 import { builtinIdentities } from './builtin-identities';
 import { effectiveBuiltinIdentities } from './effective-builtin-identities';
 import { publicUrl } from './product-catalog';
+import { appPermissions } from './app-permissions';
 
 type Reader = Pick<typeof db, 'select'>;
 export class ReportError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export const canReviewMetadata = (metadata: Record<string, unknown>) => metadata.role === 'catalog_reviewer';
+export const canReviewMetadata = (metadata: Record<string, unknown>) => appPermissions(metadata).canReview;
 
 export async function currentProduct(id: string, reader: Reader = db) {
   const builtin = builtinIdentities.find(p => p.id === id);

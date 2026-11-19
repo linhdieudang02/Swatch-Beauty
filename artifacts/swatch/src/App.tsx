@@ -16,6 +16,7 @@ import PurchaseLinkReviewsPage from '@/pages/purchase-link-reviews';
 import ShelfPage from '@/pages/shelf';
 import { MePage, UserPage } from '@/pages/profile';
 import ProfileEditPage from '@/pages/profile-edit';
+import AdminPage from '@/pages/admin';
 import BoardsPage, { BoardDetailPage, BoardFormPage } from '@/pages/boards';
 import { LookDetailPage, LookFormPage } from '@/pages/looks';
 import { AuthProvider, AuthReady, AuthPage, RequireAccount } from '@/lib/auth';
@@ -48,6 +49,7 @@ function Router() {
           <Route path="/aesthetic/:slug" component={AestheticPage} />
           <Route path="/products/add"><PrivatePage component={ProductAddPage} /></Route>
           <Route path="/product/:id" component={ProductPage} />
+          <Route path="/admin"><PrivatePage component={AdminPage} /></Route>
           <Route path="/product-reports"><PrivatePage component={ProductReportsPage} /></Route>
           <Route path="/purchase-link-reviews"><PrivatePage component={PurchaseLinkReviewsPage} /></Route>
           <Route path="/shelf"><PrivatePage component={ShelfPage} /></Route>

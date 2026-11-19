@@ -87,6 +87,130 @@ export interface ProductMetadataOverride {
   excludedMatchingLinks: string[];
 }
 
+export type AppAccessRolesItem = typeof AppAccessRolesItem[keyof typeof AppAccessRolesItem];
+
+
+export const AppAccessRolesItem = {
+  admin: 'admin',
+  developer: 'developer',
+  catalog_reviewer: 'catalog_reviewer',
+} as const;
+
+export interface AppAccess {
+  roles: AppAccessRolesItem[];
+  canAdmin: boolean;
+  canDevelop: boolean;
+  canReview: boolean;
+}
+
+export type AdminOverviewApi = typeof AdminOverviewApi[keyof typeof AdminOverviewApi];
+
+
+export const AdminOverviewApi = {
+  ok: 'ok',
+} as const;
+
+export type AdminOverviewDatabase = typeof AdminOverviewDatabase[keyof typeof AdminOverviewDatabase];
+
+
+export const AdminOverviewDatabase = {
+  ok: 'ok',
+} as const;
+
+export interface AdminOverview {
+  /** @minimum 0 */
+  openFeedback: number;
+  /** @minimum 0 */
+  inProgressFeedback: number;
+  /** @minimum 0 */
+  resolvedFeedback: number;
+  /** @minimum 0 */
+  pendingPurchaseLinks: number;
+  /** @minimum 0 */
+  openProductReports: number;
+  api: AdminOverviewApi;
+  database: AdminOverviewDatabase;
+  checkedAt: string;
+}
+
+export type FeedbackInputKind = typeof FeedbackInputKind[keyof typeof FeedbackInputKind];
+
+
+export const FeedbackInputKind = {
+  feedback: 'feedback',
+  bug: 'bug',
+  help: 'help',
+} as const;
+
+export interface FeedbackInput {
+  requestId: string;
+  kind: FeedbackInputKind;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  subject: string;
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
+  message: string;
+  /** @maxLength 500 */
+  pagePath?: string;
+}
+
+export type FeedbackItemKind = typeof FeedbackItemKind[keyof typeof FeedbackItemKind];
+
+
+export const FeedbackItemKind = {
+  feedback: 'feedback',
+  bug: 'bug',
+  help: 'help',
+} as const;
+
+export type FeedbackItemStatus = typeof FeedbackItemStatus[keyof typeof FeedbackItemStatus];
+
+
+export const FeedbackItemStatus = {
+  open: 'open',
+  in_progress: 'in_progress',
+  resolved: 'resolved',
+} as const;
+
+export interface FeedbackItem {
+  id: string;
+  kind: FeedbackItemKind;
+  subject: string;
+  message: string;
+  pagePath: string;
+  status: FeedbackItemStatus;
+  reply: string;
+  /** @minimum 1 */
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type FeedbackUpdateStatus = typeof FeedbackUpdateStatus[keyof typeof FeedbackUpdateStatus];
+
+
+export const FeedbackUpdateStatus = {
+  open: 'open',
+  in_progress: 'in_progress',
+  resolved: 'resolved',
+} as const;
+
+export interface FeedbackUpdate {
+  status: FeedbackUpdateStatus;
+  /**
+     * Explicit empty string clears the previous reply
+     * @maxLength 5000
+     */
+  reply: string;
+  /** @minimum 1 */
+  version: number;
+}
+
 export interface PurchaseLinkInput {
   /**
      * @minLength 1
@@ -408,6 +532,20 @@ export interface ProductLinkPreview {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListAdminFeedbackParams = {
+status: ListAdminFeedbackStatus;
+};
+
+export type ListAdminFeedbackStatus = typeof ListAdminFeedbackStatus[keyof typeof ListAdminFeedbackStatus];
+
+
+export const ListAdminFeedbackStatus = {
+  all: 'all',
+  open: 'open',
+  in_progress: 'in_progress',
+  resolved: 'resolved',
+} as const;
 
 export type ListPurchaseLinkReviewsParams = {
 status: ListPurchaseLinkReviewsStatus;

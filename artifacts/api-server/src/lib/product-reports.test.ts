@@ -32,9 +32,11 @@ after(async () => {
   await pool.end();
 });
 
-test('reviewer authorization requires the exact server-owned role, never admin or user-editable claims', () => {
+test('reviewer authorization accepts explicit server-owned review/admin/developer roles, never user-editable claims', () => {
   assert(canReviewMetadata({ role: 'catalog_reviewer' }));
-  for (const m of [{}, { role: 'admin' }, { role: 'user' }, { isAdmin: true }, { unsafeMetadata: { role: 'catalog_reviewer' } }])
+  assert(canReviewMetadata({ role: 'admin' }));
+  assert(canReviewMetadata({ roles: ['developer'] }));
+  for (const m of [{}, { role: 'user' }, { isAdmin: true }, { unsafeMetadata: { role: 'catalog_reviewer' } }])
     assert.equal(canReviewMetadata(m), false);
   assert.equal(ReportProductBody.strict().safeParse({ reason: 'name', details: 'wrong', role: 'admin' }).success, false);
 });

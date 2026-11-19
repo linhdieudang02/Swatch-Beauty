@@ -1,9 +1,10 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ClerkProvider, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { useLocation, Link, Redirect } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { getGetProductReviewAccessQueryKey, useGetProductReviewAccess } from '@workspace/api-client-react';
+import { getGetAppAccessQueryKey, useGetAppAccess } from '@workspace/api-client-react';
+import { FeedbackHelpSheet } from '@/components/feedback-help';
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -115,19 +116,34 @@ export function AuthPage({ signup = false }: { signup?: boolean }) {
 export function AccountMenu() {
   const { user, isSignedIn } = useUser();
   const { signOut } = useClerk();
-  const access = useGetProductReviewAccess({ query: { enabled: !!isSignedIn, queryKey: getGetProductReviewAccessQueryKey(), staleTime: 60_000 } });
+  const [location] = useLocation();
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackPath, setFeedbackPath] = useState('/');
+  const access = useGetAppAccess({ query: { queryKey: getGetAppAccessQueryKey(), enabled: !!isSignedIn, staleTime: 30_000 } });
+  useEffect(() => { if (detailsRef.current) detailsRef.current.open = false; }, [location]);
   if (!isSignedIn) return <Link href="/sign-in" data-testid="link-login" className="rounded-full bg-espresso px-5 py-2 text-sm font-semibold text-ivory">Log in</Link>;
-  return <details className="relative">
-    <summary className="cursor-pointer list-none rounded-full border border-espresso/15 bg-cream px-4 py-2 text-sm font-semibold" data-testid="button-account">
-      {user.firstName || user.fullName || 'My account'} <span aria-hidden>⌄</span>
-    </summary>
-    <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-espresso/10 bg-ivory p-4 shadow-lg">
-      <p className="font-semibold" data-testid="account-name">{user.fullName || 'My account'}</p>
-      <p className="mt-1 break-all text-xs text-cocoa" data-testid="account-email">{user.primaryEmailAddress?.emailAddress}</p>
-      <Link href="/profile" className="mt-4 block text-sm font-semibold">My profile</Link>
-      {access.data?.canReview && <Link href="/product-reports" data-testid="link-product-reports" className="mt-3 block text-sm font-semibold">Product reports</Link>}
-      {access.data?.canReview && <Link href="/purchase-link-reviews" data-testid="link-purchase-link-reviews" className="mt-3 block text-sm font-semibold">Purchase link reviews</Link>}
-      <button type="button" data-testid="button-logout" onClick={() => signOut({ redirectUrl: basePath || '/' })} className="mt-4 text-sm font-semibold text-[#864552]">Log out</button>
-    </div>
-  </details>;
+  const closeMenu = () => { if (detailsRef.current) detailsRef.current.open = false; };
+  const item = 'flex min-h-11 items-center text-sm font-semibold md:min-h-9';
+  return <>
+    <details ref={detailsRef} className="relative">
+      <summary className="cursor-pointer list-none rounded-full border border-espresso/15 bg-cream px-4 py-2 text-sm font-semibold" data-testid="button-account">
+        {user.firstName || user.fullName || 'My account'} <span aria-hidden>⌄</span>
+      </summary>
+      <div className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-espresso/10 bg-ivory p-4 shadow-lg">
+        <p className="font-semibold" data-testid="account-name">{user.fullName || 'My account'}</p>
+        <p className="mt-1 break-all text-xs text-cocoa" data-testid="account-email">{user.primaryEmailAddress?.emailAddress}</p>
+        <div className="mt-3 flex flex-col">
+          <Link href="/profile" onClick={closeMenu} data-testid="link-my-profile" className={item}>My profile</Link>
+          <Link href="/profile/edit" onClick={closeMenu} data-testid="link-settings" className={item}>Settings</Link>
+          <button type="button" data-testid="button-feedback-help" className={`${item} text-left`} onClick={() => { setFeedbackPath(location); closeMenu(); setFeedbackOpen(true); }}>Feedback & help</button>
+          {access.data?.canAdmin && <Link href="/admin" onClick={closeMenu} data-testid="link-admin" className={item}>Admin dashboard</Link>}
+          {access.data?.canReview && <Link href="/product-reports" onClick={closeMenu} data-testid="link-product-reports" className={item}>Product reports</Link>}
+          {access.data?.canReview && <Link href="/purchase-link-reviews" onClick={closeMenu} data-testid="link-purchase-link-reviews" className={item}>Purchase link reviews</Link>}
+          <button type="button" data-testid="button-logout" onClick={() => signOut({ redirectUrl: basePath || '/' })} className={`${item} mt-1 text-left text-[#864552]`}>Log out</button>
+        </div>
+      </div>
+    </details>
+    <FeedbackHelpSheet key={user.id} open={feedbackOpen} onClose={() => setFeedbackOpen(false)} pagePath={feedbackPath} />
+  </>;
 }

@@ -1,5 +1,5 @@
 import { Router, type IRouter, type RequestHandler } from 'express';
-import { clerkClient, getAuth } from '@clerk/express';
+import { getAuth } from '@clerk/express';
 import { db, productMetadataOverridesTable } from '@workspace/db';
 import {
   GetProductReviewAccessResponse, ListProductMetadataOverridesResponse,
@@ -7,7 +7,8 @@ import {
   ReportProductBody, ReportProductParams, ReportProductResponse,
   ResolveProductReportBody, ResolveProductReportParams, ResolveProductReportResponse,
 } from '@workspace/api-zod';
-import { canReviewMetadata, listReports, ReportError, resolveReport, submitReport } from '../lib/product-reports';
+import { listReports, ReportError, resolveReport, submitReport } from '../lib/product-reports';
+import { verifiedAppAccess } from '../lib/app-access';
 
 const router: IRouter = Router();
 router.use(['/product-reports', '/products/metadata-overrides', '/products/:id/reports'], (_req, res, next) => {
@@ -42,8 +43,8 @@ export const requireCatalogReviewer: RequestHandler = async (req, res, next): Pr
   try {
     // Server-side Clerk lookup: never trust unsafeMetadata, request bodies,
     // profile fields, browser role claims, or a default "first user" admin.
-    const user = await clerkClient.users.getUser(id);
-    const canReview = canReviewMetadata(user.publicMetadata);
+    const { access } = await verifiedAppAccess(req);
+    const canReview = access.canReview;
     if (req.path === '/access' && req.method === 'GET') {
       res.json(GetProductReviewAccessResponse.parse({ canReview })); return;
     }

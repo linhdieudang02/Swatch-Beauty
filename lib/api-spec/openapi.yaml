@@ -11,6 +11,101 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /app-access:
+    get:
+      operationId: getAppAccess
+      summary: Server-verified app permissions, never client-supplied claims
+      responses:
+        "200":
+          description: Current app permissions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppAccess" }
+        "401": { description: Sign in required }
+        "503": { description: Permissions unavailable }
+  /feedback:
+    get:
+      operationId: listMyFeedback
+      summary: Latest 100 requests belonging to the signed-in account only
+      responses:
+        "200":
+          description: Own private submissions and admin replies
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/FeedbackItem" } }
+        "401": { description: Sign in required }
+        "503": { description: Feedback unavailable }
+    post:
+      operationId: submitFeedback
+      summary: Submit private feedback, a bug, or a help request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackInput" }
+      responses:
+        "201":
+          description: Saved submission; retries with the same request ID return the existing item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackItem" }
+        "400": { description: Invalid submission }
+        "401": { description: Sign in required }
+        "409": { description: Request ID reused with different content }
+        "429": { description: Submission limit reached }
+        "503": { description: Feedback unavailable }
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      summary: Admin/developer-only moderation counts and safe service status
+      responses:
+        "200":
+          description: Live counts, not sample data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOverview" }
+        "401": { description: Sign in required }
+        "403": { description: Admin or developer required }
+        "503": { description: Overview unavailable }
+  /admin/feedback:
+    get:
+      operationId: listAdminFeedback
+      summary: Admin/developer-only feedback and help queue, latest 100 per filter
+      parameters:
+        - { name: status, in: query, required: true, schema: { type: string, enum: [all, open, in_progress, resolved] } }
+      responses:
+        "200":
+          description: Private requests, without submitter IDs or other account data
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/FeedbackItem" } }
+        "400": { description: Invalid filter }
+        "401": { description: Sign in required }
+        "403": { description: Admin or developer required }
+        "503": { description: Queue unavailable }
+  /admin/feedback/{id}:
+    patch:
+      operationId: updateAdminFeedback
+      summary: Update a request status and an in-app reply with conflict protection
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackUpdate" }
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackItem" }
+        "400": { description: Invalid update }
+        "401": { description: Sign in required }
+        "403": { description: Admin or developer required }
+        "404": { description: Request not found }
+        "409": { description: Request changed; refresh before saving }
+        "503": { description: Update unavailable }
   /products/{id}/purchase-links:
     get:
       operationId: listApprovedPurchaseLinks
@@ -347,6 +442,58 @@ components:
         id: { type: string }
         metadata: { $ref: "#/components/schemas/ProductMetadataPatch" }
         excludedMatchingLinks: { type: array, items: { type: string } }
+    AppAccess:
+      type: object
+      required: [roles, canAdmin, canDevelop, canReview]
+      properties:
+        roles: { type: array, items: { type: string, enum: [admin, developer, catalog_reviewer] } }
+        canAdmin: { type: boolean }
+        canDevelop: { type: boolean }
+        canReview: { type: boolean }
+    AdminOverview:
+      type: object
+      required: [openFeedback, inProgressFeedback, resolvedFeedback, pendingPurchaseLinks, openProductReports, api, database, checkedAt]
+      properties:
+        openFeedback: { type: integer, minimum: 0 }
+        inProgressFeedback: { type: integer, minimum: 0 }
+        resolvedFeedback: { type: integer, minimum: 0 }
+        pendingPurchaseLinks: { type: integer, minimum: 0 }
+        openProductReports: { type: integer, minimum: 0 }
+        api: { type: string, enum: [ok] }
+        database: { type: string, enum: [ok] }
+        checkedAt: { type: string }
+    FeedbackInput:
+      type: object
+      additionalProperties: false
+      required: [requestId, kind, subject, message]
+      properties:
+        requestId: { type: string, format: uuid }
+        kind: { type: string, enum: [feedback, bug, help] }
+        subject: { type: string, minLength: 1, maxLength: 160 }
+        message: { type: string, minLength: 1, maxLength: 5000 }
+        pagePath: { type: string, maxLength: 500 }
+    FeedbackItem:
+      type: object
+      required: [id, kind, subject, message, pagePath, status, reply, version, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [feedback, bug, help] }
+        subject: { type: string }
+        message: { type: string }
+        pagePath: { type: string }
+        status: { type: string, enum: [open, in_progress, resolved] }
+        reply: { type: string }
+        version: { type: integer, minimum: 1 }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    FeedbackUpdate:
+      type: object
+      additionalProperties: false
+      required: [status, reply, version]
+      properties:
+        status: { type: string, enum: [open, in_progress, resolved] }
+        reply: { type: string, maxLength: 5000, description: Explicit empty string clears the previous reply }
+        version: { type: integer, minimum: 1 }
     PurchaseLinkInput:
       type: object
       additionalProperties: false

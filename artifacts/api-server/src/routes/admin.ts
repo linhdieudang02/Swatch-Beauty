@@ -1,0 +1,62 @@
+import { Router, type IRouter, type RequestHandler } from 'express';
+import { getAuth } from '@clerk/express';
+import {
+  GetAppAccessResponse, GetAdminOverviewResponse, ListMyFeedbackResponse,
+  SubmitFeedbackBody, SubmitFeedbackResponse, ListAdminFeedbackQueryParams, ListAdminFeedbackResponse,
+  UpdateAdminFeedbackBody, UpdateAdminFeedbackParams, UpdateAdminFeedbackResponse,
+} from '@workspace/api-zod';
+import { verifiedAppAccess, AppError } from '../lib/app-access';
+import { adminOverview, listAdminFeedback, listMyFeedback, submitFeedback, updateFeedback } from '../lib/feedback';
+
+const router: IRouter = Router();
+router.use(['/app-access', '/admin', '/feedback'], (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+// Keeping errors in one wrapper prevents provider/database failures becoming
+// successful empty queues or falsely healthy service status.
+const run = (handler: RequestHandler): RequestHandler => async (req, res, next) => {
+  try { await handler(req, res, next); }
+  catch (error) {
+    if (error instanceof AppError) {
+      if (error.status === 429) res.setHeader('Retry-After', '3600');
+      res.status(error.status).json({ error: error.message }); return;
+    }
+    req.log.error('Admin or feedback service request failed');
+    res.status(503).json({ error: 'This service is temporarily unavailable. Your changes were not confirmed; please retry.' });
+  }
+};
+router.get('/app-access', run(async (req, res): Promise<void> => {
+  const { access } = await verifiedAppAccess(req);
+  res.json(GetAppAccessResponse.parse(access));
+}));
+router.use('/feedback', (req, res, next) => {
+  const userId = getAuth(req).userId;
+  if (!userId) { res.status(401).json({ error: 'Sign in to send feedback or view your help requests.' }); return; }
+  res.locals.feedbackUserId = userId; next();
+});
+router.get('/feedback', run(async (_req, res): Promise<void> => {
+  res.json(ListMyFeedbackResponse.parse(await listMyFeedback(res.locals.feedbackUserId)));
+}));
+router.post('/feedback', run(async (req, res): Promise<void> => {
+  const body = SubmitFeedbackBody.strict().safeParse(req.body);
+  if (!body.success) { res.status(400).json({ error: 'Choose a request type, add a subject and a message, and submit a valid request ID.' }); return; }
+  res.status(201).json(SubmitFeedbackResponse.parse(await submitFeedback(res.locals.feedbackUserId, body.data)));
+}));
+router.use('/admin', run(async (req, res, next): Promise<void> => {
+  const { userId, access } = await verifiedAppAccess(req);
+  if (!access.canAdmin) { res.status(403).json({ error: 'Only Swatch admins and developers can open this dashboard.' }); return; }
+  res.locals.adminUserId = userId; next();
+}));
+router.get('/admin/overview', run(async (_req, res): Promise<void> => {
+  res.json(GetAdminOverviewResponse.parse(await adminOverview()));
+}));
+router.get('/admin/feedback', run(async (req, res): Promise<void> => {
+  const query = ListAdminFeedbackQueryParams.safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: 'Choose a valid feedback status.' }); return; }
+  res.json(ListAdminFeedbackResponse.parse(await listAdminFeedback(query.data.status)));
+}));
+router.patch('/admin/feedback/:id', run(async (req, res): Promise<void> => {
+  const params = UpdateAdminFeedbackParams.safeParse(req.params);
+  const body = UpdateAdminFeedbackBody.strict().safeParse(req.body);
+  if (!params.success || !body.success) { res.status(400).json({ error: 'Choose a status and include the current version and reply.' }); return; }
+  res.json(UpdateAdminFeedbackResponse.parse(await updateFeedback(params.data.id, res.locals.adminUserId, body.data)));
+}));
+export default router;

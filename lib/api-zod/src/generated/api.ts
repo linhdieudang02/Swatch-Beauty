@@ -9,6 +9,165 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Server-verified app permissions, never client-supplied claims
+ */
+export const GetAppAccessResponse = zod.object({
+  "roles": zod.array(zod.enum(['admin', 'developer', 'catalog_reviewer'])),
+  "canAdmin": zod.boolean(),
+  "canDevelop": zod.boolean(),
+  "canReview": zod.boolean()
+})
+
+
+/**
+ * @summary Latest 100 requests belonging to the signed-in account only
+ */
+
+
+
+export const ListMyFeedbackResponseItem = zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['feedback', 'bug', 'help']),
+  "subject": zod.string(),
+  "message": zod.string(),
+  "pagePath": zod.string(),
+  "status": zod.enum(['open', 'in_progress', 'resolved']),
+  "reply": zod.string(),
+  "version": zod.number().int().min(1),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListMyFeedbackResponse = zod.array(ListMyFeedbackResponseItem)
+
+
+/**
+ * @summary Submit private feedback, a bug, or a help request
+ */
+export const submitFeedbackBodySubjectMax = 160;
+
+export const submitFeedbackBodyMessageMax = 5000;
+
+export const submitFeedbackBodyPagePathMax = 500;
+
+
+
+export const SubmitFeedbackBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "kind": zod.enum(['feedback', 'bug', 'help']),
+  "subject": zod.string().min(1).max(submitFeedbackBodySubjectMax),
+  "message": zod.string().min(1).max(submitFeedbackBodyMessageMax),
+  "pagePath": zod.string().max(submitFeedbackBodyPagePathMax).optional()
+})
+
+
+
+
+export const SubmitFeedbackResponse = zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['feedback', 'bug', 'help']),
+  "subject": zod.string(),
+  "message": zod.string(),
+  "pagePath": zod.string(),
+  "status": zod.enum(['open', 'in_progress', 'resolved']),
+  "reply": zod.string(),
+  "version": zod.number().int().min(1),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Admin/developer-only moderation counts and safe service status
+ */
+export const getAdminOverviewResponseOpenFeedbackMin = 0;
+
+export const getAdminOverviewResponseInProgressFeedbackMin = 0;
+
+export const getAdminOverviewResponseResolvedFeedbackMin = 0;
+
+export const getAdminOverviewResponsePendingPurchaseLinksMin = 0;
+
+export const getAdminOverviewResponseOpenProductReportsMin = 0;
+
+
+
+export const GetAdminOverviewResponse = zod.object({
+  "openFeedback": zod.number().int().min(getAdminOverviewResponseOpenFeedbackMin),
+  "inProgressFeedback": zod.number().int().min(getAdminOverviewResponseInProgressFeedbackMin),
+  "resolvedFeedback": zod.number().int().min(getAdminOverviewResponseResolvedFeedbackMin),
+  "pendingPurchaseLinks": zod.number().int().min(getAdminOverviewResponsePendingPurchaseLinksMin),
+  "openProductReports": zod.number().int().min(getAdminOverviewResponseOpenProductReportsMin),
+  "api": zod.enum(['ok']),
+  "database": zod.enum(['ok']),
+  "checkedAt": zod.string()
+})
+
+
+/**
+ * @summary Admin/developer-only feedback and help queue, latest 100 per filter
+ */
+export const ListAdminFeedbackQueryParams = zod.object({
+  "status": zod.enum(['all', 'open', 'in_progress', 'resolved'])
+})
+
+
+
+
+export const ListAdminFeedbackResponseItem = zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['feedback', 'bug', 'help']),
+  "subject": zod.string(),
+  "message": zod.string(),
+  "pagePath": zod.string(),
+  "status": zod.enum(['open', 'in_progress', 'resolved']),
+  "reply": zod.string(),
+  "version": zod.number().int().min(1),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListAdminFeedbackResponse = zod.array(ListAdminFeedbackResponseItem)
+
+
+/**
+ * @summary Update a request status and an in-app reply with conflict protection
+ */
+export const updateAdminFeedbackPathIdMax = 200;
+
+
+
+export const UpdateAdminFeedbackParams = zod.object({
+  "id": zod.coerce.string().min(1).max(updateAdminFeedbackPathIdMax)
+})
+
+export const updateAdminFeedbackBodyReplyMax = 5000;
+
+
+
+
+export const UpdateAdminFeedbackBody = zod.object({
+  "status": zod.enum(['open', 'in_progress', 'resolved']),
+  "reply": zod.string().max(updateAdminFeedbackBodyReplyMax).describe('Explicit empty string clears the previous reply'),
+  "version": zod.number().int().min(1)
+})
+
+
+
+
+export const UpdateAdminFeedbackResponse = zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['feedback', 'bug', 'help']),
+  "subject": zod.string(),
+  "message": zod.string(),
+  "pagePath": zod.string(),
+  "status": zod.enum(['open', 'in_progress', 'resolved']),
+  "reply": zod.string(),
+  "version": zod.number().int().min(1),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
  * @summary Approved community purchase destinations only
  */
 export const listApprovedPurchaseLinksPathIdMax = 200;

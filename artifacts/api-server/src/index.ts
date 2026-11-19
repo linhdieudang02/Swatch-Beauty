@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { bootstrapConfiguredOwner } from "./lib/owner-bootstrap";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,7 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  void bootstrapConfiguredOwner().catch(() => {
+    logger.error("Initial admin permissions could not be assigned; verified sign-in will retry the one-time grant");
+  });
 });
