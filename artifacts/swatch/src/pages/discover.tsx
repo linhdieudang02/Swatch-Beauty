@@ -7,6 +7,7 @@ import { AESTHETICS, FINISHES, ME_ID, getProductDomain, type Product, type User 
 import { useStore } from '@/lib/store';
 import { profileTraitTags } from '@/lib/profile-traits';
 import { formatProductPrice } from '@/lib/product-import';
+import { recommendPeople, recommendProducts, type ProductRecommendation } from '@/lib/recommendations';
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
 
@@ -19,7 +20,7 @@ interface Filters { cats: string[]; brands: string[]; price: number | null; minR
 const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finishes: [], aesthetics: [], skinTypes: [], hairTypes: [], concerns: [], retailers: [] };
 type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'hairTypes' | 'concerns' | 'retailers';
 
-export function PersonCard({ u }: { u: User }) {
+export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }) {
   const { following, actions, boards } = useStore();
   const on = following.includes(u.id);
   const b = boards.find((x) => x.id === u.featuredBoard) ?? boards.find((x) => x.ownerId === u.id);
@@ -36,6 +37,7 @@ export function PersonCard({ u }: { u: User }) {
         </div>
       </Link>
       <div className="p-4 pt-3">
+        {matchReason && <p className="mb-3 text-[11px] font-semibold" data-testid={`text-profile-match-${u.id}`}>Profile match · {matchReason}</p>}
         {u.id !== ME_ID && (
           <button onClick={() => actions.toggleFollow(u.id)} data-testid={`button-follow-${u.id}`}
             className="h-9 w-full rounded-full text-[13px] font-semibold transition active:scale-95"
@@ -49,7 +51,7 @@ export function PersonCard({ u }: { u: User }) {
 }
 
 export default function DiscoverPage() {
-  const { users, looks, boards, stats, products: catalog } = useStore();
+  const { users, looks, boards, stats, products: catalog, me } = useStore();
   const BRANDS = uniq(catalog.map(p => p.brand).filter(Boolean));
   const SKIN_TYPES = uniq(catalog.flatMap(p => p.skincare?.skinTypes ?? []));
   const HAIR_TYPES = uniq(catalog.flatMap(p => p.haircare?.hairTypes ?? []));
@@ -70,7 +72,7 @@ export default function DiscoverPage() {
     if (!inDomain(p, dom)) return false;
     const sk = p.skincare;
     const hair = p.haircare;
-    if (ql && !`${p.brand} ${p.name} ${p.type} ${p.category} ${getProductDomain(p)} ${getProductDomain(p) === 'makeup' ? p.finish : ''} ${p.aesthetics.join(' ')} ${sk ? [...sk.skinTypes, ...sk.concerns, ...sk.keyIngredients, sk.texture].join(' ') : ''} ${hair ? [...hair.hairTypes, ...hair.concerns, ...hair.keyIngredients, hair.texture].join(' ') : ''}`.toLowerCase().includes(ql)) return false;
+    if (ql && !`${p.brand} ${p.name} ${p.type} ${p.category} ${getProductDomain(p)} ${p.fragranceNotes?.join(' ') ?? ''} ${getProductDomain(p) === 'makeup' ? p.finish : ''} ${p.aesthetics.join(' ')} ${sk ? [...sk.skinTypes, ...sk.concerns, ...sk.keyIngredients, sk.texture].join(' ') : ''} ${hair ? [...hair.hairTypes, ...hair.concerns, ...hair.keyIngredients, hair.texture].join(' ') : ''}`.toLowerCase().includes(ql)) return false;
     if (f.cats.length && !f.cats.includes(p.category)) return false;
     if (f.brands.length && !f.brands.includes(p.brand)) return false;
     if (f.price !== null) { const r = PRICES[f.price]; if (p.priceKnown === false || (p.currency && p.currency !== 'USD') || p.price < r.min || p.price >= r.max) return false; }
@@ -83,7 +85,9 @@ export default function DiscoverPage() {
     if (f.retailers.length && !(p.retailers ?? []).some((r) => f.retailers.includes(r.name))) return false;
     return true;
   }), [ql, f, stats, dom, catalog]);
-  const people = users.filter((u) => u.id !== ME_ID && (!ql || `${u.name} ${u.handle} ${u.tags.join(' ')} ${u.vibe}`.toLowerCase().includes(ql)));
+  const productRecommendations = useMemo(() => recommendProducts(products, me.beautyTraits), [products, me.beautyTraits]);
+  const people = users.filter((u) => u.id !== ME_ID && (!ql || `${u.name} ${u.handle} ${u.tags.join(' ')} ${u.vibe} ${Object.values(u.beautyTraits ?? {}).join(' ')}`.toLowerCase().includes(ql)));
+  const peopleRecommendations = useMemo(() => recommendPeople(people, me.beautyTraits), [people, me.beautyTraits]);
   const lks = looks.filter((l) => !ql || `${l.title} ${l.desc} ${l.tags.join(' ')} ${l.occasion}`.toLowerCase().includes(ql));
   const bds = boards.filter((b) => !ql || `${b.title} ${b.desc} ${b.tags.join(' ')}`.toLowerCase().includes(ql));
   const aes = AESTHETICS.filter((a) => !ql || a.name.toLowerCase().includes(ql));
@@ -133,12 +137,13 @@ export default function DiscoverPage() {
                 </section>
               )}
               <section>
-                <SectionHead kicker="Products" title="Picked for your taste" action={<button onClick={() => setTab('Products')} className="text-[12.5px] font-semibold underline underline-offset-4" data-testid="button-see-products">See all</button>} />
-                <ProductGrid list={products.slice(0, 8)} />
+                <SectionHead kicker="Profile-aware picks" title="Picked for your taste" action={<button onClick={() => setTab('Products')} className="text-[12.5px] font-semibold underline underline-offset-4" data-testid="button-see-products">See all</button>} />
+                <p className="mb-3 text-[11px] leading-relaxed text-cocoa">Skin and hair matches use the listed product details; fragrance matches use listed notes. Body type only helps find people with similar profiles, not products. Suggestions are not safety or fit advice, and missing details never hide products.</p>
+                <RecommendedProducts items={productRecommendations.slice(0, 8)} />
               </section>
               <section>
                 <SectionHead kicker="Discover people" title="Vanities worth a look" />
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{people.map((u) => <PersonCard key={u.id} u={u} />)}</div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{peopleRecommendations.map(({ user, reasons }) => <PersonCard key={user.id} u={user} matchReason={reasons.join(' · ') || undefined} />)}</div>
               </section>
             </div>
           )}
@@ -153,7 +158,7 @@ export default function DiscoverPage() {
                 </div>
               )}
               <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><Eyebrow>{products.length} products</Eyebrow><button onClick={() => nav('/products/add')} data-testid="button-discover-add-link" className="inline-flex min-h-10 items-center gap-1.5 text-[12.5px] font-semibold underline underline-offset-4"><Link2 className="h-3.5 w-3.5" />Add product by link</button></div>
-              {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter, switch beauty categories, or try a brand you love." action={<div className="flex gap-2"><Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn><Btn size="sm" onClick={() => nav('/products/add')} data-testid="button-empty-add-link">Add by link</Btn></div>} />}
+              {products.length ? <ProductGrid list={productRecommendations.map(({ product }) => product)} /> : <Empty title="No swatches match." line="Loosen a filter, switch beauty categories, or try a brand you love." action={<div className="flex gap-2"><Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn><Btn size="sm" onClick={() => nav('/products/add')} data-testid="button-empty-add-link">Add by link</Btn></div>} />}
             </>
           )}
           {tab === 'Looks' && (lks.length ? (
@@ -168,7 +173,7 @@ export default function DiscoverPage() {
             </Masonry>
           ) : <Empty title="No looks found." />)}
           {tab === 'Moodboards' && (bds.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-3">{bds.map((b) => <BoardCard key={b.id} board={b} />)}</div> : <Empty title="No boards match." />)}
-          {tab === 'People' && (people.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{people.map((u) => <PersonCard key={u.id} u={u} />)}</div> : <Empty title="Nobody by that name." />)}
+          {tab === 'People' && (people.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{peopleRecommendations.map(({ user, reasons }) => <PersonCard key={user.id} u={user} matchReason={reasons.join(' · ') || undefined} />)}</div> : <Empty title="Nobody by that name." />)}
         </motion.div>
       </AnimatePresence>
 
@@ -209,6 +214,19 @@ function ProductGrid({ list }: { list: Product[] }) {
         <motion.div key={p.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.03 }}>
           <ProductCard p={p} note={<span className="ml-auto">{formatProductPrice(p)}</span>} />
         </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function RecommendedProducts({ items }: { items: ProductRecommendation[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
+      {items.map(({ product, reasons }) => (
+        <div key={product.id} data-testid={`card-recommendation-${product.id}`}>
+          <ProductCard p={product} note={<span className="ml-auto">{formatProductPrice(product)}</span>} />
+          {reasons.length > 0 && <p className="mt-1 text-[10.5px] leading-snug text-rosedeep">{reasons.join(' · ')}</p>}
+        </div>
       ))}
     </div>
   );

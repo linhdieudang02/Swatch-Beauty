@@ -401,6 +401,50 @@ export interface CatalogShade {
   hex: string;
 }
 
+export interface CatalogSkincareDetails {
+  /**
+     * @maxItems 10
+     * @items.maxLength 60
+     */
+  skinTypes: string[];
+  /**
+     * @maxItems 20
+     * @items.maxLength 80
+     */
+  concerns: string[];
+  /**
+     * @maxItems 30
+     * @items.maxLength 100
+     */
+  keyIngredients: string[];
+  /** @maxLength 100 */
+  texture: string;
+  /** @maxLength 100 */
+  size: string;
+}
+
+export interface CatalogHaircareDetails {
+  /**
+     * @maxItems 10
+     * @items.maxLength 60
+     */
+  hairTypes: string[];
+  /**
+     * @maxItems 20
+     * @items.maxLength 80
+     */
+  concerns: string[];
+  /**
+     * @maxItems 30
+     * @items.maxLength 100
+     */
+  keyIngredients: string[];
+  /** @maxLength 100 */
+  texture: string;
+  /** @maxLength 100 */
+  size: string;
+}
+
 export interface CatalogProductInput {
   /**
      * @minLength 1
@@ -442,6 +486,14 @@ export interface CatalogProductInput {
   importedAt?: string;
   /** @maxItems 10 */
   retailers?: CatalogRetailer[];
+  skincare?: CatalogSkincareDetails;
+  haircare?: CatalogHaircareDetails;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 80
+     */
+  fragranceNotes?: string[];
 }
 
 export type CatalogProduct = CatalogProductInput & {

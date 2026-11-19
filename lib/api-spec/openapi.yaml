@@ -601,6 +601,12 @@ components:
           type: array
           maxItems: 10
           items: { $ref: "#/components/schemas/CatalogRetailer" }
+        skincare: { $ref: "#/components/schemas/CatalogSkincareDetails" }
+        haircare: { $ref: "#/components/schemas/CatalogHaircareDetails" }
+        fragranceNotes:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 80 }
     CatalogShade:
       type: object
       required: [name, hex]
@@ -617,6 +623,24 @@ components:
         priceLabel: { type: string, maxLength: 200 }
         regionNote: { type: string, maxLength: 500 }
         kind: { type: string, enum: [product, search] }
+    CatalogSkincareDetails:
+      type: object
+      required: [skinTypes, concerns, keyIngredients, texture, size]
+      properties:
+        skinTypes: { type: array, maxItems: 10, items: { type: string, maxLength: 60 } }
+        concerns: { type: array, maxItems: 20, items: { type: string, maxLength: 80 } }
+        keyIngredients: { type: array, maxItems: 30, items: { type: string, maxLength: 100 } }
+        texture: { type: string, maxLength: 100 }
+        size: { type: string, maxLength: 100 }
+    CatalogHaircareDetails:
+      type: object
+      required: [hairTypes, concerns, keyIngredients, texture, size]
+      properties:
+        hairTypes: { type: array, maxItems: 10, items: { type: string, maxLength: 60 } }
+        concerns: { type: array, maxItems: 20, items: { type: string, maxLength: 80 } }
+        keyIngredients: { type: array, maxItems: 30, items: { type: string, maxLength: 100 } }
+        texture: { type: string, maxLength: 100 }
+        size: { type: string, maxLength: 100 }
     CatalogProduct:
       allOf:
         - $ref: "#/components/schemas/CatalogProductInput"

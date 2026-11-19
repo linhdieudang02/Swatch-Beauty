@@ -66,10 +66,25 @@ test('fragrance products and perfume categories are accepted by the shared catal
   candidate.product.domain = 'fragrance';
   candidate.product.category = 'Perfume';
   candidate.product.type = 'Eau de parfum';
+  candidate.product.fragranceNotes = ['Vanilla', 'Musk'];
   const parsed = RegisterCatalogProductBody.parse(candidate);
   const result = await register(parsed);
   assert.equal(result.product?.domain, 'fragrance');
   assert.equal(result.product?.category, 'Perfume');
+  assert.deepEqual(result.product?.fragranceNotes, ['Vanilla', 'Musk']);
+});
+test('catalog validation accepts explicit skin and hair suitability metadata', () => {
+  const candidate = input('Profile metadata', `https://example.com/qa/${run}/profile-metadata`);
+  const parsed = RegisterCatalogProductBody.parse({
+    ...candidate,
+    product: {
+      ...candidate.product,
+      skincare: { skinTypes: ['Dry'], concerns: [], keyIngredients: ['Glycerin'], texture: 'Serum', size: '30 ml' },
+      haircare: { hairTypes: ['Wavy'], concerns: [], keyIngredients: ['Argan oil'], texture: 'Oil', size: '50 ml' },
+    },
+  });
+  assert.deepEqual(parsed.product.skincare?.skinTypes, ['Dry']);
+  assert.deepEqual(parsed.product.haircare?.hairTypes, ['Wavy']);
 });
 test('client-supplied IDs, counts, ownership, and timestamps cannot set server fields', async () => {
   const body = input('server-owned', `https://example.com/qa/${run}/owned`);

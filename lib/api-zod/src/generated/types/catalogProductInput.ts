@@ -5,11 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CatalogHaircareDetails } from './catalogHaircareDetails';
 import type { CatalogProductInputCategory } from './catalogProductInputCategory';
 import type { CatalogProductInputDomain } from './catalogProductInputDomain';
 import type { CatalogProductInputFinish } from './catalogProductInputFinish';
 import type { CatalogRetailer } from './catalogRetailer';
 import type { CatalogShade } from './catalogShade';
+import type { CatalogSkincareDetails } from './catalogSkincareDetails';
 
 export interface CatalogProductInput {
   /**
@@ -52,4 +54,12 @@ export interface CatalogProductInput {
   importedAt?: string;
   /** @maxItems 10 */
   retailers?: CatalogRetailer[];
+  skincare?: CatalogSkincareDetails;
+  haircare?: CatalogHaircareDetails;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 80
+     */
+  fragranceNotes?: string[];
 }

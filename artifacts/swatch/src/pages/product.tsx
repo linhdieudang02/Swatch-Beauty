@@ -107,6 +107,11 @@ export default function ProductPage() {
             <Eyebrow className="mb-2">Overview</Eyebrow>
             <p className="serif text-[18px] leading-snug">{p.desc || 'No description provided yet. Visit the retailer for more product details.'}</p>
             {p.sourceUrl && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Imported or manually entered product details. Personal shelves and reviews stay separate for your account in this browser; confirm the current retailer listing before buying.</p>}
+            {p.fragranceNotes?.length ? <div className="mt-4" data-testid="section-fragrance-notes">
+              <Eyebrow className="mb-2">Fragrance notes</Eyebrow>
+              <div className="flex flex-wrap gap-1">{p.fragranceNotes.map((note) => <Tag key={note} tone="blush">{note}</Tag>)}</div>
+              <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Notes are transcribed from product details and may vary by version or reformulation.</p>
+            </div> : null}
             {(skin || hair) && care && (
               <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-espresso/10 bg-espresso/10" data-testid={hair ? 'section-haircare-details' : 'section-skincare-details'}>
                 {[['Texture', care.texture], ['Size', care.size]].filter(([, v]) => v).map(([k, v]) => (

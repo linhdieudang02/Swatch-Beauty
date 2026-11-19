@@ -31,6 +31,7 @@ export interface Product {
   retailers?: { name: string; url: string; checkedAt: string; priceLabel: string; regionNote?: string; kind?: 'product' | 'search' }[];
   skincare?: { skinTypes: string[]; concerns: string[]; keyIngredients: string[]; texture: string; size: string };
   haircare?: { hairTypes: string[]; concerns: string[]; keyIngredients: string[]; texture: string; size: string };
+  fragranceNotes?: string[];
 }
 
 export const getProductDomain = (product: Product) => product.domain ?? 'makeup';

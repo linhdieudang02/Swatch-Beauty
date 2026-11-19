@@ -14,10 +14,16 @@ import { BackBar, Btn, Chip, Eyebrow, Img, STATUS_LABEL, useUI } from '@/compone
 const PLACEHOLDER = `${import.meta.env.BASE_URL}img/product-placeholder.svg`;
 const SOURCES = ['Amazon', 'Sephora', 'YesStyle', 'Olive Young', 'Ulta', 'Target', 'iHerb', 'Stylevana', 'Cult Beauty', 'Lookfantastic', 'Space NK'];
 const STATUSES: ShelfStatus[] = ['wishlist', 'owned', 'holygrail', 'empty'];
+const SKIN_TYPE_OPTIONS = ['Normal', 'Dry', 'Oily', 'Combination', 'Sensitive', 'All skin types'];
+const HAIR_TYPE_OPTIONS = ['Straight', 'Wavy', 'Curly', 'Coily', 'All hair types'];
 
 type Phase = 'idle' | 'loading' | 'error' | 'review';
-interface Draft { name: string; brand: string; desc: string; img: string; price: string; currency: string; domain: BeautyDomain | ''; category: string; status: ShelfStatus }
-const blankDraft: Draft = { name: '', brand: '', desc: '', img: '', price: '', currency: '', domain: '', category: '', status: 'wishlist' };
+interface Draft { name: string; brand: string; desc: string; img: string; price: string; currency: string; domain: BeautyDomain | ''; category: string; status: ShelfStatus; skinTypes: string[]; hairTypes: string[]; fragranceNotes: string }
+const blankDraft: Draft = { name: '', brand: '', desc: '', img: '', price: '', currency: '', domain: '', category: '', status: 'wishlist', skinTypes: [], hairTypes: [], fragranceNotes: '' };
+
+function parseFragranceNotes(value: string) {
+  return [...new Set(value.split(/[,;\n]+/).map((note) => note.trim()).filter(Boolean))].slice(0, 20).map((note) => note.slice(0, 80));
+}
 
 function validUrl(v: string): URL | null {
   try {
@@ -145,6 +151,11 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
   };
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const toggleProfileType = (key: 'skinTypes' | 'hairTypes', value: string, allValue: string) => setDraft((d) => {
+    const current = d[key];
+    if (current.includes(value)) return { ...d, [key]: current.filter((item) => item !== value) };
+    return { ...d, [key]: value === allValue ? [value] : [...current.filter((item) => item !== allValue), value] };
+  });
   const priceNum = draft.price.trim() === '' ? null : Number(draft.price);
   const errors = {
     name: !draft.name.trim() ? 'Give it a name' : draft.name.trim().length > 300 ? 'Use 300 characters or fewer' : '',
@@ -177,6 +188,9 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
       img: draft.img.trim() || PLACEHOLDER, desc: draft.desc.trim(),
       finish: 'unspecified',
       aesthetics: [], shades: [],
+      skincare: draft.domain === 'skincare' ? { skinTypes: draft.skinTypes, concerns: [], keyIngredients: [], texture: draft.category, size: '' } : undefined,
+      haircare: draft.domain === 'haircare' ? { hairTypes: draft.hairTypes, concerns: [], keyIngredients: [], texture: draft.category, size: '' } : undefined,
+      fragranceNotes: draft.domain === 'fragrance' ? parseFragranceNotes(draft.fragranceNotes) : undefined,
       sourceUrl: source, importedAt: today,
       retailers: source && retailer ? [{
         name: retailer, url: source, checkedAt: today, priceLabel,
@@ -297,6 +311,15 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
                     </Field>
                   </motion.div>
                 )}</AnimatePresence>
+                {draft.domain === 'skincare' && <Field label="Skin types from the listing" hint="Only choose types named by the brand; this is not a guarantee.">
+                  <div className="flex flex-wrap gap-2">{SKIN_TYPE_OPTIONS.map((value) => <Chip key={value} active={draft.skinTypes.includes(value)} onClick={() => toggleProfileType('skinTypes', value, 'All skin types')} testId={`chip-product-skin-type-${value}`}>{value}</Chip>)}</div>
+                </Field>}
+                {draft.domain === 'haircare' && <Field label="Hair types from the listing" hint="Only choose types named by the brand; this is not a guarantee.">
+                  <div className="flex flex-wrap gap-2">{HAIR_TYPE_OPTIONS.map((value) => <Chip key={value} active={draft.hairTypes.includes(value)} onClick={() => toggleProfileType('hairTypes', value, 'All hair types')} testId={`chip-product-hair-type-${value}`}>{value}</Chip>)}</div>
+                </Field>}
+                {draft.domain === 'fragrance' && <Field label="Fragrance notes" hint="Use the notes listed by the brand or retailer; separate them with commas.">
+                  <textarea value={draft.fragranceNotes} onChange={(e) => set('fragranceNotes', e.target.value.slice(0, 500))} rows={2} maxLength={500} placeholder="Vanilla, bergamot, musk" className="w-full rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-fragrance-notes" />
+                </Field>}
                 <Field label="Name" error={touched ? errors.name : ''}><TextIn value={draft.name} onChange={(v) => set('name', v)} placeholder="Glow Recipe Watermelon Dew Drops" testId="input-name" /></Field>
                 <Field label="Brand"><TextIn value={draft.brand} onChange={(v) => set('brand', v)} placeholder="Optional" testId="input-brand" /></Field>
                 <div className="grid grid-cols-[minmax(0,1fr)_92px] gap-3 min-[380px]:grid-cols-[minmax(0,1fr)_110px]">
