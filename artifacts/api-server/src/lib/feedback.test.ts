@@ -6,7 +6,7 @@ import { db, pool, feedbackTable as feedback, appRoleBootstrapTable as grants } 
 import { SubmitFeedbackBody, UpdateAdminFeedbackBody } from '@workspace/api-zod';
 import { appPermissions } from './app-permissions';
 import { grantConfiguredOwner, verifiedOwnerEmail } from './owner-bootstrap';
-import { adminOverview, cleanFeedback, listMyFeedback, submitFeedback, updateFeedback } from './feedback';
+import { adminOverview, cleanFeedback, listAdminFeedback, listMyFeedback, submitFeedback, updateFeedback } from './feedback';
 
 const run = randomUUID();
 const userA = `qa-feedback-a-${run}`, userB = `qa-feedback-b-${run}`, limitedUser = `qa-feedback-limit-${run}`;
@@ -81,6 +81,8 @@ test('simultaneous retries save one private submission; another account never se
 
 test('admin replies persist to the creator and stale edits cannot overwrite newer responses', async () => {
   const created = await submitFeedback(userB, input());
+  assert((await listAdminFeedback('all')).some(r => r.id === created.id));
+  assert.equal((await listAdminFeedback('open')).find(r => r.id === created.id)?.status, 'open');
   const updated = await updateFeedback(created.id, 'qa-admin', { status: 'in_progress', reply: 'Checking your issue.', version: 1 });
   assert.equal(updated.version, 2);
   await assert.rejects(updateFeedback(created.id, 'qa-other-admin', { status: 'resolved', reply: 'stale', version: 1 }), { status: 409 });

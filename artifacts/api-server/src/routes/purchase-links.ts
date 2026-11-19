@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Response } from 'express';
 import { getAuth } from '@clerk/express';
+import { verifiedAppAccess } from '../lib/app-access';
 import {
   ListApprovedPurchaseLinksParams, ListApprovedPurchaseLinksResponse,
   SuggestPurchaseLinkParams, SuggestPurchaseLinkBody, SuggestPurchaseLinkResponse,
@@ -8,7 +9,6 @@ import {
 } from '@workspace/api-zod';
 import { approvedPurchaseLinks, purchaseLinkReviews, resolvePurchaseLink, suggestPurchaseLink } from '../lib/purchase-links';
 import { ReportError } from '../lib/product-reports';
-import { requireCatalogReviewer } from './product-reports';
 
 const router: IRouter = Router();
 router.use(['/products/:id/purchase-links', '/products/:id/purchase-link-suggestions', '/purchase-link-reviews'], (_req, res, next) => {
@@ -44,7 +44,18 @@ router.post('/products/:id/purchase-link-suggestions', async (req, res): Promise
     res.status(503).json({ error: 'Your suggestion could not be saved. Please retry.' });
   }
 });
-router.use('/purchase-link-reviews', requireCatalogReviewer);
+router.use('/purchase-link-reviews', async (req, res, next): Promise<void> => {
+  const id = getAuth(req).userId;
+  if (!id) { res.status(401).json({ error: 'Sign in to review purchase links.' }); return; }
+  try {
+    const { access } = await verifiedAppAccess(req);
+    if (!access.canReview) { res.status(403).json({ error: 'Only explicitly authorized catalog reviewers can access this queue.' }); return; }
+    next();
+  } catch {
+    req.log.error('Reviewer permission could not be checked');
+    res.status(503).json({ error: 'Could not verify reviewer access. Please retry.' });
+  }
+});
 router.get('/purchase-link-reviews', async (req, res): Promise<void> => {
   const query = ListPurchaseLinkReviewsQueryParams.safeParse(req.query);
   if (!query.success) { res.status(400).json({ error: 'Choose pending, approved, or rejected.' }); return; }

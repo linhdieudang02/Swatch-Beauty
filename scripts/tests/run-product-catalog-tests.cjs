@@ -36,7 +36,7 @@ const { build } = apiRequire('esbuild');
       outfile: feedbackFile, platform: 'node', format: 'esm', bundle: true, external: ['pg-native'],
       banner: { js: "import {createRequire as makeRequire} from 'node:module';const require=makeRequire(import.meta.url);" },
     });
-    const run = spawnSync(process.execPath, ['--test', path.join(__dirname, 'product-identity.test.cjs'), outfile, reportsFile, purchaseLinksFile, feedbackFile], { cwd: root, stdio: 'inherit' });
+    const run = spawnSync(process.execPath, ['--test', path.join(__dirname, 'product-identity.test.cjs'), outfile, reportsFile, purchaseLinksFile, feedbackFile], { cwd: root, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });
     if (run.error) throw run.error;
     process.exitCode = run.status ?? 1;
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
