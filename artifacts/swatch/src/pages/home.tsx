@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
-import { Search, ArrowUpRight, Sparkles } from 'lucide-react';
-import { PRODUCTS, TRENDS, type Activity } from '@/lib/data';
+import { Search, ArrowUpRight, Sparkles, ThumbsUp } from 'lucide-react';
+import { ME_ID, PRODUCTS, TRENDS, type Activity } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { Avatar, BoardCover, Chip, Empty, Eyebrow, HeartSave, Img, SectionHead, Stars, Tag, timeAgo, useUI } from '@/components/kit';
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Wordmark } from '@/components/shell';
 import { useUser } from '@clerk/react';
+import { cn } from '@/lib/utils';
 
 function greeting() {
   const h = new Date().getHours();
@@ -187,7 +188,7 @@ function Obsessed({ items, vertical }: { items: { p: (typeof PRODUCTS)[number]; 
 }
 
 function ActivityCard({ a, i }: { a: Activity; i: number }) {
-  const { userMap, productMap, boards, looks } = useStore();
+  const { userMap, productMap, boards, looks, reviews, helpfulReviewIds, actions } = useStore();
   const ui = useUI();
   const u = userMap[a.userId];
   if (!u) return null;
@@ -204,6 +205,8 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
   const anim = { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true }, transition: { duration: 0.45, delay: (i % 3) * 0.05 } };
 
   if (a.kind === 'rated' && p) {
+    const review = reviews.find((r) => r.userId === a.userId && r.productId === p.id);
+    const markedHelpful = !!review && helpfulReviewIds.includes(review.id);
     return (
       <motion.article {...anim} className="rounded-[20px] bg-card p-4 paper" data-testid={`card-activity-${a.id}`}>
         {head('rated', '')}
@@ -218,7 +221,22 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
         </Link>
         <div className="mt-3 flex items-center justify-between border-t border-espresso/8 pt-3">
           <span className="text-[10.5px] uppercase tracking-[0.14em] text-cocoa/80">Sample review</span>
-          <button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[12.5px] font-semibold text-rosedeep" data-testid={`button-activity-rate-${a.id}`}>Rate it too</button>
+          <div className="flex items-center gap-3">
+            {review && review.userId !== ME_ID && (
+              <button
+                type="button"
+                onClick={() => actions.toggleReviewHelpful(review.id)}
+                aria-pressed={markedHelpful}
+                aria-label={markedHelpful ? 'Remove helpful mark from review' : 'Mark review as helpful'}
+                className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-[12px] font-semibold transition active:scale-95', markedHelpful ? 'text-rosedeep' : 'text-cocoa hover:text-espresso')}
+                data-testid={`button-home-helpful-review-${review.id}`}
+              >
+                <ThumbsUp className={cn('h-3.5 w-3.5', markedHelpful && 'fill-current')} />
+                {markedHelpful ? 'Helpful' : 'Helpful?'}
+              </button>
+            )}
+            <button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[12.5px] font-semibold text-rosedeep" data-testid={`button-activity-rate-${a.id}`}>Rate it too</button>
+          </div>
         </div>
       </motion.article>
     );
