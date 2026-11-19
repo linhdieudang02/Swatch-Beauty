@@ -147,7 +147,7 @@ export function LookFormPage() {
 
       <Sheet open={picking} onClose={() => setPicking(false)} kicker="Products used" title="Tap everything you used, prep included">
         {importing ? <ProductImportForm onCancel={() => setImporting(false)} onComplete={p => { setProds(ids => ids.includes(p.id) ? ids : [...ids, p.id]); setImporting(false); }} /> : <>
-        <div className="sticky top-0 z-10 bg-ivory pb-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, or haircare" className="h-11 w-full rounded-full border border-espresso/15 bg-card px-4 text-[14px] outline-none" data-testid="input-look-product-search" /><DomainToggle value={pdom} onChange={setPdom} className="mt-2" testPrefix="look-pick" /></div>
+        <div className="sticky top-0 z-10 bg-ivory pb-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare, or fragrance" className="h-11 w-full rounded-full border border-espresso/15 bg-card px-4 text-[14px] outline-none" data-testid="input-look-product-search" /><DomainToggle value={pdom} onChange={setPdom} className="mt-2" testPrefix="look-pick" /></div>
         <button onClick={() => setImporting(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-espresso/20 p-3 text-sm font-semibold" data-testid="button-look-add-link"><Link2 className="h-4 w-4" />Can’t find it? Add by link</button>
         <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3 sm:grid-cols-4">
           {products.filter((p) => inDomain(p, pdom) && `${p.brand} ${p.name} ${p.category}`.toLowerCase().includes(q.toLowerCase())).map((p) => {

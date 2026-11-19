@@ -4,8 +4,8 @@ import { MAKEUP_RETAILERS } from './makeup-retailers';
 
 export const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}.jpg`;
 
-export type Category = 'Lips' | 'Cheeks' | 'Eyes' | 'Face' | 'Brows' | 'Setting' | 'Cleansers' | 'Toners' | 'Essences' | 'Serums' | 'Moisturizers' | 'Sunscreen' | 'Masks' | 'Eye Care' | 'Treatments' | 'Shampoos' | 'Conditioners' | 'Hair Masks' | 'Leave-In Care' | 'Hair Oils' | 'Scalp Care' | 'Styling' | 'Heat Protection' | 'Dry Shampoo';
-export type BeautyDomain = 'makeup' | 'skincare' | 'haircare';
+export type Category = 'Lips' | 'Cheeks' | 'Eyes' | 'Face' | 'Brows' | 'Setting' | 'Cleansers' | 'Toners' | 'Essences' | 'Serums' | 'Moisturizers' | 'Sunscreen' | 'Masks' | 'Eye Care' | 'Treatments' | 'Shampoos' | 'Conditioners' | 'Hair Masks' | 'Leave-In Care' | 'Hair Oils' | 'Scalp Care' | 'Styling' | 'Heat Protection' | 'Dry Shampoo' | 'Perfume' | 'Body Mist' | 'Fragrance Oil';
+export type BeautyDomain = 'makeup' | 'skincare' | 'haircare' | 'fragrance';
 export type Finish = 'matte' | 'satin' | 'dewy' | 'shimmer' | 'unspecified';
 export type ShelfStatus = 'owned' | 'wishlist' | 'holygrail' | 'empty';
 
@@ -139,7 +139,7 @@ export const THEMES: Record<string, Theme> = {
 
 export const ACCENTS = ['#C98F98', '#A8697A', '#9E2F3A', '#C9A24A', '#7F9277', '#A190C2', '#8A6E5A', '#332B2B'];
 
-export const CATEGORIES: Category[] = ['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo'];
+export const CATEGORIES: Category[] = ['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil'];
 export const FINISHES: Finish[] = ['matte', 'satin', 'dewy', 'shimmer'];
 
 export const AESTHETICS = [

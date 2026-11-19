@@ -135,12 +135,24 @@ export default function ProfileEditPage() {
         <Eyebrow className="mb-2 mt-5">Profile tags</Eyebrow>
         <p className="mb-4 text-[12px] text-cocoa">Choose your own details. All fields are optional.</p>
         <div className="grid gap-4">
-          {PROFILE_TRAIT_FIELDS.map(({ key, label, options }) => (
-            <Field key={key} label={label}>
-              <select value={beautyTraits[key] ?? ''} onChange={(e) => setBeautyTraits((current) => ({ ...current, [key]: e.target.value }))} className="inp" data-testid={`select-${key}`}>
-                <option value="">Not specified</option>
-                {options.map((option) => <option key={option} value={option}>{option}</option>)}
-              </select>
+          {PROFILE_TRAIT_FIELDS.map((field) => (
+            <Field key={field.key} label={field.label}>
+              {field.kind === 'text' ? (
+                <input
+                  type="text"
+                  value={beautyTraits[field.key] ?? ''}
+                  onChange={(e) => setBeautyTraits((current) => ({ ...current, [field.key]: e.target.value.slice(0, 160) }))}
+                  maxLength={160}
+                  placeholder={field.placeholder}
+                  className="inp"
+                  data-testid={`input-${field.key}`}
+                />
+              ) : (
+                <select value={beautyTraits[field.key] ?? ''} onChange={(e) => setBeautyTraits((current) => ({ ...current, [field.key]: e.target.value }))} className="inp" data-testid={`select-${field.key}`}>
+                  <option value="">Not specified</option>
+                  {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              )}
             </Field>
           ))}
         </div>

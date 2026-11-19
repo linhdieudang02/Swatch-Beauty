@@ -6,7 +6,7 @@ import { Archive, ArrowDown, ArrowUp, Check, FolderHeart, Heart, ImagePlus, Link
 import { cn } from '@/lib/utils';
 import { REACTIONS, ME_ID, type Pin, type ShelfStatus } from '@/lib/data';
 import { useStore } from '@/lib/store';
-import { DomainToggle, SKIN_REACTIONS, HAIR_REACTIONS, inDomain, isSkincare, isHaircare, type DomainFilter } from './beauty';
+import { DomainToggle, SKIN_REACTIONS, HAIR_REACTIONS, FRAGRANCE_REACTIONS, inDomain, isSkincare, isHaircare, isFragrance, type DomainFilter } from './beauty';
 import { Btn, Chip, Eyebrow, Img, Sheet, StarInput, Stars, STATUS_LABEL, fileToDataUrl } from './kit';
 import { ProductImportForm } from '@/pages/product-add';
 import { PinLinkImporter } from './pin-link-importer';
@@ -127,7 +127,7 @@ function ProductPicker({ onPick, selected }: { onPick: (id: string) => void; sel
       <div className="sticky top-0 z-10 bg-ivory pb-3">
         <div className="flex items-center gap-2 rounded-full border border-espresso/15 bg-card px-4">
           <Search className="h-4 w-4 text-cocoa" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare…" className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-pick-search" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare, fragrance…" className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-pick-search" />
         </div>
         <DomainToggle value={dom} onChange={setDom} className="mt-2" testPrefix="pick" />
         <button onClick={() => setImporting(true)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-espresso/20 bg-card p-3 text-sm font-semibold" data-testid="button-picker-add-link"><Link2 className="h-4 w-4" />Can’t find it? Add by link</button>
@@ -186,7 +186,8 @@ function RateSheet({ pid }: { pid: string | null }) {
   const editing = !!myReview(p.id);
   const skin = isSkincare(p);
   const hair = isHaircare(p);
-  const reactions = hair ? HAIR_REACTIONS : skin ? SKIN_REACTIONS : REACTIONS;
+  const fragrance = isFragrance(p);
+  const reactions = fragrance ? FRAGRANCE_REACTIONS : hair ? HAIR_REACTIONS : skin ? SKIN_REACTIONS : REACTIONS;
   const save = () => {
     actions.rate(p.id, { rating, shade, tags, text: text.trim() });
     setSaved(true);
@@ -227,7 +228,7 @@ function RateSheet({ pid }: { pid: string | null }) {
         ))}
       </div>
       <Eyebrow className="mb-2 mt-6">Spill the tea</Eyebrow>
-      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={hair ? 'How did it work for your hair or scalp? Mention your hair type and routine.' : skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?'} data-testid="input-review"
+      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={fragrance ? 'How does the scent develop? How long does it last?' : hair ? 'How did it work for your hair or scalp? Mention your hair type and routine.' : skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?'} data-testid="input-review"
         className="w-full resize-none rounded-[16px] border border-espresso/12 bg-card p-3.5 text-[14px] outline-none focus:border-rose" />
       <div className="text-right text-[11px] text-cocoa">{text.length}/280</div>
       <div className="mt-3 flex gap-2">

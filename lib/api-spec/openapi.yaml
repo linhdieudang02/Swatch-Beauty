@@ -579,10 +579,10 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 300 }
         brand: { type: string, minLength: 1, maxLength: 300 }
-        domain: { type: string, enum: [makeup, skincare, haircare] }
+        domain: { type: string, enum: [makeup, skincare, haircare, fragrance] }
         category:
           type: string
-          enum: [Lips, Cheeks, Eyes, Face, Brows, Setting, Cleansers, Toners, Essences, Serums, Moisturizers, Sunscreen, Masks, Eye Care, Treatments, Shampoos, Conditioners, Hair Masks, Leave-In Care, Hair Oils, Scalp Care, Styling, Heat Protection, Dry Shampoo]
+          enum: [Lips, Cheeks, Eyes, Face, Brows, Setting, Cleansers, Toners, Essences, Serums, Moisturizers, Sunscreen, Masks, Eye Care, Treatments, Shampoos, Conditioners, Hair Masks, Leave-In Care, Hair Oils, Scalp Care, Styling, Heat Protection, Dry Shampoo, Perfume, Body Mist, Fragrance Oil]
         type: { type: string, maxLength: 100 }
         price: { type: number, minimum: 0, maximum: 1000000 }
         priceKnown: { type: boolean }
@@ -632,7 +632,7 @@ components:
         url: { type: string, maxLength: 2048 }
         name: { type: string, maxLength: 300 }
         brand: { type: string, maxLength: 300 }
-        domain: { type: string, enum: [makeup, skincare, haircare] }
+        domain: { type: string, enum: [makeup, skincare, haircare, fragrance] }
     CatalogMatch:
       type: object
       required: [id]

@@ -148,7 +148,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
   const priceNum = draft.price.trim() === '' ? null : Number(draft.price);
   const errors = {
     name: !draft.name.trim() ? 'Give it a name' : draft.name.trim().length > 300 ? 'Use 300 characters or fewer' : '',
-    domain: !draft.domain ? 'Choose makeup, skincare, or haircare' : '',
+    domain: !draft.domain ? 'Choose a beauty category' : '',
     category: !draft.category ? 'Pick a category' : '',
     price: priceNum !== null && (!Number.isFinite(priceNum) || priceNum < 0) ? 'Use a number of zero or more' : '',
     currency: priceNum !== null && !/^[A-Za-z]{3}$/.test(draft.currency.trim()) ? 'Add a 3-letter currency, like USD' : '',
@@ -288,7 +288,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
 
               <div className="mt-6 flex flex-col gap-5">
                 <Field label="Beauty category" error={touched ? errors.domain : ''}>
-                  <div className="flex flex-wrap gap-2">{(['makeup', 'skincare', 'haircare'] as const).map((d) => <Chip key={d} active={draft.domain === d} onClick={() => setDraft((x) => ({ ...x, domain: d, category: catsFor(d).includes(x.category) ? x.category : '' }))} className="capitalize" testId={`chip-domain-${d}`}>{d}</Chip>)}</div>
+                  <div className="flex flex-wrap gap-2">{(['makeup', 'skincare', 'haircare', 'fragrance'] as const).map((d) => <Chip key={d} active={draft.domain === d} onClick={() => setDraft((x) => ({ ...x, domain: d, category: catsFor(d).includes(x.category) ? x.category : '' }))} className="capitalize" testId={`chip-domain-${d}`}>{d}</Chip>)}</div>
                 </Field>
                 <AnimatePresence>{draft.domain && (
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>

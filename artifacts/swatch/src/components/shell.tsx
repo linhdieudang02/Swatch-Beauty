@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="swatch-main min-w-0 md:pl-[232px]">
         <header className="relative z-50 flex min-h-14 items-center justify-between gap-3 border-b border-espresso/8 px-4 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] sm:px-5 md:min-h-16 md:px-8 md:py-3">
           <Link href="/" aria-label="Swatch home" className="swatch-phone-logo shrink-0 md:hidden"><Wordmark className="text-[24px]" /></Link>
-          <span className="swatch-desktop-caption hidden max-w-[65%] text-xs text-cocoa md:inline">{isSignedIn ? 'Your beauty space' : 'Makeup, skincare & haircare'}</span>
+          <span className="swatch-desktop-caption hidden max-w-[65%] text-xs text-cocoa md:inline">{isSignedIn ? 'Your beauty space' : 'Makeup, skincare, haircare & fragrance'}</span>
           <div className="min-w-0 max-w-[55%] [&_summary]:max-w-full [&_summary]:truncate"><AccountMenu /></div>
         </header>
         <motion.div key={loc} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-[1180px] pb-nav">

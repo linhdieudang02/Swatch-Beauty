@@ -34,4 +34,7 @@ export const CatalogProductInputCategory = {
   Styling: 'Styling',
   Heat_Protection: 'Heat Protection',
   Dry_Shampoo: 'Dry Shampoo',
+  Perfume: 'Perfume',
+  Body_Mist: 'Body Mist',
+  Fragrance_Oil: 'Fragrance Oil',
 } as const;

@@ -97,7 +97,7 @@ export default function DiscoverPage() {
         <div className="flex gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-espresso/12 bg-card px-4 focus-within:border-rose">
             <Search className="h-4 w-4 shrink-0 text-cocoa" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare…" className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare, fragrance…" className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
             {q && <button onClick={() => setQ('')} data-testid="button-clear-search"><X className="h-4 w-4 text-cocoa" /></button>}
           </div>
           <button onClick={() => setShowF(true)} data-testid="button-filters" aria-label="Filter products" className={cn('relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
@@ -153,7 +153,7 @@ export default function DiscoverPage() {
                 </div>
               )}
               <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><Eyebrow>{products.length} products</Eyebrow><button onClick={() => nav('/products/add')} data-testid="button-discover-add-link" className="inline-flex min-h-10 items-center gap-1.5 text-[12.5px] font-semibold underline underline-offset-4"><Link2 className="h-3.5 w-3.5" />Add product by link</button></div>
-              {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter, switch between makeup, skincare, and haircare, or try a brand you love." action={<div className="flex gap-2"><Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn><Btn size="sm" onClick={() => nav('/products/add')} data-testid="button-empty-add-link">Add by link</Btn></div>} />}
+              {products.length ? <ProductGrid list={products} /> : <Empty title="No swatches match." line="Loosen a filter, switch beauty categories, or try a brand you love." action={<div className="flex gap-2"><Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn><Btn size="sm" onClick={() => nav('/products/add')} data-testid="button-empty-add-link">Add by link</Btn></div>} />}
             </>
           )}
           {tab === 'Looks' && (lks.length ? (

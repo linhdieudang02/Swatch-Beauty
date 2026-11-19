@@ -66,7 +66,7 @@ export default function HomePage() {
         <h1 className="mt-2 text-[34px] font-light leading-[0.98] min-[380px]:text-[40px] md:text-[56px]">
           {isSignedIn ? <>{greeting()}, <em className="text-rosedeep">{me.name.split(' ')[0]}</em>.</> : <>Find your next <em className="text-rosedeep">favorite.</em></>}
         </h1>
-        <p className="mt-2 max-w-[420px] text-[14px] text-cocoa">{isSignedIn ? `Your circle swatched ${feed.length} new things. From blush and barrier creams to wash-day favorites, see what landed on their shelves.` : 'Discover makeup, skincare, and haircare, explore sample beauty shelves, and join to start your own diary.'}</p>
+        <p className="mt-2 max-w-[420px] text-[14px] text-cocoa">{isSignedIn ? `Your circle swatched ${feed.length} new things. From blush and barrier creams to wash-day favorites and fragrance, see what landed on their shelves.` : 'Discover makeup, skincare, haircare, and fragrance, explore sample beauty shelves, and join to start your own diary.'}</p>
       </section>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] md:gap-8 md:px-5">

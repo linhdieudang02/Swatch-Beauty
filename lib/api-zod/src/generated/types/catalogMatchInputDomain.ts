@@ -13,4 +13,5 @@ export const CatalogMatchInputDomain = {
   makeup: 'makeup',
   skincare: 'skincare',
   haircare: 'haircare',
+  fragrance: 'fragrance',
 } as const;

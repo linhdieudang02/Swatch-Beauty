@@ -61,6 +61,16 @@ test('built-in short Sephora links reuse the original ID, not a new product', as
   assert.equal(result.id, 'dior-lip-glow-oil');
   assert(result.duplicate);
 });
+test('fragrance products and perfume categories are accepted by the shared catalog', async () => {
+  const candidate = input('Eau de Parfum', `https://example.com/qa/${run}/fragrance`);
+  candidate.product.domain = 'fragrance';
+  candidate.product.category = 'Perfume';
+  candidate.product.type = 'Eau de parfum';
+  const parsed = RegisterCatalogProductBody.parse(candidate);
+  const result = await register(parsed);
+  assert.equal(result.product?.domain, 'fragrance');
+  assert.equal(result.product?.category, 'Perfume');
+});
 test('client-supplied IDs, counts, ownership, and timestamps cannot set server fields', async () => {
   const body = input('server-owned', `https://example.com/qa/${run}/owned`);
   const parsed = RegisterCatalogProductBody.parse({ product: { ...body.product, id: 'forged', ownerId: 'another-user', baseCount: 900, baseRating: 5, importedAt: '2000-01-01' } });

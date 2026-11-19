@@ -570,8 +570,8 @@ export const listProductCatalogResponseOneRetailersMax = 10;
 export const ListProductCatalogResponseItem = zod.object({
   "name": zod.string().min(1).max(listProductCatalogResponseOneNameMax),
   "brand": zod.string().min(1).max(listProductCatalogResponseOneBrandMax),
-  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
-  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil']),
   "type": zod.string().max(listProductCatalogResponseOneTypeMax),
   "price": zod.number().min(listProductCatalogResponseOnePriceMin).max(listProductCatalogResponseOnePriceMax),
   "priceKnown": zod.boolean().optional(),
@@ -655,8 +655,8 @@ export const RegisterCatalogProductBody = zod.object({
   "product": zod.object({
   "name": zod.string().min(1).max(registerCatalogProductBodyProductNameMax),
   "brand": zod.string().min(1).max(registerCatalogProductBodyProductBrandMax),
-  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
-  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil']),
   "type": zod.string().max(registerCatalogProductBodyProductTypeMax),
   "price": zod.number().min(registerCatalogProductBodyProductPriceMin).max(registerCatalogProductBodyProductPriceMax),
   "priceKnown": zod.boolean().optional(),
@@ -731,8 +731,8 @@ export const RegisterCatalogProductResponse = zod.object({
   "product": zod.object({
   "name": zod.string().min(1).max(registerCatalogProductResponseOneProductOneNameMax),
   "brand": zod.string().min(1).max(registerCatalogProductResponseOneProductOneBrandMax),
-  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
-  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil']),
   "type": zod.string().max(registerCatalogProductResponseOneProductOneTypeMax),
   "price": zod.number().min(registerCatalogProductResponseOneProductOnePriceMin).max(registerCatalogProductResponseOneProductOnePriceMax),
   "priceKnown": zod.boolean().optional(),
@@ -780,7 +780,7 @@ export const FindCatalogMatchesBody = zod.object({
   "url": zod.string().max(findCatalogMatchesBodyUrlMax).optional(),
   "name": zod.string().max(findCatalogMatchesBodyNameMax).optional(),
   "brand": zod.string().max(findCatalogMatchesBodyBrandMax).optional(),
-  "domain": zod.enum(['makeup', 'skincare', 'haircare']).optional()
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']).optional()
 })
 
 export const findCatalogMatchesResponseExactProductOneNameMax = 300;
@@ -871,8 +871,8 @@ export const FindCatalogMatchesResponse = zod.object({
   "product": zod.object({
   "name": zod.string().min(1).max(findCatalogMatchesResponseExactProductOneNameMax),
   "brand": zod.string().min(1).max(findCatalogMatchesResponseExactProductOneBrandMax),
-  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
-  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil']),
   "type": zod.string().max(findCatalogMatchesResponseExactProductOneTypeMax),
   "price": zod.number().min(findCatalogMatchesResponseExactProductOnePriceMin).max(findCatalogMatchesResponseExactProductOnePriceMax),
   "priceKnown": zod.boolean().optional(),
@@ -906,8 +906,8 @@ export const FindCatalogMatchesResponse = zod.object({
   "product": zod.object({
   "name": zod.string().min(1).max(findCatalogMatchesResponseCandidatesItemProductOneNameMax),
   "brand": zod.string().min(1).max(findCatalogMatchesResponseCandidatesItemProductOneBrandMax),
-  "domain": zod.enum(['makeup', 'skincare', 'haircare']),
-  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo']),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil']),
   "type": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneTypeMax),
   "price": zod.number().min(findCatalogMatchesResponseCandidatesItemProductOnePriceMin).max(findCatalogMatchesResponseCandidatesItemProductOnePriceMax),
   "priceKnown": zod.boolean().optional(),

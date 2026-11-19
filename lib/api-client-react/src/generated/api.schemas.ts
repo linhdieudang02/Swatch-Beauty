@@ -347,6 +347,7 @@ export const CatalogProductInputDomain = {
   makeup: 'makeup',
   skincare: 'skincare',
   haircare: 'haircare',
+  fragrance: 'fragrance',
 } as const;
 
 export type CatalogProductInputCategory = typeof CatalogProductInputCategory[keyof typeof CatalogProductInputCategory];
@@ -377,6 +378,9 @@ export const CatalogProductInputCategory = {
   Styling: 'Styling',
   Heat_Protection: 'Heat Protection',
   Dry_Shampoo: 'Dry Shampoo',
+  Perfume: 'Perfume',
+  Body_Mist: 'Body Mist',
+  Fragrance_Oil: 'Fragrance Oil',
 } as const;
 
 export type CatalogProductInputFinish = typeof CatalogProductInputFinish[keyof typeof CatalogProductInputFinish];
@@ -453,6 +457,7 @@ export const CatalogMatchInputDomain = {
   makeup: 'makeup',
   skincare: 'skincare',
   haircare: 'haircare',
+  fragrance: 'fragrance',
 } as const;
 
 export interface CatalogMatchInput {
