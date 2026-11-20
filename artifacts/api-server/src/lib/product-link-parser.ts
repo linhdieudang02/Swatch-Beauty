@@ -1,6 +1,7 @@
 import { load } from 'cheerio';
 import type { ProductLinkPreview } from '@workspace/api-zod';
 import type { RetailerDocument } from './product-link-fetch';
+import { extractListingTags } from './product-listing-parser';
 
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject => value && typeof value === 'object' && !Array.isArray(value) ? value as JsonObject : {};
@@ -89,6 +90,7 @@ export function extractProductMetadata(document: RetailerDocument): ProductLinkP
   if (!result.image) result.warnings.push('No product image was available. You can add an image URL or use the placeholder.');
   if (price === undefined) result.warnings.push('No reliable price was available. Leave it blank or enter the price you see.');
   if (price !== undefined && !result.currency) result.warnings.push('Confirm the currency before saving a price.');
+  result.listingDetails = extractListingTags(html, url).details;
   if (found.length > 1) result.warnings.push('This page lists several products or variants. Check that the details match the one you want.');
   if (result.name && result.image && price !== undefined && result.currency) result.status = 'complete';
   result.warnings.push('Imported details are an editable snapshot, not live pricing or stock. Check the retailer before buying.');

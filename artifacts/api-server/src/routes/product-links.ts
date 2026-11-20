@@ -1,8 +1,10 @@
 import { Router, type IRouter } from 'express';
 import { getAuth } from '../middlewares/auth';
 import { PreviewProductLinkBody, PreviewProductLinkResponse } from '@workspace/api-zod';
-import { fetchRetailerDocument, ProductLinkError, validateRetailerUrl } from '../lib/product-link-fetch';
+import { ProductLinkError } from '../lib/product-link-fetch';
 import { extractProductMetadata } from '../lib/product-link-parser';
+import { fetchProductSource, validateProductSource } from '../lib/product-source';
+import { rememberListingSource } from '../lib/product-listing';
 
 const router: IRouter = Router();
 const attempts = new Map<string, { count: number; until: number }>();
@@ -19,14 +21,15 @@ router.post('/products/preview', async (req, res): Promise<void> => {
   const rate = attempts.get(userId) ?? { count: 0, until: now + 60_000 };
   if (++rate.count > 8 || active >= 4) { res.setHeader('Retry-After', '60'); res.status(429).json({ error: 'Too many import attempts. Wait a minute and try again.' }); return; }
   attempts.set(userId, rate);
-  let validated: ReturnType<typeof validateRetailerUrl>;
-  try { validated = validateRetailerUrl(parsed.data.url); }
+  let validated: ReturnType<typeof validateProductSource>;
+  try { validated = validateProductSource(parsed.data.url); }
   catch (error) { res.status(400).json({ error: (error as Error).message }); return; }
   const saved = cache.get(validated.url.href);
   if (saved && saved.until > now) { res.json(PreviewProductLinkResponse.parse(saved.value)); return; }
   active++;
   try {
-    const document = await fetchRetailerDocument(validated.url.href);
+    const document = await fetchProductSource(validated.url.href);
+    rememberListingSource(document);
     const value = PreviewProductLinkResponse.parse(extractProductMetadata(document));
     // Blocked responses are not cached; a transient restriction should be retryable.
     if (value.status !== 'blocked') {

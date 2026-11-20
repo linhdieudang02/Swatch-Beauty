@@ -450,6 +450,54 @@ export interface CatalogHaircareDetails {
   size: string;
 }
 
+export interface ProductListingTags {
+  /**
+     * @maxItems 12
+     * @items.maxLength 80
+     */
+  skinTypes?: string[];
+  /**
+     * @maxItems 15
+     * @items.maxLength 80
+     */
+  hairTypes?: string[];
+  /**
+     * @maxItems 25
+     * @items.maxLength 100
+     */
+  concerns?: string[];
+  /**
+     * @maxItems 30
+     * @items.maxLength 100
+     */
+  keyIngredients?: string[];
+  /**
+     * @maxItems 30
+     * @items.maxLength 80
+     */
+  fragranceNotes?: string[];
+  /**
+     * @maxItems 10
+     * @items.maxLength 80
+     */
+  fragranceFamily?: string[];
+  /**
+     * @maxItems 20
+     * @items.maxLength 80
+     */
+  topNotes?: string[];
+  /**
+     * @maxItems 20
+     * @items.maxLength 80
+     */
+  heartNotes?: string[];
+  /**
+     * @maxItems 20
+     * @items.maxLength 80
+     */
+  baseNotes?: string[];
+}
+
 export interface CatalogProductInput {
   /**
      * @minLength 1
@@ -499,6 +547,53 @@ export interface CatalogProductInput {
      * @items.maxLength 80
      */
   fragranceNotes?: string[];
+  listingDetails?: ProductListingTags;
+}
+
+export type ProductListingEvidenceField = typeof ProductListingEvidenceField[keyof typeof ProductListingEvidenceField];
+
+
+export const ProductListingEvidenceField = {
+  skinTypes: 'skinTypes',
+  hairTypes: 'hairTypes',
+  concerns: 'concerns',
+  keyIngredients: 'keyIngredients',
+  fragranceNotes: 'fragranceNotes',
+  fragranceFamily: 'fragranceFamily',
+  topNotes: 'topNotes',
+  heartNotes: 'heartNotes',
+  baseNotes: 'baseNotes',
+} as const;
+
+export interface ProductListingEvidence {
+  field: ProductListingEvidenceField;
+  values: string[];
+  sourceUrl: string;
+  checkedAt: string;
+  /** @maxLength 600 */
+  quote: string;
+}
+
+export type ProductListingRecordStatus = typeof ProductListingRecordStatus[keyof typeof ProductListingRecordStatus];
+
+
+export const ProductListingRecordStatus = {
+  enriched: 'enriched',
+  partial: 'partial',
+  blocked: 'blocked',
+  unavailable: 'unavailable',
+  no_source: 'no_source',
+  identity_mismatch: 'identity_mismatch',
+} as const;
+
+export interface ProductListingRecord {
+  id: string;
+  details: ProductListingTags;
+  evidence: ProductListingEvidence[];
+  status: ProductListingRecordStatus;
+  warnings: string[];
+  attemptedUrl?: string;
+  checkedAt: string;
 }
 
 export type CatalogProduct = CatalogProductInput & {
@@ -589,6 +684,7 @@ export interface ProductLinkPreview {
   /** @minimum 0 */
   price?: number;
   currency?: string;
+  listingDetails?: ProductListingTags;
 }
 
 export interface HealthStatus {

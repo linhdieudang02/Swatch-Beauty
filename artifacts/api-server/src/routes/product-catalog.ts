@@ -2,6 +2,7 @@ import { Router, type IRouter } from 'express';
 import { getAuth } from '../middlewares/auth';
 import { FindCatalogMatchesBody, FindCatalogMatchesResponse, RegisterCatalogProductBody, RegisterCatalogProductResponse } from '@workspace/api-zod';
 import { CatalogConflict, catalogMatches, listCatalog, publicUrl, registerProduct } from '../lib/product-catalog';
+import { enrichProductListing } from '../lib/product-listing';
 
 const router: IRouter = Router();
 const attempts = new Map<string, { count: number; until: number }>();
@@ -44,7 +45,16 @@ router.post('/products/catalog', async (req, res): Promise<void> => {
     for (const r of p.retailers ?? []) publicUrl(r.url);
     if (p.img !== '/img/product-placeholder.svg') publicUrl(p.img);
   } catch { res.status(400).json({ error: 'Use public HTTPS links and images without credentials.' }); return; }
-  try { res.json(RegisterCatalogProductResponse.parse(await registerProduct(parsed.data))); }
+  try {
+    const saved = await registerProduct(parsed.data);
+    if (!saved.duplicate && saved.product) {
+      // Network work happens after the short identity transaction. A source
+      // failure is recorded without turning a saved product into a failed save.
+      try { await enrichProductListing(saved.product); }
+      catch { req.log.error('Saved product listing tags could not be recorded'); }
+    }
+    res.json(RegisterCatalogProductResponse.parse(saved));
+  }
   catch (error) {
     if (error instanceof CatalogConflict) { res.status(409).json({ error: error.message, candidates: error.candidates }); return; }
     req.log.error('Product could not be registered in the shared catalog');

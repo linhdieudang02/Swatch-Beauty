@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "catalog:enrich": "node ../../scripts/catalog-enrich.cjs",
     "test:auth": "node ../../scripts/tests/run-auth-tests.cjs",
     "test:catalog": "node ../../scripts/tests/run-product-catalog-tests.cjs",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",

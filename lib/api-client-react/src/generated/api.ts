@@ -48,6 +48,7 @@ import type {
   PinLinkPreview,
   ProductLinkInput,
   ProductLinkPreview,
+  ProductListingRecord,
   ProductMetadataOverride,
   ProductReport,
   ProductReportInput,
@@ -85,6 +86,101 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListProductListingDetailsUrl = () => {
+
+
+
+
+  return `/api/products/listing-details`
+}
+
+export const listProductListingDetails = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProductListingRecord[]> => {
+
+  return customFetch<ProductListingRecord[]>(getListProductListingDetailsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProductListingDetailsQueryKey = () => {
+    return [
+    `/api/products/listing-details`
+    ] as const;
+    }
+
+
+export const getListProductListingDetailsQueryOptions = <TData = Awaited<ReturnType<typeof listProductListingDetails>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductListingDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductListingDetailsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductListingDetails>>> = ({ signal }) => listProductListingDetails({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductListingDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductListingDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof listProductListingDetails>>>
+export type ListProductListingDetailsQueryError = ErrorType<ApiError>
+
+
+export function useListProductListingDetails<TData = Awaited<ReturnType<typeof listProductListingDetails>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductListingDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductListingDetails>>,
+          TError,
+          Awaited<ReturnType<typeof listProductListingDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductListingDetails<TData = Awaited<ReturnType<typeof listProductListingDetails>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductListingDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductListingDetails>>,
+          TError,
+          Awaited<ReturnType<typeof listProductListingDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductListingDetails<TData = Awaited<ReturnType<typeof listProductListingDetails>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductListingDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListProductListingDetails<TData = Awaited<ReturnType<typeof listProductListingDetails>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductListingDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductListingDetailsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetAuthConfigUrl = () => {
 

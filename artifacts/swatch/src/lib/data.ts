@@ -1,6 +1,7 @@
 import { SKINCARE_PRODUCTS } from './skincare-catalog';
 import { HAIRCARE_PRODUCTS } from './haircare-catalog';
 import { MAKEUP_RETAILERS } from './makeup-retailers';
+import type { ProductListingTags, ProductListingRecord } from '@workspace/api-client-react';
 
 export const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}.jpg`;
 
@@ -32,6 +33,8 @@ export interface Product {
   skincare?: { skinTypes: string[]; concerns: string[]; keyIngredients: string[]; texture: string; size: string };
   haircare?: { hairTypes: string[]; concerns: string[]; keyIngredients: string[]; texture: string; size: string };
   fragranceNotes?: string[];
+  listingDetails?: ProductListingTags;
+  listingRecord?: ProductListingRecord;
 }
 
 export const getProductDomain = (product: Product) => product.domain ?? 'makeup';

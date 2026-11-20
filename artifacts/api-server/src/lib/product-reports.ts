@@ -3,6 +3,7 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import {
   db, catalogProductsTable as products, catalogLinksTable as links,
   productReportsTable as reports, productMetadataOverridesTable as overrides,
+  productListingDetailsTable as listingDetails,
 } from '@workspace/db';
 import type { ProductMetadataPatch, ProductReportInput, ProductReportResolution } from '@workspace/api-zod';
 import { productIdentityKey, productLinkKey, productLinks, type ProductIdentity } from '@workspace/product-identity';
@@ -102,6 +103,11 @@ export async function resolveReport(id: string, reviewerId: string, input: Produ
       throw new ReportError(400, 'Only matching links belonging to this product can be removed.');
     let after: Record<string, unknown> = { ...current.metadata };
     if (input.action === 'correct') {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${report.productId}))`);
+      if (['name', 'brand', 'sourceUrl', 'retailers'].some(k => k in patch) || removeKeys.length) {
+        // A corrected identity/source must not retain tags from the wrong item.
+        await tx.delete(listingDetails).where(eq(listingDetails.productId, report.productId));
+      }
       after = { ...current.metadata, ...patch };
       // Removing a matching link also removes it from displayed metadata.
       if (after.sourceUrl && removeKeys.includes(productLinkKey(String(after.sourceUrl)))) after.sourceUrl = '';

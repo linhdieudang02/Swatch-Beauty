@@ -130,7 +130,10 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
       const r = await preview.mutateAsync({ data: { url: u.href } });
       if (id !== reqId.current) return;
       setResult(r);
-      setDraft({ ...blankDraft, name: r.name ?? '', brand: r.brand ?? '', desc: r.description ?? '', img: r.image ?? '', price: r.price != null ? String(r.price) : '', currency: r.currency ?? '' });
+      setDraft({ ...blankDraft, name: r.name ?? '', brand: r.brand ?? '', desc: r.description ?? '', img: r.image ?? '',
+        price: r.price != null ? String(r.price) : '', currency: r.currency ?? '',
+        skinTypes: r.listingDetails?.skinTypes ?? [], hairTypes: r.listingDetails?.hairTypes ?? [],
+        fragranceNotes: r.listingDetails?.fragranceNotes?.join(', ') ?? '' });
       setPhase('review');
     } catch (e) {
       if (id !== reqId.current) return;

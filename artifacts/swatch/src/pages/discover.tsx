@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { profileTraitTags } from '@/lib/profile-traits';
 import { formatProductPrice } from '@/lib/product-import';
 import { recommendPeople, recommendProducts, type ProductRecommendation } from '@/lib/recommendations';
+import { listedSkinTypes, listedHairTypes, listedConcerns, listedNotes } from '@/lib/listing-tags';
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
 
@@ -16,9 +17,9 @@ type Tab = (typeof TABS)[number];
 const uniq = (xs: string[]) => Array.from(new Set(xs)).sort();
 const PRICES = [{ l: 'Under $20', min: 0, max: 20 }, { l: '$20 to $40', min: 20, max: 40 }, { l: '$40 to $70', min: 40, max: 70 }, { l: '$70+', min: 70, max: 9999 }];
 
-interface Filters { cats: string[]; brands: string[]; price: number | null; minRating: number; finishes: string[]; aesthetics: string[]; skinTypes: string[]; hairTypes: string[]; concerns: string[]; retailers: string[] }
-const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finishes: [], aesthetics: [], skinTypes: [], hairTypes: [], concerns: [], retailers: [] };
-type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'hairTypes' | 'concerns' | 'retailers';
+interface Filters { cats: string[]; brands: string[]; price: number | null; minRating: number; finishes: string[]; aesthetics: string[]; skinTypes: string[]; hairTypes: string[]; concerns: string[]; retailers: string[]; notes: string[]; families: string[] }
+const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finishes: [], aesthetics: [], skinTypes: [], hairTypes: [], concerns: [], retailers: [], notes: [], families: [] };
+type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'hairTypes' | 'concerns' | 'retailers' | 'notes' | 'families';
 
 export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }) {
   const { following, actions, boards } = useStore();
@@ -53,8 +54,8 @@ export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }
 export default function DiscoverPage() {
   const { users, looks, boards, stats, products: catalog, me } = useStore();
   const BRANDS = uniq(catalog.map(p => p.brand).filter(Boolean));
-  const SKIN_TYPES = uniq(catalog.flatMap(p => p.skincare?.skinTypes ?? []));
-  const HAIR_TYPES = uniq(catalog.flatMap(p => p.haircare?.hairTypes ?? []));
+  const SKIN_TYPES = uniq(catalog.flatMap(listedSkinTypes));
+  const HAIR_TYPES = uniq(catalog.flatMap(listedHairTypes));
   const RETAILERS = uniq(catalog.flatMap(p => (p.retailers ?? []).map(r => r.name)));
   const initialQ = new URLSearchParams(window.location.search).get('q') ?? '';
   const [q, setQ] = useState(initialQ);
@@ -62,26 +63,31 @@ export default function DiscoverPage() {
   const [f, setF] = useState<Filters>(EMPTY);
   const [showF, setShowF] = useState(false);
   const [dom, setDom] = useState<DomainFilter>('all');
-  const CONCERNS = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => [...(p.skincare?.concerns ?? []), ...(p.haircare?.concerns ?? [])]));
+  const NOTES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedNotes));
+  const FAMILIES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => p.listingDetails?.fragranceFamily ?? []));
+  const CONCERNS = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedConcerns));
   const [, nav] = useLocation();
-  const pickDom = (d: DomainFilter) => { setDom(d); setF((x) => ({ ...x, cats: x.cats.filter((c) => catsFor(d).includes(c)), finishes: d === 'all' || d === 'makeup' ? x.finishes : [], aesthetics: d === 'all' || d === 'makeup' ? x.aesthetics : [], skinTypes: d === 'all' || d === 'skincare' ? x.skinTypes : [], hairTypes: d === 'all' || d === 'haircare' ? x.hairTypes : [], concerns: [] })); };
-  const activeCount = f.cats.length + f.brands.length + (f.price !== null ? 1 : 0) + (f.minRating ? 1 : 0) + f.finishes.length + f.aesthetics.length + f.skinTypes.length + f.hairTypes.length + f.concerns.length + f.retailers.length;
+  const pickDom = (d: DomainFilter) => { setDom(d); setF((x) => ({ ...x, cats: x.cats.filter((c) => catsFor(d).includes(c)), finishes: d === 'all' || d === 'makeup' ? x.finishes : [], aesthetics: d === 'all' || d === 'makeup' ? x.aesthetics : [], skinTypes: d === 'all' || d === 'skincare' || d === 'makeup' ? x.skinTypes : [], hairTypes: d === 'all' || d === 'haircare' ? x.hairTypes : [], concerns: [], notes: d === 'all' || d === 'fragrance' ? x.notes : [], families: d === 'all' || d === 'fragrance' ? x.families : [] })); };
+  const activeCount = f.cats.length + f.brands.length + (f.price !== null ? 1 : 0) + (f.minRating ? 1 : 0) + f.finishes.length + f.aesthetics.length + f.skinTypes.length + f.hairTypes.length + f.concerns.length + f.retailers.length + f.notes.length + f.families.length;
 
   const ql = q.trim().toLowerCase();
   const products = useMemo(() => catalog.filter((p) => {
     if (!inDomain(p, dom)) return false;
     const sk = p.skincare;
     const hair = p.haircare;
-    if (ql && !`${p.brand} ${p.name} ${p.type} ${p.category} ${getProductDomain(p)} ${p.fragranceNotes?.join(' ') ?? ''} ${getProductDomain(p) === 'makeup' ? p.finish : ''} ${p.aesthetics.join(' ')} ${sk ? [...sk.skinTypes, ...sk.concerns, ...sk.keyIngredients, sk.texture].join(' ') : ''} ${hair ? [...hair.hairTypes, ...hair.concerns, ...hair.keyIngredients, hair.texture].join(' ') : ''}`.toLowerCase().includes(ql)) return false;
+    const listingMatch = Object.values(p.listingDetails ?? {}).flat().join(' ').toLowerCase().includes(ql);
+    if (ql && !listingMatch && !`${p.brand} ${p.name} ${p.type} ${p.category} ${getProductDomain(p)} ${p.fragranceNotes?.join(' ') ?? ''} ${getProductDomain(p) === 'makeup' ? p.finish : ''} ${p.aesthetics.join(' ')} ${sk ? [...sk.skinTypes, ...sk.concerns, ...sk.keyIngredients, sk.texture].join(' ') : ''} ${hair ? [...hair.hairTypes, ...hair.concerns, ...hair.keyIngredients, hair.texture].join(' ') : ''}`.toLowerCase().includes(ql)) return false;
     if (f.cats.length && !f.cats.includes(p.category)) return false;
     if (f.brands.length && !f.brands.includes(p.brand)) return false;
     if (f.price !== null) { const r = PRICES[f.price]; if (p.priceKnown === false || (p.currency && p.currency !== 'USD') || p.price < r.min || p.price >= r.max) return false; }
     if (f.minRating && stats(p.id).avg < f.minRating) return false;
     if (f.finishes.length && (getProductDomain(p) !== 'makeup' || !f.finishes.includes(p.finish))) return false;
     if (f.aesthetics.length && !p.aesthetics.some((a) => f.aesthetics.includes(a))) return false;
-    if (f.skinTypes.length && !(sk?.skinTypes ?? []).some((x) => x === 'All skin types' || f.skinTypes.includes(x))) return false;
-    if (f.hairTypes.length && !(hair?.hairTypes ?? []).some(x => x === 'All hair types' || f.hairTypes.includes(x))) return false;
-    if (f.concerns.length && ![...(sk?.concerns ?? []), ...(hair?.concerns ?? [])].some((x) => f.concerns.includes(x))) return false;
+    if (f.skinTypes.length && !listedSkinTypes(p).some((x) => x === 'All skin types' || f.skinTypes.includes(x))) return false;
+    if (f.hairTypes.length && !listedHairTypes(p).some(x => x === 'All hair types' || f.hairTypes.includes(x))) return false;
+    if (f.concerns.length && !listedConcerns(p).some((x) => f.concerns.includes(x))) return false;
+    if (f.notes.length && !listedNotes(p).some(x => f.notes.includes(x))) return false;
+    if (f.families.length && !(p.listingDetails?.fragranceFamily ?? []).some(x => f.families.includes(x))) return false;
     if (f.retailers.length && !(p.retailers ?? []).some((r) => f.retailers.includes(r.name))) return false;
     return true;
   }), [ql, f, stats, dom, catalog]);
@@ -151,7 +157,7 @@ export default function DiscoverPage() {
             <>
               {activeCount > 0 && (
                 <div className="mb-4 flex flex-wrap items-center gap-2">
-                  {[...f.cats, ...f.brands, ...f.finishes, ...f.aesthetics, ...f.skinTypes, ...f.hairTypes, ...f.concerns, ...f.retailers].map((x) => <Tag key={x}>{x}</Tag>)}
+                  {[...f.cats, ...f.brands, ...f.finishes, ...f.aesthetics, ...f.skinTypes, ...f.hairTypes, ...f.concerns, ...f.retailers, ...f.notes, ...f.families].map((x) => <Tag key={x}>{x}</Tag>)}
                   {f.price !== null && <Tag tone="butter">{PRICES[f.price].l}</Tag>}
                   {f.minRating > 0 && <Tag tone="sage">{f.minRating}+ stars</Tag>}
                   <button onClick={() => setF(EMPTY)} className="min-h-9 px-1 text-[12px] font-semibold underline underline-offset-4" data-testid="button-clear-filters">Clear</button>
@@ -181,8 +187,10 @@ export default function DiscoverPage() {
         <div className="mt-2"><DomainToggle value={dom} onChange={pickDom} testPrefix="filters" /></div>
         <FGroup title={dom === 'haircare' ? 'Haircare type' : dom === 'skincare' ? 'Skincare type' : dom === 'makeup' ? 'Makeup category' : 'Category'}>{catsFor(dom).map((c) => <Chip key={c} active={f.cats.includes(c)} onClick={() => toggle('cats', c)} testId={`chip-f-cat-${c}`}>{c}</Chip>)}</FGroup>
         {(dom === 'all' || dom === 'makeup') && <FGroup title="Makeup finish">{FINISHES.map((c) => <Chip key={c} active={f.finishes.includes(c)} onClick={() => toggle('finishes', c)} className="capitalize" testId={`chip-f-finish-${c}`}>{c}</Chip>)}</FGroup>}
-        {(dom === 'all' || dom === 'skincare') && SKIN_TYPES.length > 0 && <FGroup title="Skin type">{SKIN_TYPES.map((c) => <Chip key={c} active={f.skinTypes.includes(c)} onClick={() => toggle('skinTypes', c)} testId={`chip-f-skintype-${c}`}>{c}</Chip>)}</FGroup>}
+        {(dom === 'all' || dom === 'skincare' || dom === 'makeup') && SKIN_TYPES.length > 0 && <FGroup title="Skin type">{SKIN_TYPES.map((c) => <Chip key={c} active={f.skinTypes.includes(c)} onClick={() => toggle('skinTypes', c)} testId={`chip-f-skintype-${c}`}>{c}</Chip>)}</FGroup>}
         {(dom === 'all' || dom === 'haircare') && HAIR_TYPES.length > 0 && <FGroup title="Hair type">{HAIR_TYPES.map((c) => <Chip key={c} active={f.hairTypes.includes(c)} onClick={() => toggle('hairTypes', c)} testId={`chip-f-hairtype-${c}`}>{c}</Chip>)}</FGroup>}
+        {(dom === 'all' || dom === 'fragrance') && FAMILIES.length > 0 && <FGroup title="Fragrance family">{FAMILIES.map(c => <Chip key={c} active={f.families.includes(c)} onClick={() => toggle('families', c)} testId={`chip-f-family-${c}`}>{c}</Chip>)}</FGroup>}
+        {(dom === 'all' || dom === 'fragrance') && NOTES.length > 0 && <FGroup title="Fragrance notes">{NOTES.map(c => <Chip key={c} active={f.notes.includes(c)} onClick={() => toggle('notes', c)} testId={`chip-f-note-${c}`}>{c}</Chip>)}</FGroup>}
         {CONCERNS.length > 0 && <FGroup title={dom === 'haircare' ? 'Hair concern' : dom === 'skincare' ? 'Skin concern' : 'Product concern'}>{CONCERNS.map((c) => <Chip key={c} active={f.concerns.includes(c)} onClick={() => toggle('concerns', c)} testId={`chip-f-concern-${c}`}>{c}</Chip>)}</FGroup>}
         {RETAILERS.length > 0 && <FGroup title="Sold at">{RETAILERS.map((c) => <Chip key={c} active={f.retailers.includes(c)} onClick={() => toggle('retailers', c)} testId={`chip-f-retailer-${c}`}>{c}</Chip>)}</FGroup>}
         <FGroup title="Price">{PRICES.map((p, i) => <Chip key={p.l} active={f.price === i} onClick={() => setF((x) => ({ ...x, price: x.price === i ? null : i }))} testId={`chip-f-price-${i}`}>{p.l}</Chip>)}</FGroup>

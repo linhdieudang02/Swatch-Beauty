@@ -8,6 +8,74 @@
 import * as zod from 'zod';
 
 
+export const listProductListingDetailsResponseDetailsSkinTypesItemMax = 80;
+
+export const listProductListingDetailsResponseDetailsSkinTypesMax = 12;
+
+export const listProductListingDetailsResponseDetailsHairTypesItemMax = 80;
+
+export const listProductListingDetailsResponseDetailsHairTypesMax = 15;
+
+export const listProductListingDetailsResponseDetailsConcernsItemMax = 100;
+
+export const listProductListingDetailsResponseDetailsConcernsMax = 25;
+
+export const listProductListingDetailsResponseDetailsKeyIngredientsItemMax = 100;
+
+export const listProductListingDetailsResponseDetailsKeyIngredientsMax = 30;
+
+export const listProductListingDetailsResponseDetailsFragranceNotesItemMax = 80;
+
+export const listProductListingDetailsResponseDetailsFragranceNotesMax = 30;
+
+export const listProductListingDetailsResponseDetailsFragranceFamilyItemMax = 80;
+
+export const listProductListingDetailsResponseDetailsFragranceFamilyMax = 10;
+
+export const listProductListingDetailsResponseDetailsTopNotesItemMax = 80;
+
+export const listProductListingDetailsResponseDetailsTopNotesMax = 20;
+
+export const listProductListingDetailsResponseDetailsHeartNotesItemMax = 80;
+
+export const listProductListingDetailsResponseDetailsHeartNotesMax = 20;
+
+export const listProductListingDetailsResponseDetailsBaseNotesItemMax = 80;
+
+export const listProductListingDetailsResponseDetailsBaseNotesMax = 20;
+
+export const listProductListingDetailsResponseEvidenceItemQuoteMax = 600;
+
+
+
+export const ListProductListingDetailsResponseItem = zod.object({
+  "id": zod.string(),
+  "details": zod.object({
+  "skinTypes": zod.array(zod.string().max(listProductListingDetailsResponseDetailsSkinTypesItemMax)).max(listProductListingDetailsResponseDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(listProductListingDetailsResponseDetailsHairTypesItemMax)).max(listProductListingDetailsResponseDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(listProductListingDetailsResponseDetailsConcernsItemMax)).max(listProductListingDetailsResponseDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(listProductListingDetailsResponseDetailsKeyIngredientsItemMax)).max(listProductListingDetailsResponseDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(listProductListingDetailsResponseDetailsFragranceNotesItemMax)).max(listProductListingDetailsResponseDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(listProductListingDetailsResponseDetailsFragranceFamilyItemMax)).max(listProductListingDetailsResponseDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(listProductListingDetailsResponseDetailsTopNotesItemMax)).max(listProductListingDetailsResponseDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(listProductListingDetailsResponseDetailsHeartNotesItemMax)).max(listProductListingDetailsResponseDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(listProductListingDetailsResponseDetailsBaseNotesItemMax)).max(listProductListingDetailsResponseDetailsBaseNotesMax).optional()
+}),
+  "evidence": zod.array(zod.object({
+  "field": zod.enum(['skinTypes', 'hairTypes', 'concerns', 'keyIngredients', 'fragranceNotes', 'fragranceFamily', 'topNotes', 'heartNotes', 'baseNotes']),
+  "values": zod.array(zod.string()),
+  "sourceUrl": zod.string(),
+  "checkedAt": zod.string(),
+  "quote": zod.string().max(listProductListingDetailsResponseEvidenceItemQuoteMax)
+})),
+  "status": zod.enum(['enriched', 'partial', 'blocked', 'unavailable', 'no_source', 'identity_mismatch']),
+  "warnings": zod.array(zod.string()),
+  "attemptedUrl": zod.string().optional(),
+  "checkedAt": zod.string()
+})
+export const ListProductListingDetailsResponse = zod.array(ListProductListingDetailsResponseItem)
+
+
 /**
  * @summary Public account setup and email delivery availability
  */
@@ -610,6 +678,42 @@ export const listProductCatalogResponseOneFragranceNotesItemMax = 80;
 
 export const listProductCatalogResponseOneFragranceNotesMax = 20;
 
+export const listProductCatalogResponseOneListingDetailsSkinTypesItemMax = 80;
+
+export const listProductCatalogResponseOneListingDetailsSkinTypesMax = 12;
+
+export const listProductCatalogResponseOneListingDetailsHairTypesItemMax = 80;
+
+export const listProductCatalogResponseOneListingDetailsHairTypesMax = 15;
+
+export const listProductCatalogResponseOneListingDetailsConcernsItemMax = 100;
+
+export const listProductCatalogResponseOneListingDetailsConcernsMax = 25;
+
+export const listProductCatalogResponseOneListingDetailsKeyIngredientsItemMax = 100;
+
+export const listProductCatalogResponseOneListingDetailsKeyIngredientsMax = 30;
+
+export const listProductCatalogResponseOneListingDetailsFragranceNotesItemMax = 80;
+
+export const listProductCatalogResponseOneListingDetailsFragranceNotesMax = 30;
+
+export const listProductCatalogResponseOneListingDetailsFragranceFamilyItemMax = 80;
+
+export const listProductCatalogResponseOneListingDetailsFragranceFamilyMax = 10;
+
+export const listProductCatalogResponseOneListingDetailsTopNotesItemMax = 80;
+
+export const listProductCatalogResponseOneListingDetailsTopNotesMax = 20;
+
+export const listProductCatalogResponseOneListingDetailsHeartNotesItemMax = 80;
+
+export const listProductCatalogResponseOneListingDetailsHeartNotesMax = 20;
+
+export const listProductCatalogResponseOneListingDetailsBaseNotesItemMax = 80;
+
+export const listProductCatalogResponseOneListingDetailsBaseNotesMax = 20;
+
 
 
 export const ListProductCatalogResponseItem = zod.object({
@@ -653,7 +757,18 @@ export const ListProductCatalogResponseItem = zod.object({
   "texture": zod.string().max(listProductCatalogResponseOneHaircareTextureMax),
   "size": zod.string().max(listProductCatalogResponseOneHaircareSizeMax)
 }).optional(),
-  "fragranceNotes": zod.array(zod.string().min(1).max(listProductCatalogResponseOneFragranceNotesItemMax)).max(listProductCatalogResponseOneFragranceNotesMax).optional()
+  "fragranceNotes": zod.array(zod.string().min(1).max(listProductCatalogResponseOneFragranceNotesItemMax)).max(listProductCatalogResponseOneFragranceNotesMax).optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsSkinTypesItemMax)).max(listProductCatalogResponseOneListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsHairTypesItemMax)).max(listProductCatalogResponseOneListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsConcernsItemMax)).max(listProductCatalogResponseOneListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsKeyIngredientsItemMax)).max(listProductCatalogResponseOneListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsFragranceNotesItemMax)).max(listProductCatalogResponseOneListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsFragranceFamilyItemMax)).max(listProductCatalogResponseOneListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsTopNotesItemMax)).max(listProductCatalogResponseOneListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsHeartNotesItemMax)).max(listProductCatalogResponseOneListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(listProductCatalogResponseOneListingDetailsBaseNotesItemMax)).max(listProductCatalogResponseOneListingDetailsBaseNotesMax).optional()
+}).optional()
 }).and(zod.object({
   "id": zod.string(),
   "baseRating": zod.number(),
@@ -741,6 +856,42 @@ export const registerCatalogProductBodyProductFragranceNotesItemMax = 80;
 
 export const registerCatalogProductBodyProductFragranceNotesMax = 20;
 
+export const registerCatalogProductBodyProductListingDetailsSkinTypesItemMax = 80;
+
+export const registerCatalogProductBodyProductListingDetailsSkinTypesMax = 12;
+
+export const registerCatalogProductBodyProductListingDetailsHairTypesItemMax = 80;
+
+export const registerCatalogProductBodyProductListingDetailsHairTypesMax = 15;
+
+export const registerCatalogProductBodyProductListingDetailsConcernsItemMax = 100;
+
+export const registerCatalogProductBodyProductListingDetailsConcernsMax = 25;
+
+export const registerCatalogProductBodyProductListingDetailsKeyIngredientsItemMax = 100;
+
+export const registerCatalogProductBodyProductListingDetailsKeyIngredientsMax = 30;
+
+export const registerCatalogProductBodyProductListingDetailsFragranceNotesItemMax = 80;
+
+export const registerCatalogProductBodyProductListingDetailsFragranceNotesMax = 30;
+
+export const registerCatalogProductBodyProductListingDetailsFragranceFamilyItemMax = 80;
+
+export const registerCatalogProductBodyProductListingDetailsFragranceFamilyMax = 10;
+
+export const registerCatalogProductBodyProductListingDetailsTopNotesItemMax = 80;
+
+export const registerCatalogProductBodyProductListingDetailsTopNotesMax = 20;
+
+export const registerCatalogProductBodyProductListingDetailsHeartNotesItemMax = 80;
+
+export const registerCatalogProductBodyProductListingDetailsHeartNotesMax = 20;
+
+export const registerCatalogProductBodyProductListingDetailsBaseNotesItemMax = 80;
+
+export const registerCatalogProductBodyProductListingDetailsBaseNotesMax = 20;
+
 export const registerCatalogProductBodySourceUrlsItemMax = 2048;
 
 export const registerCatalogProductBodySourceUrlsMax = 3;
@@ -789,7 +940,18 @@ export const RegisterCatalogProductBody = zod.object({
   "texture": zod.string().max(registerCatalogProductBodyProductHaircareTextureMax),
   "size": zod.string().max(registerCatalogProductBodyProductHaircareSizeMax)
 }).optional(),
-  "fragranceNotes": zod.array(zod.string().min(1).max(registerCatalogProductBodyProductFragranceNotesItemMax)).max(registerCatalogProductBodyProductFragranceNotesMax).optional()
+  "fragranceNotes": zod.array(zod.string().min(1).max(registerCatalogProductBodyProductFragranceNotesItemMax)).max(registerCatalogProductBodyProductFragranceNotesMax).optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsSkinTypesItemMax)).max(registerCatalogProductBodyProductListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsHairTypesItemMax)).max(registerCatalogProductBodyProductListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsConcernsItemMax)).max(registerCatalogProductBodyProductListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsKeyIngredientsItemMax)).max(registerCatalogProductBodyProductListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsFragranceNotesItemMax)).max(registerCatalogProductBodyProductListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsFragranceFamilyItemMax)).max(registerCatalogProductBodyProductListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsTopNotesItemMax)).max(registerCatalogProductBodyProductListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsHeartNotesItemMax)).max(registerCatalogProductBodyProductListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(registerCatalogProductBodyProductListingDetailsBaseNotesItemMax)).max(registerCatalogProductBodyProductListingDetailsBaseNotesMax).optional()
+}).optional()
 }),
   "sourceUrls": zod.array(zod.string().max(registerCatalogProductBodySourceUrlsItemMax)).max(registerCatalogProductBodySourceUrlsMax).optional(),
   "confirmDistinct": zod.boolean().optional()
@@ -871,6 +1033,42 @@ export const registerCatalogProductResponseOneProductOneFragranceNotesItemMax = 
 
 export const registerCatalogProductResponseOneProductOneFragranceNotesMax = 20;
 
+export const registerCatalogProductResponseOneProductOneListingDetailsSkinTypesItemMax = 80;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsSkinTypesMax = 12;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsHairTypesItemMax = 80;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsHairTypesMax = 15;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsConcernsItemMax = 100;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsConcernsMax = 25;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsKeyIngredientsItemMax = 100;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsKeyIngredientsMax = 30;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsFragranceNotesItemMax = 80;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsFragranceNotesMax = 30;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsFragranceFamilyItemMax = 80;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsFragranceFamilyMax = 10;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsTopNotesItemMax = 80;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsTopNotesMax = 20;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsHeartNotesItemMax = 80;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsHeartNotesMax = 20;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsBaseNotesItemMax = 80;
+
+export const registerCatalogProductResponseOneProductOneListingDetailsBaseNotesMax = 20;
+
 
 
 export const RegisterCatalogProductResponse = zod.object({
@@ -916,7 +1114,18 @@ export const RegisterCatalogProductResponse = zod.object({
   "texture": zod.string().max(registerCatalogProductResponseOneProductOneHaircareTextureMax),
   "size": zod.string().max(registerCatalogProductResponseOneProductOneHaircareSizeMax)
 }).optional(),
-  "fragranceNotes": zod.array(zod.string().min(1).max(registerCatalogProductResponseOneProductOneFragranceNotesItemMax)).max(registerCatalogProductResponseOneProductOneFragranceNotesMax).optional()
+  "fragranceNotes": zod.array(zod.string().min(1).max(registerCatalogProductResponseOneProductOneFragranceNotesItemMax)).max(registerCatalogProductResponseOneProductOneFragranceNotesMax).optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsSkinTypesItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsHairTypesItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsConcernsItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsKeyIngredientsItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsFragranceNotesItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsFragranceFamilyItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsTopNotesItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsHeartNotesItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(registerCatalogProductResponseOneProductOneListingDetailsBaseNotesItemMax)).max(registerCatalogProductResponseOneProductOneListingDetailsBaseNotesMax).optional()
+}).optional()
 }).and(zod.object({
   "id": zod.string(),
   "baseRating": zod.number(),
@@ -1021,6 +1230,42 @@ export const findCatalogMatchesResponseExactProductOneFragranceNotesItemMax = 80
 
 export const findCatalogMatchesResponseExactProductOneFragranceNotesMax = 20;
 
+export const findCatalogMatchesResponseExactProductOneListingDetailsSkinTypesItemMax = 80;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsSkinTypesMax = 12;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsHairTypesItemMax = 80;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsHairTypesMax = 15;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsConcernsItemMax = 100;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsConcernsMax = 25;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsKeyIngredientsItemMax = 100;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsKeyIngredientsMax = 30;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsFragranceNotesItemMax = 80;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsFragranceNotesMax = 30;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsFragranceFamilyItemMax = 80;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsFragranceFamilyMax = 10;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsTopNotesItemMax = 80;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsTopNotesMax = 20;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsHeartNotesItemMax = 80;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsHeartNotesMax = 20;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsBaseNotesItemMax = 80;
+
+export const findCatalogMatchesResponseExactProductOneListingDetailsBaseNotesMax = 20;
+
 export const findCatalogMatchesResponseCandidatesItemProductOneNameMax = 300;
 
 export const findCatalogMatchesResponseCandidatesItemProductOneBrandMax = 300;
@@ -1097,6 +1342,42 @@ export const findCatalogMatchesResponseCandidatesItemProductOneFragranceNotesIte
 
 export const findCatalogMatchesResponseCandidatesItemProductOneFragranceNotesMax = 20;
 
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsSkinTypesItemMax = 80;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsSkinTypesMax = 12;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHairTypesItemMax = 80;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHairTypesMax = 15;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsConcernsItemMax = 100;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsConcernsMax = 25;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsKeyIngredientsItemMax = 100;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsKeyIngredientsMax = 30;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceNotesItemMax = 80;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceNotesMax = 30;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceFamilyItemMax = 80;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceFamilyMax = 10;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsTopNotesItemMax = 80;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsTopNotesMax = 20;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHeartNotesItemMax = 80;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHeartNotesMax = 20;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsBaseNotesItemMax = 80;
+
+export const findCatalogMatchesResponseCandidatesItemProductOneListingDetailsBaseNotesMax = 20;
+
 
 
 export const FindCatalogMatchesResponse = zod.object({
@@ -1143,7 +1424,18 @@ export const FindCatalogMatchesResponse = zod.object({
   "texture": zod.string().max(findCatalogMatchesResponseExactProductOneHaircareTextureMax),
   "size": zod.string().max(findCatalogMatchesResponseExactProductOneHaircareSizeMax)
 }).optional(),
-  "fragranceNotes": zod.array(zod.string().min(1).max(findCatalogMatchesResponseExactProductOneFragranceNotesItemMax)).max(findCatalogMatchesResponseExactProductOneFragranceNotesMax).optional()
+  "fragranceNotes": zod.array(zod.string().min(1).max(findCatalogMatchesResponseExactProductOneFragranceNotesItemMax)).max(findCatalogMatchesResponseExactProductOneFragranceNotesMax).optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsSkinTypesItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsHairTypesItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsConcernsItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsKeyIngredientsItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsFragranceNotesItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsFragranceFamilyItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsTopNotesItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsHeartNotesItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(findCatalogMatchesResponseExactProductOneListingDetailsBaseNotesItemMax)).max(findCatalogMatchesResponseExactProductOneListingDetailsBaseNotesMax).optional()
+}).optional()
 }).and(zod.object({
   "id": zod.string(),
   "baseRating": zod.number(),
@@ -1193,7 +1485,18 @@ export const FindCatalogMatchesResponse = zod.object({
   "texture": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneHaircareTextureMax),
   "size": zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneHaircareSizeMax)
 }).optional(),
-  "fragranceNotes": zod.array(zod.string().min(1).max(findCatalogMatchesResponseCandidatesItemProductOneFragranceNotesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneFragranceNotesMax).optional()
+  "fragranceNotes": zod.array(zod.string().min(1).max(findCatalogMatchesResponseCandidatesItemProductOneFragranceNotesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneFragranceNotesMax).optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsSkinTypesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHairTypesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsConcernsItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsKeyIngredientsItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceNotesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceFamilyItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsTopNotesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHeartNotesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsBaseNotesItemMax)).max(findCatalogMatchesResponseCandidatesItemProductOneListingDetailsBaseNotesMax).optional()
+}).optional()
 }).and(zod.object({
   "id": zod.string(),
   "baseRating": zod.number(),
@@ -1216,6 +1519,42 @@ export const PreviewProductLinkBody = zod.object({
 
 export const previewProductLinkResponsePriceMin = 0;
 
+export const previewProductLinkResponseListingDetailsSkinTypesItemMax = 80;
+
+export const previewProductLinkResponseListingDetailsSkinTypesMax = 12;
+
+export const previewProductLinkResponseListingDetailsHairTypesItemMax = 80;
+
+export const previewProductLinkResponseListingDetailsHairTypesMax = 15;
+
+export const previewProductLinkResponseListingDetailsConcernsItemMax = 100;
+
+export const previewProductLinkResponseListingDetailsConcernsMax = 25;
+
+export const previewProductLinkResponseListingDetailsKeyIngredientsItemMax = 100;
+
+export const previewProductLinkResponseListingDetailsKeyIngredientsMax = 30;
+
+export const previewProductLinkResponseListingDetailsFragranceNotesItemMax = 80;
+
+export const previewProductLinkResponseListingDetailsFragranceNotesMax = 30;
+
+export const previewProductLinkResponseListingDetailsFragranceFamilyItemMax = 80;
+
+export const previewProductLinkResponseListingDetailsFragranceFamilyMax = 10;
+
+export const previewProductLinkResponseListingDetailsTopNotesItemMax = 80;
+
+export const previewProductLinkResponseListingDetailsTopNotesMax = 20;
+
+export const previewProductLinkResponseListingDetailsHeartNotesItemMax = 80;
+
+export const previewProductLinkResponseListingDetailsHeartNotesMax = 20;
+
+export const previewProductLinkResponseListingDetailsBaseNotesItemMax = 80;
+
+export const previewProductLinkResponseListingDetailsBaseNotesMax = 20;
+
 
 
 export const PreviewProductLinkResponse = zod.object({
@@ -1228,7 +1567,18 @@ export const PreviewProductLinkResponse = zod.object({
   "description": zod.string().optional(),
   "image": zod.string().optional(),
   "price": zod.number().min(previewProductLinkResponsePriceMin).optional(),
-  "currency": zod.string().optional()
+  "currency": zod.string().optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(previewProductLinkResponseListingDetailsSkinTypesItemMax)).max(previewProductLinkResponseListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(previewProductLinkResponseListingDetailsHairTypesItemMax)).max(previewProductLinkResponseListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(previewProductLinkResponseListingDetailsConcernsItemMax)).max(previewProductLinkResponseListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(previewProductLinkResponseListingDetailsKeyIngredientsItemMax)).max(previewProductLinkResponseListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(previewProductLinkResponseListingDetailsFragranceNotesItemMax)).max(previewProductLinkResponseListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(previewProductLinkResponseListingDetailsFragranceFamilyItemMax)).max(previewProductLinkResponseListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(previewProductLinkResponseListingDetailsTopNotesItemMax)).max(previewProductLinkResponseListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(previewProductLinkResponseListingDetailsHeartNotesItemMax)).max(previewProductLinkResponseListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(previewProductLinkResponseListingDetailsBaseNotesItemMax)).max(previewProductLinkResponseListingDetailsBaseNotesMax).optional()
+}).optional()
 })
 
 

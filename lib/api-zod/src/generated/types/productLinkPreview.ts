@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ProductLinkPreviewStatus } from './productLinkPreviewStatus';
+import type { ProductListingTags } from './productListingTags';
 
 export interface ProductLinkPreview {
   url: string;
@@ -19,4 +20,5 @@ export interface ProductLinkPreview {
   /** @minimum 0 */
   price?: number;
   currency?: string;
+  listingDetails?: ProductListingTags;
 }

@@ -12,6 +12,7 @@ import type { CatalogProductInputFinish } from './catalogProductInputFinish';
 import type { CatalogRetailer } from './catalogRetailer';
 import type { CatalogShade } from './catalogShade';
 import type { CatalogSkincareDetails } from './catalogSkincareDetails';
+import type { ProductListingTags } from './productListingTags';
 
 export interface CatalogProductInput {
   /**
@@ -62,4 +63,5 @@ export interface CatalogProductInput {
      * @items.maxLength 80
      */
   fragranceNotes?: string[];
+  listingDetails?: ProductListingTags;
 }

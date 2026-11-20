@@ -2,3 +2,4 @@
 - [Profile recommendation boundaries](profile-recommendations.md) — use explicit listing metadata for products; use body type for finding similar profiles, not product fit.
 - [Subagent session authority](subagent-authority.md) — an authority mismatch requires a fresh named helper; awaiting the rejected follow-up repeats the error.
 - [Better Auth email failures](better-auth-delivery.md) — signup can return success after post-commit verification delivery fails; surface that separately.
+- [Public listing caveats](listing-source-caveats.md) — brand pages can default to sample prices and mix note labels with navigation or explanations.

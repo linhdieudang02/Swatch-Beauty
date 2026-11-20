@@ -8,7 +8,7 @@ import { useUser } from './auth-client';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
-import { getListProductCatalogQueryKey, useListProductCatalog, useListProductMetadataOverrides, useRegisterCatalogProduct, type CatalogProduct } from '@workspace/api-client-react';
+import { getListProductCatalogQueryKey, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, type CatalogProduct } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
 
@@ -100,6 +100,7 @@ function useStoreValue() {
   latestState.current = s;
   const queryClient = useQueryClient();
   const catalog = useListProductCatalog({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
+  const listings = useListProductListingDetails({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
   const overrides = useListProductMetadataOverrides({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
   const register = useRegisterCatalogProduct();
   const setS: Dispatch<SetStateAction<State>> = useCallback((value) => {
@@ -130,8 +131,15 @@ function useStoreValue() {
       }
       merged.set(o.id, next);
     }
+    for (const record of listings.data ?? []) {
+      const p = merged.get(record.id);
+      if (!p) continue;
+      merged.set(record.id, { ...p, listingRecord: record,
+        listingDetails: { ...p.listingDetails, ...record.details },
+        fragranceNotes: record.details.fragranceNotes?.length ? record.details.fragranceNotes : p.fragranceNotes });
+    }
     return [...merged.values()];
-  }, [s.customProducts, catalog.data, overrides.data]);
+  }, [s.customProducts, catalog.data, overrides.data, listings.data]);
   const sharedIds = useMemo(() => new Set([...PRODUCTS.map(p => p.id), ...(catalog.data ?? []).map(p => p.id)]), [catalog.data]);
   const isSharedProduct = useCallback((id: string) => sharedIds.has(id), [sharedIds]);
   const productMap = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])) as Record<string, Product>, [products]);

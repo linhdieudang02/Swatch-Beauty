@@ -1,5 +1,6 @@
 import type { Product, User } from './data';
 import type { ProfileTraits } from './profile-traits';
+import { listedHairTypes, listedNotes, listedSkinTypes } from './listing-tags';
 
 export interface ProductRecommendation {
   product: Product;
@@ -35,8 +36,8 @@ export function recommendProducts(products: Product[], traits?: ProfileTraits): 
     let score = 0;
     const reasons: string[] = [];
     const skinProfile = traits?.skinType;
-    if (skinProfile && known(skinProfile) && product.skincare?.skinTypes.length) {
-      const skinTypes = product.skincare.skinTypes.map(normalize);
+    if (skinProfile && known(skinProfile) && listedSkinTypes(product).length) {
+      const skinTypes = listedSkinTypes(product).map(normalize);
       if (skinTypes.includes(normalize(skinProfile))) {
         score += 5;
         reasons.push(`Listed for ${skinProfile.toLowerCase()} skin`);
@@ -46,8 +47,8 @@ export function recommendProducts(products: Product[], traits?: ProfileTraits): 
       }
     }
     const hairProfile = traits?.hairType;
-    if (hairProfile && known(hairProfile) && product.haircare?.hairTypes.length) {
-      const hairTypes = product.haircare.hairTypes.map(normalize);
+    if (hairProfile && known(hairProfile) && listedHairTypes(product).length) {
+      const hairTypes = listedHairTypes(product).map(normalize);
       if (hairTypes.includes(profileHairType(hairProfile))) {
         score += 5;
         reasons.push(`Listed for ${profileHairType(hairProfile)} hair`);
@@ -57,7 +58,7 @@ export function recommendProducts(products: Product[], traits?: ProfileTraits): 
       }
     }
     const profileNotes = new Set(notes(traits?.fragranceNotes));
-    const matchedNotes = (product.fragranceNotes ?? []).filter((note) => profileNotes.has(normalize(note)));
+    const matchedNotes = listedNotes(product).filter((note) => profileNotes.has(normalize(note)));
     if (matchedNotes.length) {
       score += Math.min(matchedNotes.length, 3) * 4;
       reasons.push(`Matches notes: ${matchedNotes.join(', ')}`);

@@ -1,3 +1,4 @@
+import productListingRouter from './product-listing';
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import productLinksRouter from "./product-links";
@@ -10,6 +11,7 @@ import authConfigRouter from "./auth-config";
 
 const router: IRouter = Router();
 
+router.use(productListingRouter);
 router.use(healthRouter);
 router.use(authConfigRouter);
 router.use(productLinksRouter);

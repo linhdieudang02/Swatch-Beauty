@@ -1,0 +1,102 @@
+{
+  "checkedAt": "2026-11-20",
+  "method": "Public brand pages fetched with web extraction; only explicitly listed facts transcribed",
+  "products": [
+    {
+      "sourceUrl": "https://phlur.com/products/missing-person-50ml",
+      "name": "Missing Person", "brand": "PHLUR",
+      "image": "https://phlur.com/cdn/shop/products/1-PHLUR_PDP_MissingPerson_EDP_CapOn.jpg?v=1659480801&width=1946",
+      "fields": {"fragranceFamily":"Floral Musk","topNotes":"Skin Musk, Bergamot Nectar, Sheer Jasmine","heartNotes":"Fresh Cyclamen, Neroli Blossom, Orange Flower","baseNotes":"Sandalwood Australia Oil, Blonde Wood, White Musk"}
+    },
+    {
+      "sourceUrl": "https://phlur.com/products/father-figure-50ml",
+      "name": "Father Figure", "brand": "PHLUR",
+      "image": "https://phlur.com/cdn/shop/files/FatherFigure-50mL_6ab972d7-e860-4603-81e6-8f14cbaae348.jpg?v=1706155477&width=600",
+      "fields": {"fragranceFamily":"Woody Fresh","topNotes":"Waterlily, Lush Fig, Cassis Buds","heartNotes":"Orris Root, Iris Flower, Jasmine Dew","baseNotes":"Skin Musks, Vanilla Madagascar, Patchouli Leaf, Sandalwood"}
+    },
+    {
+      "sourceUrl": "https://phlur.com/products/vanilla-skin-perfume",
+      "name": "Vanilla Skin", "brand": "PHLUR",
+      "image": "https://phlur.com/cdn/shop/files/1-PHLUR_PDP_VanillaSkin_EDP_50ml_CapOn.jpg?v=1718657757&width=600",
+      "fields": {"fragranceFamily":"Woody Gourmand","topNotes":"Pink Pepper, Pink Apple, Sugar Crystals","heartNotes":"Lily, Jasmine Petals, Cashmere Wood","baseNotes":"Benzoin, Vanilla, Sandalwood, Agarwood"}
+    },
+    {
+      "sourceUrl":"https://henryrose.com/products/torn", "name":"Torn", "brand":"Henry Rose",
+      "fields":{"topNotes":"Freesia, Muguet","heartNotes":"Rose, Violet, Jasmine","baseNotes":"Sandalwood, Musk, Patchouli, Vanilla Bean, Praline"}
+    },
+    {
+      "sourceUrl":"https://henryrose.com/products/queens-monsters", "name":"Queens & Monsters", "brand":"Henry Rose",
+      "fields":{"topNotes":"Violet Leaf, Neroli, Petitgrain","heartNotes":"Freesia, Jasmine","baseNotes":"Vanilla, Coco Musk, Sandalwood"}
+    },
+    {
+      "id": "ordinary-niacinamide", "name": "Niacinamide 10% + Zinc 1%", "brand": "The Ordinary",
+      "sourceUrl": "https://theordinary.com/en-us/niacinamide-10-zinc-1-serum-100436.html",
+      "fields": {"skinTypes":"All Skin Types","concerns":"Signs of Congestion, Dryness, Dullness, Textural Irregularities, Visible Shine","keyIngredients":"Niacinamide, Zinc PCA"}
+    },
+    {
+      "id": "ordinary-hyaluronic", "name": "Hyaluronic Acid 2% + B5 (with Ceramides)", "brand": "The Ordinary",
+      "sourceUrl": "https://theordinary.com/en-us/hyaluronic-acid-2-b5-serum-with-ceramides-100637.html",
+      "fields": {"skinTypes":"All Skin Types","concerns":"Dehydration, Signs of Aging","keyIngredients":"Hyaluronic acid, ceramides, pro-vitamin B5"}
+    },
+    {
+      "id": "ordinary-natural-moisturizer", "name": "Natural Moisturizing Factors + HA", "brand": "The Ordinary",
+      "sourceUrl": "https://theordinary.com/en-us/natural-moisturizing-factors-ha-moisturizer-100435.html",
+      "fields": {"skinTypes":"All Skin Types","concerns":"Dryness","keyIngredients":"Sodium Hyaluronate, Arginine, Sodium PCA, PCA, Lactates, Lactic Acid, Minerals"}
+    },
+    {
+      "id": "ordinary-squalane-cleanser", "name": "Squalane Cleanser", "brand": "The Ordinary",
+      "sourceUrl": "https://theordinary.com/en-us/squalane-face-cleanser-100446.html",
+      "fields": {"skinTypes":"Dry Skin","concerns":"Cleansing, Dryness","keyIngredients":"Squalane, Sucrose Stearate, Ethyl Macadamiate, Sucrose Laurate"}
+    },
+    {
+      "id": "ordinary-glycolic-toner", "name": "Glycolic Acid 7% Exfoliating Toner", "brand": "The Ordinary",
+      "sourceUrl": "https://theordinary.com/en-us/glycolic-acid-7-exfoliating-toner-100418.html",
+      "fields": {"skinTypes":"All Skin Types","concerns":"Textural Irregularities, Dullness, Uneven Skin Tone","keyIngredients":"Glycolic Acid, Aloe Barbadensis Leaf Water, Panax Ginseng Root Extract, Tasmannia Lanceolata Fruit/Leaf Extract"}
+    },
+    {
+      "id": "ordinary-caffeine-eye", "name": "Caffeine Solution 5% + EGCG Eye Serum", "brand": "The Ordinary",
+      "sourceUrl": "https://theordinary.com/en-us/caffeine-solution-5-egcg-eye-serum-100412.html",
+      "fields": {"skinTypes":"All Skin Types","concerns":"Dark Circles, Puffiness"}
+    },
+    {
+      "id":"cosrx-snail-96", "name":"Advanced Snail 96 Mucin Power Essence", "brand":"COSRX",
+      "sourceUrl":"https://www.cosrx.com/products/advanced-snail-96-mucin-power-essence",
+      "fields":{"skinTypes":"All Skin Types","keyIngredients":"Snail secretion filtrate, Sodium hyaluronate"}
+    },
+    {
+      "id":"cosrx-low-ph-cleanser", "name":"Low pH Good Morning Gel Cleanser", "brand":"COSRX",
+      "sourceUrl":"https://www.cosrx.com/products/low-ph-good-morning-gel-cleanser",
+      "fields":{"skinTypes":"All Skin Types"}
+    },
+    {
+      "id":"cosrx-snail-92-cream", "name":"Advanced Snail 92 All in One Cream", "brand":"COSRX",
+      "sourceUrl":"https://www.cosrx.com/products/advanced-snail-92-all-in-one-cream",
+      "fields":{"skinTypes":"All Skin Types","keyIngredients":"Snail secretion filtrate, Hyaluronic acid"}
+    },
+    {
+      "id":"olaplex-no4-shampoo", "name":"No.4 Bond Maintenance Strengthening Shampoo", "brand":"Olaplex",
+      "sourceUrl":"https://olaplex.com/products/olaplex-n4-bond-maintenance-strengthening-shampoo-250ml",
+      "fields":{"hairTypes":"Straight, Wavy, Curly, Coily, Medium, Coarse"}
+    },
+    {
+      "id":"amika-soulfood-mask", "name":"Soulfood Nourishing Hair Mask", "brand":"amika",
+      "sourceUrl":"https://loveamika.com/products/soulfood-nourishing-mask",
+      "fields":{"hairTypes":"All Hair Types","keyIngredients":"Sea buckthorn, Jojoba seed oil"}
+    },
+    {
+      "id":"gisou-honey-hair-oil", "name":"Honey Infused Hair Oil", "brand":"Gisou",
+      "sourceUrl":"https://www.gisou.com/products/honey-infused-hair-oil",
+      "fields":{"hairTypes":"All Hair Types","keyIngredients":"Mirsalehi Honey, Bee Garden Oils"}
+    },
+    {
+      "id":"nars-radiant-concealer", "name":"Radiant Creamy Concealer", "brand":"NARS",
+      "sourceUrl":"https://www.narscosmetics.com/USA/radiant-creamy-concealer/999NACRCC0001.html",
+      "fields":{"skinTypes":"All Skin Types"}
+    },
+    {
+      "id":"milk-hydro-grip", "name":"Hydro Grip Hydrating Primer", "brand":"Milk Makeup",
+      "sourceUrl":"https://milkmakeup.com/products/hydro-grip-primer",
+      "fields":{"keyIngredients":"Hyaluronic Acid, Niacinamide, Blue Agave Extract"}
+    }
+  ]
+}

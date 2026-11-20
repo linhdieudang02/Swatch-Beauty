@@ -38,15 +38,18 @@ export function isPublicAddress(address: string): boolean {
   catch { return false; }
 }
 
-export interface RetailerDocument { html: string; url: string; retailer: string; blocked: boolean }
+export interface RetailerDocument { html: string; url: string; retailer: string; blocked: boolean; httpStatus?: number }
 
 // Every redirect is revalidated, and DNS is pinned to a checked public address.
 // No cookies, credentials, JavaScript execution, CAPTCHA bypasses or paid proxies.
-export async function fetchRetailerDocument(raw: string, validate = validateRetailerUrl): Promise<RetailerDocument> {
-  const deadline = Date.now() + 25_000;
+export async function fetchRetailerDocument(raw: string, validate = validateRetailerUrl, options: {
+  timeoutMs?: number; allowPlainText?: boolean; beforeRequest?: (url: URL) => Promise<void>;
+} = {}): Promise<RetailerDocument> {
+  const deadline = Date.now() + (options.timeoutMs ?? 25_000);
   let current = raw;
   for (let hop = 0; hop <= 3; hop++) {
     const { url, retailer } = validate(current);
+    if (options.beforeRequest) await options.beforeRequest(url);
     const addresses = await lookup(url.hostname, { all: true });
     if (!addresses.length || addresses.some(item => !isPublicAddress(item.address))) {
       throw new ProductLinkError('This retailer link does not resolve to a public internet address.');
@@ -73,7 +76,7 @@ export async function fetchRetailerDocument(raw: string, validate = validateReta
           resolve({ status, location: res.headers.location, html: '' });
           return;
         }
-        if (!/text\/html|application\/xhtml\+xml/i.test(res.headers['content-type'] ?? '')) {
+        if (!/text\/html|application\/xhtml\+xml/i.test(res.headers['content-type'] ?? '') && !(options.allowPlainText && /text\/plain/i.test(res.headers['content-type'] ?? ''))) {
           res.destroy();
           reject(new ProductLinkError('This link is not a product web page.'));
           return;
@@ -99,7 +102,7 @@ export async function fetchRetailerDocument(raw: string, validate = validateReta
       current = new URL(result.location, url).href;
       continue;
     }
-    return { html: result.html, url: url.href, retailer, blocked: result.status < 200 || result.status >= 300 };
+    return { html: result.html, url: url.href, retailer, blocked: result.status < 200 || result.status >= 300, httpStatus: result.status };
   }
   throw new ProductLinkError('This link redirects too many times. Paste the full product-page link instead.');
 }

@@ -2,7 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
-import { db, pool, productReportsTable as reports, catalogLinksTable as links, catalogProductsTable as products, productMetadataOverridesTable as overrides } from '@workspace/db';
+import { db, pool, productReportsTable as reports, catalogLinksTable as links, catalogProductsTable as products, productMetadataOverridesTable as overrides, productListingDetailsTable as listingDetails } from '@workspace/db';
 import { ListProductReportsResponse, ReportProductBody, ResolveProductReportBody } from '@workspace/api-zod';
 import { registerProduct, catalogMatches } from './product-catalog';
 import { canReviewMetadata, cleanCorrection, currentProduct, listReports, resolveReport, submitReport } from './product-reports';
@@ -11,6 +11,11 @@ import { productLinkKey } from '@workspace/product-identity';
 const run = randomUUID();
 const ids: string[] = [];
 const reportIds: string[] = [];
+const listingBackups: (typeof listingDetails.$inferSelect)[] = [];
+async function backupListing(id: string) {
+  const [row] = await db.select().from(listingDetails).where(eq(listingDetails.productId, id));
+  if (row) listingBackups.push(row);
+}
 async function fixture(label: string) {
   const sourceUrl = `https://example.com/reports/${run}/${label}`;
   const result = await registerProduct({ product: {
@@ -29,6 +34,7 @@ after(async () => {
     await db.delete(links).where(inArray(links.productId, ids));
     await db.delete(products).where(inArray(products.id, ids));
   }
+  for (const row of listingBackups) await db.insert(listingDetails).values(row).onConflictDoUpdate({ target: listingDetails.productId, set: row });
   await pool.end();
 });
 
@@ -107,6 +113,7 @@ test('malformed corrections, blank reports and unknown products are rejected', a
 test('bundled products accept sparse corrections without copying ratings or personal data', async () => {
   // This fixture is used only if untouched; never overwrite an existing correction.
   const id = 'clio-kill-cover';
+  await backupListing(id);
   const [existing] = await db.select().from(overrides).where(eq(overrides.id, id));
   if (existing) return;
   const report = await submitReport(id, `builtin-${run}`, { reason: 'name', details: 'Temporary regression test' });
@@ -123,6 +130,7 @@ test('bundled products accept sparse corrections without copying ratings or pers
 });
 test('removing a bundled matching link stops future accidental matches', async () => {
   const id = 'gisou-honey-hair-oil';
+  await backupListing(id);
   const c = await currentProduct(id);
   // Leave existing community corrections/aliases alone.
   if (c.override || (await db.select().from(links).where(eq(links.productId, id))).length) return;

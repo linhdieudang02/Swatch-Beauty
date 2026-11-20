@@ -58,6 +58,17 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - Resend's default test sender only supports the connected account email and provider simulation recipients. A verified sending domain is required for general-user verification/recovery. Never bypass email verification to work around delivery restrictions.
 - Keep `kysely` aligned in the database package while using the Better Auth Drizzle adapter: different optional peer resolutions create incompatible copies of Drizzle's nominal types.
 
+## Catalog listing enrichment
+
+- Public listing attributes and per-field source URLs/check dates live separately from product identity, ratings, reviews, and personal shelves. Unknown attributes are not evidence of incompatibility.
+- Run `pnpm --filter @workspace/api-server run catalog:enrich fragrances` to idempotently register the curated perfume collection and extract its public brand listings.
+- Run `pnpm --filter @workspace/api-server run catalog:enrich all` to check bundled and database products, respecting reviewed corrections and excluded links. Recent attempts are skipped for 24 hours; `--force`, `--limit=N`, and `--only=id,id` are available.
+- Run `pnpm --filter @workspace/api-server run catalog:enrich snapshots` to apply dated, reviewed factual excerpts from public brand pages. This supplements brands that block the runtime client. Do not update a snapshot's check date without actually fetching and verifying its source again.
+- The fetcher honors robots rules, spaces requests per host, checks redirects/DNS against private addresses, and records blocked, unavailable, missing-source, and mismatched-identity results explicitly. It does not infer skin/hair compatibility from ingredients or collect customer reviews as listing claims.
+- Failed refreshes retain previous source-backed tags with their original evidence dates. Successful extraction replaces superseded claims from the same source. Product identity/source corrections invalidate derived tags.
+- Perfume entries without a selected size show no price: brand pages may default to sample/travel-size offers. Do not publish that price as a full-size price.
+- `pnpm --filter @workspace/api-server run test:catalog` covers identity, metadata correction, safe URLs, listing parsing, and refresh persistence.
+
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details

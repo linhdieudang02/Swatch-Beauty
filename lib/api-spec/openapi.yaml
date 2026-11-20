@@ -11,6 +11,23 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /products/listing-details:
+    get:
+      operationId: listProductListingDetails
+      tags: [products]
+      responses:
+        "200":
+          description: Source-backed listing tags and the last scraping result for every checked product
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ProductListingRecord" }
+        "503":
+          description: Listing metadata unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /auth-config:
     get:
       operationId: getAuthConfig
@@ -624,6 +641,40 @@ components:
           type: array
           maxItems: 20
           items: { type: string, minLength: 1, maxLength: 80 }
+        listingDetails: { $ref: "#/components/schemas/ProductListingTags" }
+    ProductListingTags:
+      type: object
+      additionalProperties: false
+      properties:
+        skinTypes: { type: array, maxItems: 12, items: { type: string, maxLength: 80 } }
+        hairTypes: { type: array, maxItems: 15, items: { type: string, maxLength: 80 } }
+        concerns: { type: array, maxItems: 25, items: { type: string, maxLength: 100 } }
+        keyIngredients: { type: array, maxItems: 30, items: { type: string, maxLength: 100 } }
+        fragranceNotes: { type: array, maxItems: 30, items: { type: string, maxLength: 80 } }
+        fragranceFamily: { type: array, maxItems: 10, items: { type: string, maxLength: 80 } }
+        topNotes: { type: array, maxItems: 20, items: { type: string, maxLength: 80 } }
+        heartNotes: { type: array, maxItems: 20, items: { type: string, maxLength: 80 } }
+        baseNotes: { type: array, maxItems: 20, items: { type: string, maxLength: 80 } }
+    ProductListingEvidence:
+      type: object
+      required: [field, values, sourceUrl, checkedAt, quote]
+      properties:
+        field: { type: string, enum: [skinTypes, hairTypes, concerns, keyIngredients, fragranceNotes, fragranceFamily, topNotes, heartNotes, baseNotes] }
+        values: { type: array, items: { type: string } }
+        sourceUrl: { type: string }
+        checkedAt: { type: string }
+        quote: { type: string, maxLength: 600 }
+    ProductListingRecord:
+      type: object
+      required: [id, details, evidence, status, warnings, checkedAt]
+      properties:
+        id: { type: string }
+        details: { $ref: "#/components/schemas/ProductListingTags" }
+        evidence: { type: array, items: { $ref: "#/components/schemas/ProductListingEvidence" } }
+        status: { type: string, enum: [enriched, partial, blocked, unavailable, no_source, identity_mismatch] }
+        warnings: { type: array, items: { type: string } }
+        attemptedUrl: { type: string }
+        checkedAt: { type: string }
     CatalogShade:
       type: object
       required: [name, hex]
@@ -736,6 +787,7 @@ components:
         image: { type: string }
         price: { type: number, minimum: 0 }
         currency: { type: string }
+        listingDetails: { $ref: "#/components/schemas/ProductListingTags" }
     HealthStatus:
       type: object
       properties:
