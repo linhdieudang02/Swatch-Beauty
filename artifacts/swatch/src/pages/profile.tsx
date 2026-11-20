@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'wouter';
+import { Link, useLocation, useParams } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -9,11 +9,11 @@ import { ProfileLinks } from '@/components/profile-links';
 import { LinkPinPreview } from '@/components/link-pin-preview';
 import { publicPinUrl } from '@/lib/pin-links';
 import { useStore } from '@/lib/store';
-import { Avatar, BackBar, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
+import { Avatar, BackBar, BoardCard, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
 import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 
-const TABS = ['Moodboard', 'My Shelf', 'Reviews', 'Looks'] as const;
+const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 
 export function MePage() {
   const { me } = useStore();
@@ -78,6 +78,7 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
 
 function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
   const { following, actions, boards, looks, reviews, productMap } = useStore();
+  const [, nav] = useLocation();
   const ui = useUI();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Moodboard');
   const [arrange, setArrange] = useState(false);
@@ -85,6 +86,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
   const t = user.theme;
   const featured = boards.find((b) => b.id === user.featuredBoard);
   const myLooks = looks.filter((l) => l.ownerId === user.id);
+  const ownedBoards = boards.filter((b) => b.ownerId === user.id);
   const myReviews = reviews.filter((r) => r.userId === user.id).sort((a, b) => b.createdAt - a.createdAt);
   const followed = following.includes(user.id);
   const pins = user.profilePins;
@@ -183,11 +185,11 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
 
       {/* tabs */}
       <div className="sticky top-0 z-20 mt-8 backdrop-blur-md" style={{ background: `${t.bg}e6` }}>
-        <div className="flex border-b border-current/10 px-3">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-current/10 px-3">
           {TABS.map((x) => (
-            <button key={x} onClick={() => setTab(x)} className={cn('relative min-h-12 min-w-0 flex-1 px-1 py-3.5 text-[13px] font-semibold transition', tab === x ? 'opacity-100' : 'opacity-50')} data-testid={`tab-profile-${x}`}>
+            <button key={x} onClick={() => setTab(x)} className={cn('relative min-h-12 shrink-0 px-3 py-3.5 text-[13px] font-semibold transition', tab === x ? 'opacity-100' : 'opacity-50')} data-testid={`tab-profile-${x}`}>
               {x}
-              {tab === x && <motion.span layoutId={`ptab-${user.id}`} className="absolute inset-x-4 -bottom-px h-[2px] rounded-full" style={{ background: t.accent }} />}
+              {tab === x && <motion.span layoutId={`ptab-${user.id}`} className="absolute inset-x-3 -bottom-px h-[2px] rounded-full" style={{ background: t.accent }} />}
             </button>
           ))}
         </div>
@@ -220,6 +222,19 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
                     ) : undefined} />
                   ))}
                 </Masonry>
+              )}
+            </>
+          )}
+          {tab === 'Boards' && (
+            <>
+              {isMe && <Btn size="sm" className="mb-4" onClick={() => nav('/boards/new')} data-testid="button-profile-new-board"><Plus className="h-3.5 w-3.5" /> New board</Btn>}
+              {ownedBoards.length ? (
+                <div className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-3">
+                  {ownedBoards.map((board) => <BoardCard key={board.id} board={board} />)}
+                </div>
+              ) : (
+                <Empty title={isMe ? 'Your boards will live here.' : 'No boards yet.'} line={isMe ? 'Create a community board to collect the things you love.' : undefined}
+                  action={isMe ? <Btn size="sm" onClick={() => nav('/boards/new')}>Create your first board</Btn> : undefined} />
               )}
             </>
           )}

@@ -69,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* mobile tab bar */}
       <nav aria-label="Main navigation" className="swatch-phone-tabs fixed inset-x-0 bottom-0 z-40 border-t border-espresso/8 bg-ivory/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-        <div className="mx-auto grid h-[64px] max-w-[560px] grid-cols-6 items-center px-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))]">
+        <div className="mx-auto grid h-[64px] max-w-[560px] grid-cols-5 items-center px-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))]">
           {TABS.slice(0, 2).map((t) => <TabItem key={t.href} {...t} on={t.match(loc)} />)}
           <div className="flex justify-center">
             <button onClick={() => ui.open({ t: 'create' })} data-testid="button-create" aria-label="New entry"
@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
           <TabItem href="/shelf" label="Shelf" icon={Archive} on={loc.startsWith('/shelf')} />
-          {TABS.slice(2).map((t) => <TabItem key={t.href} {...t} on={t.match(loc)} />)}
+          <TabItem {...TABS[3]} on={TABS[3].match(loc)} />
         </div>
       </nav>
     </div>

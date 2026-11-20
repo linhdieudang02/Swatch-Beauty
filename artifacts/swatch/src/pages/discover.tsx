@@ -12,7 +12,7 @@ import { listedSkinTypes, listedHairTypes, listedConcerns, listedNotes } from '@
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
 
-const TABS = ['For You', 'Products', 'Looks', 'Moodboards', 'People'] as const;
+const TABS = ['For You', 'Products', 'Looks', 'Community boards', 'People'] as const;
 type Tab = (typeof TABS)[number];
 const uniq = (xs: string[]) => Array.from(new Set(xs)).sort();
 const PRICES = [{ l: 'Under $20', min: 0, max: 20 }, { l: '$20 to $40', min: 20, max: 40 }, { l: '$40 to $70', min: 40, max: 70 }, { l: '$70+', min: 70, max: 9999 }];
@@ -95,7 +95,7 @@ export default function DiscoverPage() {
   const people = users.filter((u) => u.id !== ME_ID && (!ql || `${u.name} ${u.handle} ${u.tags.join(' ')} ${u.vibe} ${Object.values(u.beautyTraits ?? {}).join(' ')}`.toLowerCase().includes(ql)));
   const peopleRecommendations = useMemo(() => recommendPeople(people, me.beautyTraits), [people, me.beautyTraits]);
   const lks = looks.filter((l) => !ql || `${l.title} ${l.desc} ${l.tags.join(' ')} ${l.occasion}`.toLowerCase().includes(ql));
-  const bds = boards.filter((b) => !ql || `${b.title} ${b.desc} ${b.tags.join(' ')}`.toLowerCase().includes(ql));
+  const bds = boards.filter((b) => b.ownerId !== me.id && (!ql || `${b.title} ${b.desc} ${b.tags.join(' ')}`.toLowerCase().includes(ql)));
   const aes = AESTHETICS.filter((a) => !ql || a.name.toLowerCase().includes(ql));
 
   const toggle = (k: ListKey, v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
@@ -178,7 +178,12 @@ export default function DiscoverPage() {
               ))}
             </Masonry>
           ) : <Empty title="No looks found." />)}
-          {tab === 'Moodboards' && (bds.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-3">{bds.map((b) => <BoardCard key={b.id} board={b} />)}</div> : <Empty title="No boards match." />)}
+          {tab === 'Community boards' && (
+            <section>
+              <SectionHead kicker="From the community" title="Boards worth saving" />
+              {bds.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-3">{bds.map((b) => <BoardCard key={b.id} board={b} />)}</div> : <Empty title="No community boards match." />}
+            </section>
+          )}
           {tab === 'People' && (people.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{peopleRecommendations.map(({ user, reasons }) => <PersonCard key={user.id} u={user} matchReason={reasons.join(' · ') || undefined} />)}</div> : <Empty title="Nobody by that name." />)}
         </motion.div>
       </AnimatePresence>
