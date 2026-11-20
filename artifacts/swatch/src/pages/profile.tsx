@@ -9,7 +9,7 @@ import { ProfileLinks } from '@/components/profile-links';
 import { LinkPinPreview } from '@/components/link-pin-preview';
 import { publicPinUrl } from '@/lib/pin-links';
 import { useStore } from '@/lib/store';
-import { BackBar, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
+import { Avatar, BackBar, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
 import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 
@@ -111,7 +111,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
       <div className="relative px-5">
         <div className="-mt-12 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full p-1" style={{ background: t.bg }}>
-            <span className="block h-[92px] w-[92px] overflow-hidden rounded-full"><img src={user.avatar} alt={user.name} className="h-full w-full object-cover" /></span>
+            <Avatar user={user} size={92} />
           </motion.div>
           <div className="pb-2">
             {isMe ? (

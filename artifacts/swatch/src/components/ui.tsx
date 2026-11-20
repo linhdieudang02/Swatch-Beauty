@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-client';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Archive, ArrowDown, ArrowUp, Check, FolderHeart, Heart, ImagePlus, Link2, LayoutGrid, Palette, Search, Sparkles, Star, StickyNote, Trash2, Upload, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';

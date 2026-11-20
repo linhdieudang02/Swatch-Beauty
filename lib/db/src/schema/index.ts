@@ -22,3 +22,8 @@ export * from './product-reports';
 export * from './purchase-link-suggestions';
 export * from './feedback';
 export * from './app-role-bootstrap';
+export * from './auth-user';
+export * from './auth-session';
+export * from './auth-account';
+export * from './auth-verification';
+export * from './auth-access';

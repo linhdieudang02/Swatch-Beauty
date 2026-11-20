@@ -9,6 +9,15 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Public account setup and email delivery availability
+ */
+export const GetAuthConfigResponse = zod.object({
+  "ready": zod.boolean(),
+  "testEmailMode": zod.boolean()
+})
+
+
+/**
  * @summary Server-verified app permissions, never client-supplied claims
  */
 export const GetAppAccessResponse = zod.object({

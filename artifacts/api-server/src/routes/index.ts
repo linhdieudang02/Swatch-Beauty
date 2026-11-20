@@ -6,10 +6,12 @@ import pinLinksRouter from "./pin-links";
 import productReportsRouter from "./product-reports";
 import purchaseLinksRouter from "./purchase-links";
 import adminRouter from "./admin";
+import authConfigRouter from "./auth-config";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(authConfigRouter);
 router.use(productLinksRouter);
 router.use(productCatalogRouter);
 router.use(pinLinksRouter);

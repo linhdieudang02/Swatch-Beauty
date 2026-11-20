@@ -1,5 +1,5 @@
 import { Router, type IRouter, type RequestHandler } from 'express';
-import { getAuth } from '@clerk/express';
+import { getAuth } from '../middlewares/auth';
 import {
   GetAppAccessResponse, GetAdminOverviewResponse, ListMyFeedbackResponse,
   SubmitFeedbackBody, SubmitFeedbackResponse, ListAdminFeedbackQueryParams, ListAdminFeedbackResponse,

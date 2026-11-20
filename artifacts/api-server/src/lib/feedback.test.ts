@@ -2,7 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
-import { db, pool, feedbackTable as feedback, appRoleBootstrapTable as grants } from '@workspace/db';
+import { db, pool, authUser, authAccess, feedbackTable as feedback, appRoleBootstrapTable as grants } from '@workspace/db';
 import { SubmitFeedbackBody, UpdateAdminFeedbackBody } from '@workspace/api-zod';
 import { appPermissions } from './app-permissions';
 import { grantConfiguredOwner, verifiedOwnerEmail } from './owner-bootstrap';
@@ -15,6 +15,7 @@ const input = (extra = {}) => ({ requestId: randomUUID(), kind: 'help' as const,
 after(async () => {
   await db.delete(feedback).where(inArray(feedback.userId, [userA, userB, limitedUser]));
   await db.delete(grants).where(eq(grants.userId, ownerId));
+  await db.delete(authUser).where(eq(authUser.id, ownerId));
   await pool.end();
 });
 
@@ -34,28 +35,23 @@ test('only explicit server-owned roles grant admin/developer and catalog capabil
 test('initial owner grant requires a verified configured email and never re-grants revoked permissions', async () => {
   const email = `owner-${run}@example.com`;
   type User = Parameters<typeof grantConfiguredOwner>[0];
-  const user = {
-    id: ownerId, emailAddresses: [{ emailAddress: email, verification: { status: 'verified' } }],
-    publicMetadata: { role: 'catalog_reviewer', preference: 'preserved', roles: ['member'] },
-  } as unknown as User;
+  const user: User = { id: ownerId, email, emailVerified: true };
+  await db.insert(authUser).values({ ...user, name: 'QA account' });
+  await db.insert(authAccess).values({ userId: ownerId, roles: ['catalog_reviewer'] });
   assert(verifiedOwnerEmail(user, ` ${email.toUpperCase()} `));
-  assert(!verifiedOwnerEmail({ emailAddresses: [{ emailAddress: email, verification: { status: 'unverified' } }] } as unknown as User, email));
-  let calls = 0;
-  const client = { updateUserMetadata: async (_id: string, metadata: { publicMetadata?: Record<string, unknown> }) => {
-    calls++;
-    return { ...user, publicMetadata: metadata.publicMetadata } as User;
-  } };
-  await grantConfiguredOwner(user, 'other@example.com', client);
-  assert.equal(calls, 0);
-  const granted = await grantConfiguredOwner(user, email, client);
-  assert(appPermissions(granted.publicMetadata).canAdmin);
-  assert(appPermissions(granted.publicMetadata).canDevelop);
-  assert.equal(granted.publicMetadata.preference, 'preserved');
-  assert.equal(granted.publicMetadata.role, 'catalog_reviewer');
-  const revoked = { ...user, publicMetadata: {} } as User;
-  const afterRevoke = await grantConfiguredOwner(revoked, email, client);
-  assert(!appPermissions(afterRevoke.publicMetadata).canAdmin);
-  assert.equal(calls, 1);
+  assert(!verifiedOwnerEmail({ ...user, emailVerified: false }, email));
+  await grantConfiguredOwner(user, 'other@example.com');
+  let [access] = await db.select().from(authAccess).where(eq(authAccess.userId, ownerId));
+  assert(!appPermissions(access).canAdmin);
+  await Promise.all([grantConfiguredOwner(user, email), grantConfiguredOwner(user, email)]);
+  [access] = await db.select().from(authAccess).where(eq(authAccess.userId, ownerId));
+  assert(appPermissions(access).canAdmin);
+  assert(appPermissions(access).canDevelop);
+  assert(appPermissions(access).roles.includes('catalog_reviewer'));
+  await db.update(authAccess).set({ roles: [] }).where(eq(authAccess.userId, ownerId));
+  await grantConfiguredOwner(user, email);
+  [access] = await db.select().from(authAccess).where(eq(authAccess.userId, ownerId));
+  assert(!appPermissions(access).canAdmin);
 });
 
 test('feedback strips URL tokens and rejects blank content, remote page context and client-owned privileges', () => {

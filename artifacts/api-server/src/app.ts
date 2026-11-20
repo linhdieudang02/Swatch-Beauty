@@ -1,13 +1,14 @@
 import express, { type Express } from "express";
-import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
-import { clerkMiddleware } from "@clerk/express";
-import { publishableKeyFromHost } from "@clerk/shared/keys";
-import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./lib/auth";
+import { requireAuthMigration, sessionMiddleware } from "./middlewares/auth";
+import { emailDeliveryScope } from "./lib/auth-email";
 
 const app: Express = express();
+app.set('trust proxy', 1);
 
 app.use(
   pinoHttp({
@@ -28,18 +29,13 @@ app.use(
     },
   }),
 );
-app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
-app.use(cors({ credentials: true, origin: true }));
+// Better Auth must receive the original stream, before express.json().
+const handleAuth = toNodeHandler(auth);
+app.all('/api/auth/*splat', requireAuthMigration, (req, res) =>
+  emailDeliveryScope.run({ failed: false }, () => handleAuth(req, res)));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(
-  clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(
-      getClerkProxyHost(req) ?? "",
-      process.env.CLERK_PUBLISHABLE_KEY,
-    ),
-  })),
-);
+app.use('/api', sessionMiddleware);
 
 app.use("/api", router);
 

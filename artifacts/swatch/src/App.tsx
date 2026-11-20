@@ -20,7 +20,7 @@ import AdminPage from '@/pages/admin';
 import BoardsPage, { BoardDetailPage, BoardFormPage } from '@/pages/boards';
 import { LookDetailPage, LookFormPage } from '@/pages/looks';
 import { AuthProvider, AuthReady, AuthPage, RequireAccount } from '@/lib/auth';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-client';
 import { Redirect } from 'wouter';
 
 const queryClient = new QueryClient();
@@ -39,6 +39,9 @@ function Router() {
     <Switch>
       <Route path="/sign-in/*?"><AuthPage /></Route>
       <Route path="/sign-up/*?"><AuthPage signup /></Route>
+      <Route path="/forgot-password"><AuthPage mode="forgot-password" /></Route>
+      <Route path="/reset-password"><AuthPage mode="reset-password" /></Route>
+      <Route path="/verify-email"><AuthPage mode="verify-email" /></Route>
       <Route>
     <AppShell>
       <RoutedErrorBoundary>

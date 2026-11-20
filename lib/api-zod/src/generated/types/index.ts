@@ -13,6 +13,7 @@ export * from './apiError';
 export * from './appAccess';
 export * from './appAccessRolesItem';
 export * from './approvedPurchaseLink';
+export * from './authConfig';
 export * from './catalogConflict';
 export * from './catalogHaircareDetails';
 export * from './catalogMatch';

@@ -7,7 +7,7 @@ import { PROFILE_TRAIT_FIELDS, profileTraitTags, type ProfileTraits } from '@/li
 import { PROFILE_LINK_PLATFORMS, validateProfileLinks, type ProfileLinks as Links } from '@/lib/profile-links';
 import { ProfileLinks } from '@/components/profile-links';
 import { useStore } from '@/lib/store';
-import { BackBar, Btn, Eyebrow, Img, fileToDataUrl, useUI } from '@/components/kit';
+import { Avatar, BackBar, Btn, Eyebrow, Img, fileToDataUrl, useUI } from '@/components/kit';
 
 const BANNER_LIBRARY = ['m-flatlay', 'm-peony', 'm-swatches', 'm-pinkflat', 'm-vanity', 'm-softpink', 'm-glass', 'm-berry', 'm-vintage', 'm-bronze', 'm-graphic', 'm-douyin', 'p-blush', 'p-lipstick', 'p-palette', 'p-highlighter'].map(img);
 
@@ -63,7 +63,7 @@ export default function ProfileEditPage() {
           </div>
           <div className="flex items-end gap-3 px-4 pb-4">
             <button onClick={() => avRef.current?.click()} className="relative -mt-8 shrink-0 rounded-full p-1" style={{ background: theme.bg }} aria-label="Change avatar" data-testid="button-change-avatar">
-              <span className="block h-16 w-16 overflow-hidden rounded-full"><img src={avatar} alt="" className="h-full w-full object-cover" /></span>
+              <Avatar user={{ avatar, name: me.name }} size={64} />
               <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-espresso text-ivory"><ImagePlus className="h-3 w-3" /></span>
             </button>
             <div className="min-w-0 pt-2">

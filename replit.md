@@ -27,11 +27,11 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 ## Architecture decisions
 
 - Built-in social content is demo data. Personal shelves, reviews, boards, and looks use account-scoped browser persistence. Newly imported product metadata uses a shared PostgreSQL catalog.
-- Login is real Clerk authentication. Account content is isolated by Clerk user ID in this browser; it is not synchronized between devices. Legacy guest demo data is preserved separately and never silently assigned to a new account.
+- Login uses Better Auth email/password accounts with verified email, PostgreSQL-backed sessions, and Resend verification/recovery emails. Imported accounts retain their original subject IDs, so account-local browser keys remain unchanged. Content is not synchronized between devices; guest demo data is never silently assigned to an account. See `docs/better-auth.md` for cutover and sender setup.
 - Do not add AI makeup application or migrate personal collections to a backend unless requested.
 - Fictional reviews must be clearly labeled as sample content.
-- Product reports are private. Only the exact Clerk server-owned `publicMetadata.role = "catalog_reviewer"` grants review access; ordinary accounts and even unrelated admin roles do not. Browser inputs and unsafe metadata cannot grant permissions.
-- Reviewer access is an explicit operator action, never a signup/startup default. After verifying the intended account owner, run `node artifacts/api-server/scripts/catalog-reviewer.mjs grant <verified-email>` in the target environment; use `revoke` to remove it. It only changes an existing verified account and refuses to overwrite another role. Development and production require separate grants against their respective Clerk instances.
+- Product reports are private. Roles come from the server-only `auth_access` table: catalog reviewers, admins, and developers can review; ordinary accounts cannot. Browser inputs and profile metadata cannot grant permissions.
+- Reviewer access is an explicit operator action, never a signup/startup default. After verifying the intended account owner, run `node artifacts/api-server/scripts/catalog-reviewer.mjs grant <verified-email>` in the target environment; use `revoke` to remove it. It only changes an existing verified account and preserves other permissions. Development and production require separate grants against their respective databases. The configured-owner bootstrap uses the preserved one-time ledger and never re-grants a revoked initial grant.
 - Reports cover bundled and shared imported products, not unpublished legacy imports. Corrections keep product IDs, ratings and personal references intact; accidental matches are corrected by detaching wrong links, never automatic merging or transferring collections. The review queue is at `/product-reports`.
 - Retailer catalog imports are dated snapshots, not live inventory or prices. Keep retailer source links, region/size details, and Swatch sample ratings distinct from retailer reviews.
 
@@ -54,7 +54,9 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Finish the one-time identity import separately per environment before opening Better Auth registration. Preserve original IDs; never attach local collections based on a typed email or a client-chosen legacy ID.
+- Resend's default test sender only supports the connected account email and provider simulation recipients. A verified sending domain is required for general-user verification/recovery. Never bypass email verification to work around delivery restrictions.
+- Keep `kysely` aligned in the database package while using the Better Auth Drizzle adapter: different optional peer resolutions create incompatible copies of Drizzle's nominal types.
 
 ## Pointers
 

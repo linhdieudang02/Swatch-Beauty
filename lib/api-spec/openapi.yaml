@@ -11,6 +11,17 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /auth-config:
+    get:
+      operationId: getAuthConfig
+      summary: Public account setup and email delivery availability
+      responses:
+        "200":
+          description: Authentication readiness
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthConfig" }
+        "503": { description: Account setup unavailable }
   /app-access:
     get:
       operationId: getAppAccess
@@ -405,6 +416,12 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    AuthConfig:
+      type: object
+      required: [ready, testEmailMode]
+      properties:
+        ready: { type: boolean }
+        testEmailMode: { type: boolean }
     PinLinkInput:
       type: object
       required: [url]

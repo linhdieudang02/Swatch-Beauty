@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-client';
 import { Flag, ShieldCheck } from 'lucide-react';
 import { useReportProduct, type ProductReportInputReason } from '@workspace/api-client-react';
 import { cn } from '@/lib/utils';

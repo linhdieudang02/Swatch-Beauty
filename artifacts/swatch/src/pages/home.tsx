@@ -7,7 +7,7 @@ import { useStore } from '@/lib/store';
 import { Avatar, BoardCover, Chip, Empty, Eyebrow, HeartSave, Img, SectionHead, Stars, Tag, timeAgo, useUI } from '@/components/kit';
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Wordmark } from '@/components/shell';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 
 function greeting() {

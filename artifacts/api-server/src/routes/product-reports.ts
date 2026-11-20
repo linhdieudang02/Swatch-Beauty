@@ -1,5 +1,5 @@
 import { Router, type IRouter, type RequestHandler } from 'express';
-import { getAuth } from '@clerk/express';
+import { getAuth } from '../middlewares/auth';
 import { db, productMetadataOverridesTable } from '@workspace/db';
 import {
   GetProductReviewAccessResponse, ListProductMetadataOverridesResponse,
@@ -41,7 +41,7 @@ export const requireCatalogReviewer: RequestHandler = async (req, res, next): Pr
   const id = getAuth(req).userId;
   if (!id) { res.status(401).json({ error: 'Sign in to review reports.' }); return; }
   try {
-    // Server-side Clerk lookup: never trust unsafeMetadata, request bodies,
+    // Server-side permission lookup: never trust request bodies,
     // profile fields, browser role claims, or a default "first user" admin.
     const { access } = await verifiedAppAccess(req);
     const canReview = access.canReview;

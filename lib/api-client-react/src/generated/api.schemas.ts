@@ -5,6 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AuthConfig {
+  ready: boolean;
+  testEmailMode: boolean;
+}
+
 export interface PinLinkInput {
   /**
      * @minLength 1

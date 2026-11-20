@@ -7,7 +7,7 @@ import { useStore } from '@/lib/store';
 import { Avatar } from './kit';
 import { useUI } from './ui';
 import { AccountMenu } from '@/lib/auth';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-client';
 
 const TABS = [
   { href: '/', label: 'Home', icon: Home, match: (l: string) => l === '/' || l === '/feed' },
