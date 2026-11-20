@@ -112,7 +112,11 @@ test('bulk import reports created, duplicate, and possible-match conflict items 
   const result = await registerProductsBulk(parsed.products);
   for (const item of result.items) if (item.status === 'created' && item.id) created.add(item.id);
 
-  assert.deepEqual(result.items.map(item => item.status), ['created', 'duplicate', 'conflict']);
+  assert.deepEqual(
+    result.items.map(item => item.status),
+    ['created', 'duplicate', 'conflict'],
+    JSON.stringify({ products: parsed.products.map(item => item.product), results: result.items }),
+  );
   assert.deepEqual(
     { total: result.total, created: result.created, duplicates: result.duplicates, conflicts: result.conflicts, failed: result.failed },
     { total: 3, created: 1, duplicates: 1, conflicts: 1, failed: 0 },
