@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" data-testid="link-logo"><Wordmark className="text-[34px]" /></Link>
         <p className="serif mt-1 text-[13px] italic text-cocoa">a vanity, a diary, a moodboard</p>
         <nav className="mt-10 flex flex-col gap-1">
-          {TABS.filter((t) => t.href !== '/profile').map((t) => {
+          {TABS.filter((t) => t.href !== '/profile' && t.href !== '/boards').map((t) => {
             const on = t.match(loc);
             return (
               <Link key={t.href} href={t.href} data-testid={`link-nav-${t.label.toLowerCase()}`}
@@ -43,6 +43,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
           <Link href="/shelf" data-testid="link-nav-shelf" className={cn('flex items-center gap-3 rounded-full px-4 py-2.5 text-[14px] font-semibold transition', loc.startsWith('/shelf') ? 'bg-blush' : 'text-cocoa hover:bg-espresso/[0.04]')}>
             <Archive className="h-[18px] w-[18px]" strokeWidth={1.6} /> My Shelf
+          </Link>
+          <Link href="/profile" data-testid="link-nav-profile" aria-current={loc.startsWith('/profile') ? 'page' : undefined}
+            className={cn('flex items-center gap-3 rounded-full px-4 py-2.5 text-[14px] font-semibold transition', loc.startsWith('/profile') ? 'bg-blush text-espresso' : 'text-cocoa hover:bg-espresso/[0.04]')}>
+            <UserRound className="h-[18px] w-[18px]" strokeWidth={loc.startsWith('/profile') ? 2 : 1.6} /> Profile
           </Link>
         </nav>
         <button onClick={() => ui.open({ t: 'create' })} data-testid="button-create-desktop" className="mt-6 flex items-center justify-center gap-2 rounded-full bg-espresso py-3 text-[14px] font-semibold text-ivory transition active:scale-95">
