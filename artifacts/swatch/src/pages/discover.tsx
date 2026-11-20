@@ -115,7 +115,7 @@ export default function DiscoverPage() {
             {activeCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose text-[10px] font-bold">{activeCount}</span>}
           </button>
         </div>
-        <DomainToggle value={dom} onChange={pickDom} className="mt-3" testPrefix="discover" />
+        {tab === 'Products' && <DomainToggle value={dom} onChange={pickDom} className="mt-3" testPrefix="discover" />}
         <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5">
           {TABS.map((t) => <Chip key={t} active={tab === t} onClick={() => setTab(t)} testId={`chip-tab-${t}`}>{t}</Chip>)}
         </div>
