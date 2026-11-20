@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { inArray } from 'drizzle-orm';
 import { db, pool, catalogLinksTable, catalogProductsTable } from '@workspace/db';
-import { RegisterCatalogProductBody, type CatalogRegistrationInput } from '@workspace/api-zod';
-import { CatalogConflict, catalogMatches, listCatalog, registerProduct } from './product-catalog';
+import { BulkRegisterCatalogProductsBody, RegisterCatalogProductBody, type CatalogRegistrationInput } from '@workspace/api-zod';
+import { CatalogConflict, catalogMatches, listCatalog, registerProduct, registerProductsBulk } from './product-catalog';
 
 const run = randomUUID();
 const created = new Set<string>();
@@ -100,4 +100,28 @@ test('client-supplied IDs, counts, ownership, and timestamps cannot set server f
   assert(!('identityKey' in saved));
   assert(!('reviews' in saved));
   assert(!('shelf' in saved));
+});
+
+test('bulk import reports created, duplicate, and possible-match conflict items independently', async () => {
+  const batch = [
+    input('Hydrating Daily Serum', `https://example.com/qa/${run}/bulk-daily`),
+    input('Hydrating Daily Serum', `https://shop.example/qa/${run}/bulk-duplicate`),
+    input('Hydrating Night Serum', `https://example.com/qa/${run}/bulk-night`),
+  ];
+  const parsed = BulkRegisterCatalogProductsBody.parse({ products: batch });
+  const result = await registerProductsBulk(parsed.products);
+  for (const item of result.items) if (item.status === 'created' && item.id) created.add(item.id);
+
+  assert.deepEqual(result.items.map(item => item.status), ['created', 'duplicate', 'conflict']);
+  assert.deepEqual(
+    { total: result.total, created: result.created, duplicates: result.duplicates, conflicts: result.conflicts, failed: result.failed },
+    { total: 3, created: 1, duplicates: 1, conflicts: 1, failed: 0 },
+  );
+  assert.equal(result.items[0]?.id, result.items[1]?.id);
+  assert(result.items[2]?.candidates?.some(candidate => candidate.id === result.items[0]?.id));
+});
+
+test('bulk import contract rejects empty or over-limit batches', () => {
+  assert.equal(BulkRegisterCatalogProductsBody.safeParse({ products: [] }).success, false);
+  assert.equal(BulkRegisterCatalogProductsBody.safeParse({ products: Array.from({ length: 101 }, (_, i) => input(`over-limit-${i}`, `https://example.com/qa/${run}/limit-${i}`)) }).success, false);
 });

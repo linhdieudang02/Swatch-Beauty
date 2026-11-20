@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { db, catalogLinksTable as links, catalogProductsTable as products } from '@workspace/db';
-import { ListProductCatalogResponse, type CatalogMatch, type CatalogMatches, type CatalogRegistrationInput, type CatalogProduct } from '@workspace/api-zod';
+import { ListProductCatalogResponse, type CatalogBulkImportResponse, type CatalogMatch, type CatalogMatches, type CatalogRegistrationInput, type CatalogProduct } from '@workspace/api-zod';
 import { possibleProductMatch, productIdentityKey, productLinkKey, productLinks, type ProductIdentity } from '@workspace/product-identity';
 import { builtinIdentities } from './builtin-identities';
 import { effectiveBuiltinIdentities } from './effective-builtin-identities';
@@ -81,6 +81,30 @@ export async function registerProduct(input: CatalogRegistrationInput) {
     if (keys.length) await tx.insert(links).values(keys.map(key => ({ key, productId: product.id }))).onConflictDoNothing();
     return { id: product.id, product, duplicate: false };
   });
+}
+
+export async function registerProductsBulk(inputs: CatalogRegistrationInput[]): Promise<CatalogBulkImportResponse> {
+  const items: CatalogBulkImportResponse['items'] = [];
+  for (const [index, input] of inputs.entries()) {
+    try {
+      const result = await registerProduct(input);
+      items.push({ index, status: result.duplicate ? 'duplicate' : 'created', id: result.id });
+    } catch (error) {
+      if (error instanceof CatalogConflict) {
+        items.push({ index, status: 'conflict', candidates: error.candidates, message: error.message });
+      } else {
+        items.push({ index, status: 'failed', message: 'This product could not be saved. Check its details and retry.' });
+      }
+    }
+  }
+  return {
+    total: inputs.length,
+    created: items.filter(item => item.status === 'created').length,
+    duplicates: items.filter(item => item.status === 'duplicate').length,
+    conflicts: items.filter(item => item.status === 'conflict').length,
+    failed: items.filter(item => item.status === 'failed').length,
+    items,
+  };
 }
 
 export async function listCatalog() {

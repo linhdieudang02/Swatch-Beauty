@@ -1,7 +1,8 @@
 import { Router, type IRouter } from 'express';
 import { getAuth } from '../middlewares/auth';
-import { FindCatalogMatchesBody, FindCatalogMatchesResponse, RegisterCatalogProductBody, RegisterCatalogProductResponse } from '@workspace/api-zod';
-import { CatalogConflict, catalogMatches, listCatalog, publicUrl, registerProduct } from '../lib/product-catalog';
+import { BulkRegisterCatalogProductsBody, BulkRegisterCatalogProductsResponse, FindCatalogMatchesBody, FindCatalogMatchesResponse, RegisterCatalogProductBody, RegisterCatalogProductResponse } from '@workspace/api-zod';
+import { CatalogConflict, catalogMatches, listCatalog, publicUrl, registerProduct, registerProductsBulk } from '../lib/product-catalog';
+import { AppError, verifiedAppAccess } from '../lib/app-access';
 import { enrichProductListing } from '../lib/product-listing';
 
 const router: IRouter = Router();
@@ -60,5 +61,26 @@ router.post('/products/catalog', async (req, res): Promise<void> => {
     req.log.error('Product could not be registered in the shared catalog');
     res.status(503).json({ error: 'The shared catalog could not save this product. Your draft is still here; retry.' });
   }
+});
+router.post('/products/catalog/bulk', async (req, res): Promise<void> => {
+  let canReview = false;
+  try {
+    canReview = (await verifiedAppAccess(req)).access.canReview;
+  } catch (error) {
+    if (error instanceof AppError) { res.status(error.status).json({ error: error.message }); return; }
+    req.log.error('Bulk catalog import permission could not be checked');
+    res.status(503).json({ error: 'Could not verify catalog reviewer access. Please retry.' });
+    return;
+  }
+  if (!canReview) { res.status(403).json({ error: 'Only authorized catalog reviewers can bulk import products.' }); return; }
+
+  const parsed = BulkRegisterCatalogProductsBody.strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Provide 1 to 100 valid catalog products. No products were imported.' });
+    return;
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  const result = await registerProductsBulk(parsed.data.products);
+  res.json(BulkRegisterCatalogProductsResponse.parse(result));
 });
 export default router;

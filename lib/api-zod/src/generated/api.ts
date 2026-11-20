@@ -1137,6 +1137,393 @@ export const RegisterCatalogProductResponse = zod.object({
 
 
 /**
+ * Requires verified catalog-reviewer, admin, or developer access. Each item is matched and saved independently; one conflict or failed item does not roll back successful items. Invalid request structure is rejected before any writes.
+ * @summary Register up to 100 shared catalog products in one request
+ */
+export const bulkRegisterCatalogProductsBodyProductsItemProductNameMax = 300;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductBrandMax = 300;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductTypeMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductPriceMin = 0;
+export const bulkRegisterCatalogProductsBodyProductsItemProductPriceMax = 1000000;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductCurrencyRegExp = new RegExp('^[A-Z]{3}$');
+export const bulkRegisterCatalogProductsBodyProductsItemProductImgMax = 2048;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductDescMax = 5000;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductAestheticsItemMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductAestheticsMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductShadesItemNameMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductShadesItemHexMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductShadesMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSourceUrlMax = 2048;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductImportedAtMax = 30;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemNameMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemUrlMax = 2048;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemCheckedAtMax = 30;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemPriceLabelMax = 200;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemRegionNoteMax = 500;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductRetailersMax = 10;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareSkinTypesItemMax = 60;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareSkinTypesMax = 10;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareConcernsItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareConcernsMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareKeyIngredientsItemMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareKeyIngredientsMax = 30;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareTextureMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductSkincareSizeMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareHairTypesItemMax = 60;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareHairTypesMax = 10;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareConcernsItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareConcernsMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareKeyIngredientsItemMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareKeyIngredientsMax = 30;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareTextureMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductHaircareSizeMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductFragranceNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductFragranceNotesMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsSkinTypesItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsSkinTypesMax = 12;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHairTypesItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHairTypesMax = 15;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsConcernsItemMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsConcernsMax = 25;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsKeyIngredientsItemMax = 100;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsKeyIngredientsMax = 30;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceNotesMax = 30;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceFamilyItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceFamilyMax = 10;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsTopNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsTopNotesMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHeartNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHeartNotesMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsBaseNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsBaseNotesMax = 20;
+
+export const bulkRegisterCatalogProductsBodyProductsItemSourceUrlsItemMax = 2048;
+
+export const bulkRegisterCatalogProductsBodyProductsItemSourceUrlsMax = 3;
+
+export const bulkRegisterCatalogProductsBodyProductsMax = 100;
+
+
+
+export const BulkRegisterCatalogProductsBody = zod.object({
+  "products": zod.array(zod.object({
+  "product": zod.object({
+  "name": zod.string().min(1).max(bulkRegisterCatalogProductsBodyProductsItemProductNameMax),
+  "brand": zod.string().min(1).max(bulkRegisterCatalogProductsBodyProductsItemProductBrandMax),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil']),
+  "type": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductTypeMax),
+  "price": zod.number().min(bulkRegisterCatalogProductsBodyProductsItemProductPriceMin).max(bulkRegisterCatalogProductsBodyProductsItemProductPriceMax),
+  "priceKnown": zod.boolean().optional(),
+  "currency": zod.string().regex(bulkRegisterCatalogProductsBodyProductsItemProductCurrencyRegExp).optional(),
+  "img": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductImgMax),
+  "desc": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductDescMax),
+  "finish": zod.enum(['matte', 'satin', 'dewy', 'shimmer', 'unspecified']),
+  "aesthetics": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductAestheticsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductAestheticsMax),
+  "shades": zod.array(zod.object({
+  "name": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductShadesItemNameMax),
+  "hex": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductShadesItemHexMax)
+})).max(bulkRegisterCatalogProductsBodyProductsItemProductShadesMax),
+  "sourceUrl": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductSourceUrlMax).optional(),
+  "importedAt": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductImportedAtMax).optional(),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemNameMax),
+  "url": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemUrlMax),
+  "checkedAt": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(bulkRegisterCatalogProductsBodyProductsItemProductRetailersMax).optional(),
+  "skincare": zod.object({
+  "skinTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareSkinTypesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareSkinTypesMax),
+  "concerns": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareConcernsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareConcernsMax),
+  "keyIngredients": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareKeyIngredientsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareKeyIngredientsMax),
+  "texture": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareTextureMax),
+  "size": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductSkincareSizeMax)
+}).optional(),
+  "haircare": zod.object({
+  "hairTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareHairTypesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareHairTypesMax),
+  "concerns": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareConcernsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareConcernsMax),
+  "keyIngredients": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareKeyIngredientsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareKeyIngredientsMax),
+  "texture": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareTextureMax),
+  "size": zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductHaircareSizeMax)
+}).optional(),
+  "fragranceNotes": zod.array(zod.string().min(1).max(bulkRegisterCatalogProductsBodyProductsItemProductFragranceNotesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductFragranceNotesMax).optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsSkinTypesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHairTypesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsConcernsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsKeyIngredientsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceNotesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceFamilyItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsTopNotesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHeartNotesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsBaseNotesItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemProductListingDetailsBaseNotesMax).optional()
+}).optional()
+}),
+  "sourceUrls": zod.array(zod.string().max(bulkRegisterCatalogProductsBodyProductsItemSourceUrlsItemMax)).max(bulkRegisterCatalogProductsBodyProductsItemSourceUrlsMax).optional(),
+  "confirmDistinct": zod.boolean().optional()
+})).min(1).max(bulkRegisterCatalogProductsBodyProductsMax)
+})
+
+export const bulkRegisterCatalogProductsResponseTotalMin = 0;
+
+export const bulkRegisterCatalogProductsResponseCreatedMin = 0;
+
+export const bulkRegisterCatalogProductsResponseDuplicatesMin = 0;
+
+export const bulkRegisterCatalogProductsResponseConflictsMin = 0;
+
+export const bulkRegisterCatalogProductsResponseFailedMin = 0;
+
+export const bulkRegisterCatalogProductsResponseItemsItemIndexMin = 0;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneNameMax = 300;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneBrandMax = 300;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneTypeMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOnePriceMin = 0;
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOnePriceMax = 1000000;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneCurrencyRegExp = new RegExp('^[A-Z]{3}$');
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneImgMax = 2048;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneDescMax = 5000;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneAestheticsItemMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneAestheticsMax = 20;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneShadesItemNameMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneShadesItemHexMax = 20;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneShadesMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSourceUrlMax = 2048;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneImportedAtMax = 30;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemNameMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemUrlMax = 2048;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemCheckedAtMax = 30;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemPriceLabelMax = 200;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemRegionNoteMax = 500;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersMax = 10;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareSkinTypesItemMax = 60;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareSkinTypesMax = 10;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareConcernsItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareConcernsMax = 20;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareKeyIngredientsItemMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareKeyIngredientsMax = 30;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareTextureMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareSizeMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareHairTypesItemMax = 60;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareHairTypesMax = 10;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareConcernsItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareConcernsMax = 20;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareKeyIngredientsItemMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareKeyIngredientsMax = 30;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareTextureMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareSizeMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneFragranceNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneFragranceNotesMax = 20;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsSkinTypesItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsSkinTypesMax = 12;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHairTypesItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHairTypesMax = 15;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsConcernsItemMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsConcernsMax = 25;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsKeyIngredientsItemMax = 100;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsKeyIngredientsMax = 30;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceNotesMax = 30;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceFamilyItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceFamilyMax = 10;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsTopNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsTopNotesMax = 20;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHeartNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHeartNotesMax = 20;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsBaseNotesItemMax = 80;
+
+export const bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsBaseNotesMax = 20;
+
+
+
+export const BulkRegisterCatalogProductsResponse = zod.object({
+  "total": zod.number().int().min(bulkRegisterCatalogProductsResponseTotalMin),
+  "created": zod.number().int().min(bulkRegisterCatalogProductsResponseCreatedMin),
+  "duplicates": zod.number().int().min(bulkRegisterCatalogProductsResponseDuplicatesMin),
+  "conflicts": zod.number().int().min(bulkRegisterCatalogProductsResponseConflictsMin),
+  "failed": zod.number().int().min(bulkRegisterCatalogProductsResponseFailedMin),
+  "items": zod.array(zod.object({
+  "index": zod.number().int().min(bulkRegisterCatalogProductsResponseItemsItemIndexMin),
+  "status": zod.enum(['created', 'duplicate', 'conflict', 'failed']),
+  "id": zod.string().optional(),
+  "candidates": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.object({
+  "name": zod.string().min(1).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneNameMax),
+  "brand": zod.string().min(1).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneBrandMax),
+  "domain": zod.enum(['makeup', 'skincare', 'haircare', 'fragrance']),
+  "category": zod.enum(['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting', 'Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments', 'Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo', 'Perfume', 'Body Mist', 'Fragrance Oil']),
+  "type": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneTypeMax),
+  "price": zod.number().min(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOnePriceMin).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOnePriceMax),
+  "priceKnown": zod.boolean().optional(),
+  "currency": zod.string().regex(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneCurrencyRegExp).optional(),
+  "img": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneImgMax),
+  "desc": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneDescMax),
+  "finish": zod.enum(['matte', 'satin', 'dewy', 'shimmer', 'unspecified']),
+  "aesthetics": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneAestheticsItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneAestheticsMax),
+  "shades": zod.array(zod.object({
+  "name": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneShadesItemNameMax),
+  "hex": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneShadesItemHexMax)
+})).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneShadesMax),
+  "sourceUrl": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSourceUrlMax).optional(),
+  "importedAt": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneImportedAtMax).optional(),
+  "retailers": zod.array(zod.object({
+  "name": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemNameMax),
+  "url": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemUrlMax),
+  "checkedAt": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemCheckedAtMax),
+  "priceLabel": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemPriceLabelMax),
+  "regionNote": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersItemRegionNoteMax).optional(),
+  "kind": zod.enum(['product', 'search']).optional()
+})).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneRetailersMax).optional(),
+  "skincare": zod.object({
+  "skinTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareSkinTypesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareSkinTypesMax),
+  "concerns": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareConcernsItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareConcernsMax),
+  "keyIngredients": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareKeyIngredientsItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareKeyIngredientsMax),
+  "texture": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareTextureMax),
+  "size": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneSkincareSizeMax)
+}).optional(),
+  "haircare": zod.object({
+  "hairTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareHairTypesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareHairTypesMax),
+  "concerns": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareConcernsItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareConcernsMax),
+  "keyIngredients": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareKeyIngredientsItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareKeyIngredientsMax),
+  "texture": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareTextureMax),
+  "size": zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneHaircareSizeMax)
+}).optional(),
+  "fragranceNotes": zod.array(zod.string().min(1).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneFragranceNotesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneFragranceNotesMax).optional(),
+  "listingDetails": zod.object({
+  "skinTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsSkinTypesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsSkinTypesMax).optional(),
+  "hairTypes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHairTypesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHairTypesMax).optional(),
+  "concerns": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsConcernsItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsConcernsMax).optional(),
+  "keyIngredients": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsKeyIngredientsItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsKeyIngredientsMax).optional(),
+  "fragranceNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceNotesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceNotesMax).optional(),
+  "fragranceFamily": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceFamilyItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsFragranceFamilyMax).optional(),
+  "topNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsTopNotesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsTopNotesMax).optional(),
+  "heartNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHeartNotesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsHeartNotesMax).optional(),
+  "baseNotes": zod.array(zod.string().max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsBaseNotesItemMax)).max(bulkRegisterCatalogProductsResponseItemsItemCandidatesItemProductOneListingDetailsBaseNotesMax).optional()
+}).optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "baseRating": zod.number(),
+  "baseCount": zod.number().int()
+})).optional()
+})).optional(),
+  "message": zod.string().optional()
+}))
+})
+
+
+/**
  * @summary Check the shared catalog for exact links and possible name matches
  */
 export const findCatalogMatchesBodyUrlMax = 2048;

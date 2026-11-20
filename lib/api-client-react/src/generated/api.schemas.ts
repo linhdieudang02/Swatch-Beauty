@@ -651,6 +651,47 @@ export interface CatalogConflict {
   candidates: CatalogMatch[];
 }
 
+export interface CatalogBulkImportInput {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  products: CatalogRegistrationInput[];
+}
+
+export type CatalogBulkImportItemStatus = typeof CatalogBulkImportItemStatus[keyof typeof CatalogBulkImportItemStatus];
+
+
+export const CatalogBulkImportItemStatus = {
+  created: 'created',
+  duplicate: 'duplicate',
+  conflict: 'conflict',
+  failed: 'failed',
+} as const;
+
+export interface CatalogBulkImportItem {
+  /** @minimum 0 */
+  index: number;
+  status: CatalogBulkImportItemStatus;
+  id?: string;
+  candidates?: CatalogMatch[];
+  message?: string;
+}
+
+export interface CatalogBulkImportResponse {
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  created: number;
+  /** @minimum 0 */
+  duplicates: number;
+  /** @minimum 0 */
+  conflicts: number;
+  /** @minimum 0 */
+  failed: number;
+  items: CatalogBulkImportItem[];
+}
+
 export interface ApiError {
   error: string;
 }

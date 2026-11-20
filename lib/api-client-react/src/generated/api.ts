@@ -30,6 +30,8 @@ import type {
   AppAccess,
   ApprovedPurchaseLink,
   AuthConfig,
+  CatalogBulkImportInput,
+  CatalogBulkImportResponse,
   CatalogConflict,
   CatalogMatchInput,
   CatalogMatches,
@@ -2015,6 +2017,95 @@ export const useRegisterCatalogProduct = <TError = ErrorType<void | CatalogConfl
         TContext
       > => {
       return useMutation(getRegisterCatalogProductMutationOptions(options), queryClient);
+    }
+
+export const getBulkRegisterCatalogProductsUrl = () => {
+
+
+
+
+  return `/api/products/catalog/bulk`
+}
+
+/**
+ * Requires verified catalog-reviewer, admin, or developer access. Each item is matched and saved independently; one conflict or failed item does not roll back successful items. Invalid request structure is rejected before any writes.
+ * @summary Register up to 100 shared catalog products in one request
+ */
+export const bulkRegisterCatalogProducts = async (catalogBulkImportInput: CatalogBulkImportInput, options?: Parameters<typeof customFetch>[1]): Promise<CatalogBulkImportResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CatalogBulkImportResponse>(getBulkRegisterCatalogProductsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogBulkImportInput)
+  }
+);}
+
+
+
+
+
+export const getBulkRegisterCatalogProductsMutationKey = () => ['bulkRegisterCatalogProducts'] as const;
+
+export const getBulkRegisterCatalogProductsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkRegisterCatalogProducts>>, TError,BulkRegisterCatalogProductsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkRegisterCatalogProducts>>, TError,BulkRegisterCatalogProductsMutationVariables, TContext> => {
+
+const mutationKey = getBulkRegisterCatalogProductsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkRegisterCatalogProducts>>, BulkRegisterCatalogProductsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkRegisterCatalogProducts(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkRegisterCatalogProductsMutationResult = NonNullable<Awaited<ReturnType<typeof bulkRegisterCatalogProducts>>>
+    export type BulkRegisterCatalogProductsMutationBody = BodyType<CatalogBulkImportInput>
+    export type BulkRegisterCatalogProductsMutationError = ErrorType<void>
+    export type BulkRegisterCatalogProductsMutationVariables = {data: BodyType<CatalogBulkImportInput>}
+
+    /**
+ * @summary Register up to 100 shared catalog products in one request
+ */
+export const useBulkRegisterCatalogProducts = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkRegisterCatalogProducts>>, TError,BulkRegisterCatalogProductsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bulkRegisterCatalogProducts>>,
+        TError,
+        BulkRegisterCatalogProductsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBulkRegisterCatalogProductsMutationOptions(options), queryClient);
     }
 
 export const getFindCatalogMatchesUrl = () => {

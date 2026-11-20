@@ -358,6 +358,27 @@ paths:
               schema: { $ref: "#/components/schemas/CatalogConflict" }
         "429": { description: Too many requests }
         "503": { description: Catalog unavailable }
+  /products/catalog/bulk:
+    post:
+      operationId: bulkRegisterCatalogProducts
+      summary: Register up to 100 shared catalog products in one request
+      description: Requires verified catalog-reviewer, admin, or developer access. Each item is matched and saved independently; one conflict or failed item does not roll back successful items. Invalid request structure is rejected before any writes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogBulkImportInput" }
+      responses:
+        "200":
+          description: Per-item results and counts for the import batch
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogBulkImportResponse" }
+        "400": { description: Invalid or oversized batch }
+        "401": { description: Verified sign-in required }
+        "403": { description: Catalog reviewer permission required }
+        "429": { description: Too many requests }
+        "503": { description: Catalog or permission service unavailable }
   /products/matches:
     post:
       operationId: findCatalogMatches
@@ -761,6 +782,41 @@ components:
         candidates:
           type: array
           items: { $ref: "#/components/schemas/CatalogMatch" }
+    CatalogBulkImportInput:
+      type: object
+      additionalProperties: false
+      required: [products]
+      properties:
+        products:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/CatalogRegistrationInput" }
+    CatalogBulkImportItem:
+      type: object
+      additionalProperties: false
+      required: [index, status]
+      properties:
+        index: { type: integer, minimum: 0 }
+        status: { type: string, enum: [created, duplicate, conflict, failed] }
+        id: { type: string }
+        candidates:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogMatch" }
+        message: { type: string }
+    CatalogBulkImportResponse:
+      type: object
+      additionalProperties: false
+      required: [total, created, duplicates, conflicts, failed, items]
+      properties:
+        total: { type: integer, minimum: 0 }
+        created: { type: integer, minimum: 0 }
+        duplicates: { type: integer, minimum: 0 }
+        conflicts: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogBulkImportItem" }
     ApiError:
       type: object
       required: [error]
