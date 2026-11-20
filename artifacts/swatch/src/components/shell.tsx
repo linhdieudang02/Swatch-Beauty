@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { motion } from 'framer-motion';
-import { Compass, Home, LayoutGrid, Plus, UserRound, Archive } from 'lucide-react';
+import { Compass, Rss, LayoutGrid, Plus, UserRound, Archive } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/lib/store';
 import { Avatar } from './kit';
@@ -10,7 +10,7 @@ import { AccountMenu } from '@/lib/auth';
 import { useUser } from '@/lib/auth-client';
 
 const TABS = [
-  { href: '/', label: 'Home', icon: Home, match: (l: string) => l === '/' || l === '/feed' },
+  { href: '/', label: 'Feed', icon: Rss, match: (l: string) => l === '/' || l === '/feed' },
   { href: '/discover', label: 'Discover', icon: Compass, match: (l: string) => l.startsWith('/discover') || l.startsWith('/aesthetic') },
   { href: '/boards', label: 'Boards', icon: LayoutGrid, match: (l: string) => l.startsWith('/board') },
   { href: '/profile', label: 'Profile', icon: UserRound, match: (l: string) => l.startsWith('/profile') },
@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="swatch-main min-w-0 md:pl-[232px]">
         <header className="relative z-50 flex min-h-14 items-center justify-between gap-3 border-b border-espresso/8 px-4 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] sm:px-5 md:min-h-16 md:px-8 md:py-3">
-          <Link href="/" aria-label="Swatch home" className="swatch-phone-logo shrink-0 md:hidden"><Wordmark className="text-[24px]" /></Link>
+          <Link href="/" aria-label="Swatch feed" className="swatch-phone-logo shrink-0 md:hidden"><Wordmark className="text-[24px]" /></Link>
           <span className="swatch-desktop-caption hidden max-w-[65%] text-xs text-cocoa md:inline">{isSignedIn ? 'Your beauty space' : 'Makeup, skincare, haircare & fragrance'}</span>
           <div className="min-w-0 max-w-[55%] [&_summary]:max-w-full [&_summary]:truncate"><AccountMenu /></div>
         </header>
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function TabItem({ href, label, icon: Icon, on }: { href: string; label: string; icon: typeof Home; on: boolean }) {
+function TabItem({ href, label, icon: Icon, on }: { href: string; label: string; icon: typeof Rss; on: boolean }) {
   return (
     <Link href={href} data-testid={`link-tab-${label.toLowerCase()}`} aria-current={on ? 'page' : undefined} className="relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-[12px] py-1.5 transition active:scale-95">
       <Icon className={cn('h-[21px] w-[21px] transition', on ? 'text-espresso' : 'text-cocoa')} strokeWidth={on ? 2 : 1.5} />

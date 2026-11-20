@@ -121,7 +121,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
                 <Pencil className="h-3.5 w-3.5" /> Edit Profile
               </Link>
             ) : (
-              <button onClick={() => { actions.toggleFollow(user.id); if (!followed) ui.toast(`Following ${user.name.split(' ')[0]}`, 'Their swatches will show up on Home'); }} data-testid={`button-follow-${user.id}`}
+              <button onClick={() => { actions.toggleFollow(user.id); if (!followed) ui.toast(`Following ${user.name.split(' ')[0]}`, 'Their swatches will show up in your Feed'); }} data-testid={`button-follow-${user.id}`}
                 className="inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13px] font-semibold transition active:scale-95"
                 style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
                 {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
