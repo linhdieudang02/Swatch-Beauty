@@ -101,6 +101,64 @@ test('reports keep reporter IDs private and moderators can hide and restore revi
   assert.equal((await listMemberReviews(owner)).find(review => review.id === row.id)?.moderationStatus, 'visible');
 });
 
+test('concurrent resolutions of separate reports leave review visibility consistent with the last decision', async () => {
+  const owner = `concurrent-review-owner-${run}`;
+  const row = await addReview(owner, products[2]!);
+  const hideReport = await reportMemberReview(row.id, `concurrent-reporter-hide-${run}`, '');
+  const restoreReport = await reportMemberReview(row.id, `concurrent-reporter-restore-${run}`, '');
+  reportIds.push(hideReport.id, restoreReport.id);
+
+  const hideModerator = `concurrent-moderator-hide-${run}`;
+  const restoreModerator = `concurrent-moderator-restore-${run}`;
+  const hideNote = 'Concurrent decision: hide.';
+  const restoreNote = 'Concurrent decision: restore.';
+  const resolutions = await Promise.all([
+    resolveMemberReviewReport(hideReport.id, hideModerator, { action: 'hide', note: hideNote }),
+    resolveMemberReviewReport(restoreReport.id, restoreModerator, { action: 'restore', note: restoreNote }),
+  ]);
+  assert.deepEqual(resolutions, [
+    { id: hideReport.id, status: 'resolved' },
+    { id: restoreReport.id, status: 'resolved' },
+  ]);
+
+  const resolvedReports = await db.select({
+    id: reports.id,
+    status: reports.status,
+    reviewerId: reports.reviewerId,
+    resolutionNote: reports.resolutionNote,
+    resolvedAt: reports.resolvedAt,
+  }).from(reports).where(inArray(reports.id, [hideReport.id, restoreReport.id]));
+  assert.equal(resolvedReports.length, 2);
+  const hideResolution = resolvedReports.find(report => report.id === hideReport.id);
+  const restoreResolution = resolvedReports.find(report => report.id === restoreReport.id);
+  assert.equal(hideResolution?.status, 'resolved');
+  assert.equal(hideResolution?.reviewerId, hideModerator);
+  assert.equal(hideResolution?.resolutionNote, hideNote);
+  assert(hideResolution?.resolvedAt);
+  assert.equal(restoreResolution?.status, 'resolved');
+  assert.equal(restoreResolution?.reviewerId, restoreModerator);
+  assert.equal(restoreResolution?.resolutionNote, restoreNote);
+  assert(restoreResolution?.resolvedAt);
+
+  const [finalReview] = await db.select({
+    status: reviews.status,
+    moderationNote: reviews.moderationNote,
+    moderatedBy: reviews.moderatedBy,
+  }).from(reviews).where(eq(reviews.id, row.id)).limit(1);
+  assert(finalReview);
+  const lastDecisionStatus = finalReview.moderatedBy === hideModerator
+    ? 'hidden'
+    : finalReview.moderatedBy === restoreModerator
+      ? 'visible'
+      : undefined;
+  assert(lastDecisionStatus, 'The final review must identify one of the concurrent moderators.');
+  assert.equal(finalReview.status, lastDecisionStatus);
+  assert.equal(finalReview.moderationNote, lastDecisionStatus === 'hidden'
+    ? 'This review is hidden from the community while it is under review.'
+    : '');
+  assert.equal((await listMemberReviews()).some(review => review.id === row.id), lastDecisionStatus === 'visible');
+});
+
 test('spam report limits apply per reporter across different reviews', async () => {
   const reviewer = `limited-reporter-${run}`;
   const rows = await Promise.all(products.slice(3, 14).map((productId, index) =>
