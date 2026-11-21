@@ -42,7 +42,13 @@ const { build } = apiRequire('esbuild');
       outfile: listingFile, platform: 'node', format: 'esm', bundle: true, external: ['pg-native'],
       banner: { js: "import {createRequire as makeRequire} from 'node:module';const require=makeRequire(import.meta.url);" },
     });
-    const run = spawnSync(process.execPath, ['--test', path.join(__dirname, 'product-identity.test.cjs'), outfile, reportsFile, purchaseLinksFile, feedbackFile, listingFile], { cwd: root, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });
+    const reviewModerationFile = path.join(temp, 'review-moderation.test.mjs');
+    await build({
+      entryPoints: [path.join(root, 'artifacts/api-server/src/lib/review-moderation.test.ts')],
+      outfile: reviewModerationFile, platform: 'node', format: 'esm', bundle: true, external: ['pg-native'],
+      banner: { js: "import {createRequire as makeRequire} from 'node:module';const require=makeRequire(import.meta.url);" },
+    });
+    const run = spawnSync(process.execPath, ['--test', path.join(__dirname, 'product-identity.test.cjs'), outfile, reportsFile, purchaseLinksFile, feedbackFile, listingFile, reviewModerationFile], { cwd: root, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });
     if (run.error) throw run.error;
     process.exitCode = run.status ?? 1;
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }

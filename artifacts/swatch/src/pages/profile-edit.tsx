@@ -170,7 +170,7 @@ export default function ProfileEditPage() {
         <div className="mt-7 grid gap-2">
           <Btn variant="line" onClick={() => ui.open({ t: 'topShelf' })} data-testid="button-edit-topshelf-settings">Choose and reorder my Top Shelf</Btn>
           <Btn onClick={save} data-testid="button-save-profile-bottom">Save profile</Btn>
-          <button onClick={() => { if (confirm('Reset your Swatch data in this browser? Your profile edits, reviews, shelves, boards, and looks will be cleared. This cannot be undone. Your login account will not be deleted.')) { actions.reset(); ui.toast('Your local Swatch data was reset'); nav('/'); } }} className="mt-4 min-h-11 text-[12px] text-cocoa underline underline-offset-4" data-testid="button-reset-demo">Reset my local Swatch data</button>
+          <button onClick={() => { if (confirm('Reset your Swatch data in this browser? Your profile edits, shelves, boards, and looks will be cleared. Shared member reviews will stay in your account. This cannot be undone. Your login account will not be deleted.')) { actions.reset(); ui.toast('Your local Swatch data was reset'); nav('/'); } }} className="mt-4 min-h-11 text-[12px] text-cocoa underline underline-offset-4" data-testid="button-reset-demo">Reset my local Swatch data</button>
         </div>
       </div>
       <style>{`.inp{height:44px;width:100%;border-radius:14px;border:1px solid rgba(51,43,43,.12);background:#fdfbf8;padding:0 14px;font-size:14px;outline:none}.inp:focus{border-color:#C98F98}`}</style>

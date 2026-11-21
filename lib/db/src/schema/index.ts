@@ -20,6 +20,7 @@ export * from './product-listing-details';
 
 export * from './catalog-products';
 export * from './product-reports';
+export * from './reviews';
 export * from './purchase-link-suggestions';
 export * from './feedback';
 export * from './app-role-bootstrap';

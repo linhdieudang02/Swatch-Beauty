@@ -174,6 +174,8 @@ function RateSheet({ pid }: { pid: string | null }) {
   const [tags, setTags] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const initFor = useRef<string | null>(null);
   useEffect(() => {
     if (!pid) { initFor.current = null; return; }
@@ -188,10 +190,16 @@ function RateSheet({ pid }: { pid: string | null }) {
   const hair = isHaircare(p);
   const fragrance = isFragrance(p);
   const reactions = fragrance ? FRAGRANCE_REACTIONS : hair ? HAIR_REACTIONS : skin ? SKIN_REACTIONS : REACTIONS;
-  const save = () => {
-    actions.rate(p.id, { rating, shade, tags, text: text.trim() });
-    setSaved(true);
-    setTimeout(() => { ui.close(); ui.toast(editing ? 'Review updated' : 'Rated and shelved', `${rating} stars for ${p.name}`); }, 650);
+  const save = async () => {
+    if (saving) return;
+    setSaving(true); setError('');
+    try {
+      await actions.rate(p.id, { rating, shade, tags, text: text.trim() });
+      setSaved(true);
+      setTimeout(() => { ui.close(); ui.toast(editing ? 'Review updated' : 'Rated and shelved', `${rating} stars for ${p.name}`); }, 650);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save your review. Try again.');
+    } finally { setSaving(false); }
   };
   return (
     <Sheet open onClose={ui.close}>
@@ -231,16 +239,22 @@ function RateSheet({ pid }: { pid: string | null }) {
       <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={fragrance ? 'How does the scent develop? How long does it last?' : hair ? 'How did it work for your hair or scalp? Mention your hair type and routine.' : skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?'} data-testid="input-review"
         className="w-full resize-none rounded-[16px] border border-espresso/12 bg-card p-3.5 text-[14px] outline-none focus:border-rose" />
       <div className="text-right text-[11px] text-cocoa">{text.length}/280</div>
+      {error && <p role="alert" className="mt-2 rounded-[12px] bg-blush p-3 text-[12.5px]" data-testid="status-save-review-error">{error}</p>}
       <div className="mt-3 flex gap-2">
         {editing && (
-          <Btn variant="line" onClick={() => { actions.deleteReview(p.id); ui.close(); ui.toast('Review deleted'); }} data-testid="button-delete-review"><Trash2 className="h-4 w-4" /></Btn>
+          <Btn variant="line" disabled={saving} onClick={async () => {
+            setSaving(true); setError('');
+            try { await actions.deleteReview(p.id); ui.close(); ui.toast('Review deleted'); }
+            catch (err) { setError(err instanceof Error ? err.message : 'Could not delete your review. Try again.'); }
+            finally { setSaving(false); }
+          }} data-testid="button-delete-review"><Trash2 className="h-4 w-4" /></Btn>
         )}
-        <Btn className="flex-1 h-13 py-3.5" disabled={!rating || saved} onClick={save} data-testid="button-save-rating">
+        <Btn className="flex-1 h-13 py-3.5" disabled={!rating || saved || saving} onClick={() => void save()} data-testid="button-save-rating">
           <AnimatePresence mode="wait">
             {saved ? (
               <motion.span key="s" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex items-center gap-2"><Check className="h-4 w-4" /> Saved</motion.span>
             ) : (
-              <motion.span key="n">{editing ? 'Update review' : 'Save rating'}</motion.span>
+              <motion.span key="n">{saving ? 'Saving…' : editing ? 'Update review' : 'Save rating'}</motion.span>
             )}
           </AnimatePresence>
         </Btn>

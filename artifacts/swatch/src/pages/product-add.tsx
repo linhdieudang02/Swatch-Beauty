@@ -338,7 +338,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
                 </Field>}
               </div>
 
-              <p className="mt-6 rounded-[14px] bg-cream p-3 text-[12px] leading-relaxed text-cocoa">Product details and purchase links will be shared in Swatch’s catalog so everyone can reuse one entry. Your shelf, reviews, and drafts stay separate in this browser for your account. Prices are snapshots, not live. No rating is added until you rate it.</p>
+              <p className="mt-6 rounded-[14px] bg-cream p-3 text-[12px] leading-relaxed text-cocoa">Product details and purchase links will be shared in Swatch’s catalog so everyone can reuse one entry. Your shelf and drafts stay in this browser; member reviews sync across devices. Prices are snapshots, not live. No rating is added until you rate it.</p>
               {touched && !valid && <p className="mt-3 text-[12.5px] font-semibold text-destructive" data-testid="text-form-invalid">{errors.url || 'A few fields need you before saving.'}</p>}
               {saveError && <p role="alert" className="mt-3 text-sm text-destructive">{saveError}</p>}
               <div className={cn('sticky mt-4 flex gap-2 bg-ivory/95 py-3 backdrop-blur md:bottom-0', embedded ? 'bottom-0' : 'phone-save-bar bottom-[calc(80px+env(safe-area-inset-bottom))]')}>

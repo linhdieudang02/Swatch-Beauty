@@ -1,6 +1,7 @@
 import { ProductListingDetails } from '@/components/product-listing-details';
 import { useEffect, useState } from 'react';
 import { ReportProduct } from '@/components/report-product';
+import { ReportReviewButton } from '@/components/report-review';
 import { PurchaseLinks } from '@/components/purchase-links';
 import { Link, useParams } from 'wouter';
 import { motion } from 'framer-motion';
@@ -14,7 +15,7 @@ import { Avatar, BackBar, BoardCover, Chip, Empty, Eyebrow, HeartSave, IconBtn, 
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { productMap, catalogLoading, catalogError, refreshCatalog, overridesError, refreshOverrides, isSharedProduct, stats, rank, me, following, users, boards, userMap, actions } = useStore();
+  const { productMap, catalogLoading, catalogError, refreshCatalog, overridesError, refreshOverrides, isSharedProduct, stats, rank, me, following, users, boards, userMap, actions, myReview } = useStore();
   const ui = useUI();
   const [sort, setSort] = useState<'newest' | 'highest'>('newest');
   const p = productMap[id];
@@ -27,7 +28,7 @@ export default function ProductPage() {
   const st = stats(p.id);
   const rk = rank(p.id);
   const status = me.shelf[p.id];
-  const mine = st.reviews.find((r) => r.userId === ME_ID);
+  const mine = myReview(p.id);
   const friends = st.reviews.filter((r) => following.includes(r.userId));
   const community = st.reviews.filter((r) => r.userId !== ME_ID && !following.includes(r.userId)).sort((a, b) => (sort === 'newest' ? b.createdAt - a.createdAt : b.rating - a.rating));
   const shelves = users.filter((u) => u.id !== ME_ID && u.shelf[p.id] && u.shelf[p.id] !== 'wishlist');
@@ -107,7 +108,7 @@ export default function ProductPage() {
           <section className="mt-8">
             <Eyebrow className="mb-2">Overview</Eyebrow>
             <p className="serif text-[18px] leading-snug">{p.desc || 'No description provided yet. Visit the retailer for more product details.'}</p>
-            {p.sourceUrl && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Imported or manually entered product details. Personal shelves and reviews stay separate for your account in this browser; confirm the current retailer listing before buying.</p>}
+            {p.sourceUrl && <p className="mt-2 text-[11px] leading-relaxed text-cocoa">Imported or manually entered product details. Personal shelves stay in this browser; member reviews are shared across devices. Confirm the current retailer listing before buying.</p>}
             {p.fragranceNotes?.length && !p.listingDetails?.fragranceNotes?.length ? <div className="mt-4" data-testid="section-fragrance-notes">
               <Eyebrow className="mb-2">Fragrance notes</Eyebrow>
               <div className="flex flex-wrap gap-1">{p.fragranceNotes.map((note) => <Tag key={note} tone="blush">{note}</Tag>)}</div>
@@ -262,7 +263,13 @@ export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?:
       </div>
       {r.text && <p className="mt-2.5 text-[14px] leading-relaxed">{r.text}</p>}
       {r.tags.length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{r.tags.map((t) => <Tag key={t} tone={t === 'Holy Grail' ? 'butter' : t === 'Overrated' || t === 'Patchy' ? 'sage' : 'blush'}>{t}</Tag>)}</div>}
+      {mine && r.moderationStatus === 'hidden' && (
+        <p className="mt-3 rounded-[12px] bg-blush/75 px-3 py-2.5 text-[12px] leading-relaxed text-rosedeep" role="status" data-testid={`status-review-hidden-${r.id}`}>
+          Hidden from the community while it is under review. Only you and authorized moderators can see this review.
+        </p>
+      )}
       {r.sample && <div className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-cocoa/70">Sample review &middot; fictional</div>}
+      {!mine && !r.sample && r.authorId && <ReportReviewButton review={{ id: r.id, authorId: r.authorId }} className="mt-3" />}
       {r.userId !== ME_ID && !mine && (
         <div className="mt-3 flex justify-end">
           <button

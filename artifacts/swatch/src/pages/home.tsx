@@ -7,6 +7,7 @@ import { useStore } from '@/lib/store';
 import { Avatar, BoardCover, Empty, Eyebrow, HeartSave, Img, SectionHead, Stars, Tag, timeAgo, useUI } from '@/components/kit';
 import { useUser } from '@clerk/react';
 import { cn } from '@/lib/utils';
+import { ReportReviewButton } from '@/components/report-review';
 
 function greeting() {
   const h = new Date().getHours();
@@ -125,7 +126,7 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
           </div>
         </Link>
         <div className="mt-3 flex items-center justify-between border-t border-espresso/8 pt-3">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-cocoa/80">Sample review</span>
+          <span className="text-[10.5px] uppercase tracking-[0.14em] text-cocoa/80">{review?.sample ? 'Sample review' : review?.authorId ? 'Member review' : 'Review'}</span>
           <div className="flex items-center gap-3">
             {review && review.userId !== ME_ID && (
               <button
@@ -143,6 +144,9 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
             <button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[12.5px] font-semibold text-rosedeep" data-testid={`button-activity-rate-${a.id}`}>Rate it too</button>
           </div>
         </div>
+        {review && !review.sample && review.authorId && review.userId !== ME_ID && (
+          <ReportReviewButton review={{ id: review.id, authorId: review.authorId }} className="mt-3" />
+        )}
       </motion.article>
     );
   }

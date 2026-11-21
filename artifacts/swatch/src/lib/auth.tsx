@@ -111,7 +111,7 @@ export function AuthPage({ signup = false }: { signup?: boolean }) {
     {signup
       ? <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
       : <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />}
-    <p className="mt-6 max-w-sm text-center text-xs leading-5 text-cocoa">Your shelf, reviews, and boards are currently saved in this browser only. Account login does not sync them between devices.</p>
+    <p className="mt-6 max-w-sm text-center text-xs leading-5 text-cocoa">Your member reviews sync across devices. Personal shelves, boards, and looks remain saved in this browser.</p>
   </div>;
 }
 
@@ -141,6 +141,7 @@ export function AccountMenu() {
           <button type="button" data-testid="button-feedback-help" className={`${item} text-left`} onClick={() => { setFeedbackPath(location); closeMenu(); setFeedbackOpen(true); }}>Feedback & help</button>
           {access.data?.canAdmin && <Link href="/admin" onClick={closeMenu} data-testid="link-admin" className={item}>Admin dashboard</Link>}
           {access.data?.canReview && <Link href="/product-reports" onClick={closeMenu} data-testid="link-product-reports" className={item}>Product reports</Link>}
+          {access.data?.canReview && <Link href="/review-reports" onClick={closeMenu} data-testid="link-review-reports" className={item}>Spam review reports</Link>}
           {access.data?.canReview && <Link href="/purchase-link-reviews" onClick={closeMenu} data-testid="link-purchase-link-reviews" className={item}>Purchase link reviews</Link>}
           <button type="button" data-testid="button-logout" onClick={() => void signOut({ redirectUrl: basePath || '/' })} className={`${item} mt-1 text-left text-[#864552]`}>Log out</button>
         </div>

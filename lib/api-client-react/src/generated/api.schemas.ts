@@ -345,6 +345,129 @@ export interface ProductReportResolution {
   removeMatchingLinks?: string[];
 }
 
+export interface MemberReviewInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  productId: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating: number;
+  /** @maxLength 100 */
+  shade?: string;
+  /**
+     * @maxItems 20
+     * @items.maxLength 100
+     */
+  tags: string[];
+  /** @maxLength 2000 */
+  text: string;
+}
+
+export interface MemberReviewImportInput {
+  /** @maxItems 500 */
+  reviews: MemberReviewInput[];
+}
+
+export interface MemberReviewImportResult {
+  /** @minimum 0 */
+  imported: number;
+}
+
+export interface MemberReviewDeleteResult {
+  deleted: boolean;
+}
+
+export type MemberReviewModerationStatus = typeof MemberReviewModerationStatus[keyof typeof MemberReviewModerationStatus];
+
+
+export const MemberReviewModerationStatus = {
+  visible: 'visible',
+  hidden: 'hidden',
+} as const;
+
+export interface MemberReview {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: string;
+  productId: string;
+  rating: number;
+  shade: string;
+  tags: string[];
+  text: string;
+  moderationStatus: MemberReviewModerationStatus;
+  moderationNote?: string;
+  createdAt: string;
+}
+
+export interface MemberReviewReportInput {
+  /** @maxLength 1000 */
+  details?: string;
+}
+
+export type MemberReviewReportReceiptStatus = typeof MemberReviewReportReceiptStatus[keyof typeof MemberReviewReportReceiptStatus];
+
+
+export const MemberReviewReportReceiptStatus = {
+  open: 'open',
+  resolved: 'resolved',
+  dismissed: 'dismissed',
+} as const;
+
+export interface MemberReviewReportReceipt {
+  id: string;
+  status: MemberReviewReportReceiptStatus;
+}
+
+export type MemberReviewReportReviewStatus = typeof MemberReviewReportReviewStatus[keyof typeof MemberReviewReportReviewStatus];
+
+
+export const MemberReviewReportReviewStatus = {
+  visible: 'visible',
+  hidden: 'hidden',
+  deleted: 'deleted',
+} as const;
+
+export type MemberReviewReport = MemberReviewReportReceipt & {
+  reviewId: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: string;
+  productId: string;
+  rating: number;
+  shade: string;
+  tags: string[];
+  text: string;
+  reviewStatus: MemberReviewReportReviewStatus;
+  reviewCreatedAt: string;
+  createdAt: string;
+  resolvedAt?: string;
+  details: string;
+  resolutionNote: string;
+};
+
+export type MemberReviewReportResolutionAction = typeof MemberReviewReportResolutionAction[keyof typeof MemberReviewReportResolutionAction];
+
+
+export const MemberReviewReportResolutionAction = {
+  hide: 'hide',
+  restore: 'restore',
+  dismiss: 'dismiss',
+} as const;
+
+export interface MemberReviewReportResolution {
+  action: MemberReviewReportResolutionAction;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  note: string;
+}
+
 export type CatalogProductInputDomain = typeof CatalogProductInputDomain[keyof typeof CatalogProductInputDomain];
 
 
@@ -757,6 +880,19 @@ export const ListPurchaseLinkReviewsStatus = {
   pending: 'pending',
   approved: 'approved',
   rejected: 'rejected',
+} as const;
+
+export type ListReviewReportsParams = {
+status?: ListReviewReportsStatus;
+};
+
+export type ListReviewReportsStatus = typeof ListReviewReportsStatus[keyof typeof ListReviewReportsStatus];
+
+
+export const ListReviewReportsStatus = {
+  open: 'open',
+  resolved: 'resolved',
+  dismissed: 'dismissed',
 } as const;
 
 export type GetProductReviewAccess200 = {

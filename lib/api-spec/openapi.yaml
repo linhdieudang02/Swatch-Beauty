@@ -243,6 +243,130 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/ProductMetadataOverride" }
         "503": { description: Catalog unavailable }
+  /reviews:
+    get:
+      operationId: listReviews
+      summary: List visible member reviews and the caller's own hidden reviews
+      responses:
+        "200":
+          description: Shared reviews, without report information
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MemberReview" } }
+        "503": { description: Reviews unavailable }
+    post:
+      operationId: saveReview
+      summary: Create or update the signed-in member's review for a shared product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberReviewInput" }
+      responses:
+        "200":
+          description: Saved member review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberReview" }
+        "400": { description: Invalid review }
+        "401": { description: Sign in required }
+        "404": { description: Shared product not found }
+        "503": { description: Reviews unavailable }
+  /reviews/import:
+    post:
+      operationId: importMyReviews
+      summary: Safely import account-local reviews owned by the signed-in member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberReviewImportInput" }
+      responses:
+        "200":
+          description: Number of newly imported reviews; repeated imports are safe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberReviewImportResult" }
+        "400": { description: Invalid reviews or duplicate products }
+        "401": { description: Sign in required }
+        "404": { description: Shared product not found }
+        "503": { description: Reviews unavailable }
+  /reviews/{productId}:
+    delete:
+      operationId: deleteMyReview
+      summary: Delete the signed-in member's review for a shared product
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Review deleted if it belonged to the signed-in member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberReviewDeleteResult" }
+        "401": { description: Sign in required }
+        "503": { description: Reviews unavailable }
+  /reviews/{id}/reports:
+    post:
+      operationId: reportReview
+      summary: Privately report another member's visible review as spam
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberReviewReportInput" }
+      responses:
+        "201":
+          description: Private report received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberReviewReportReceipt" }
+        "400": { description: Cannot report this review }
+        "401": { description: Sign in required }
+        "404": { description: Visible member review not found }
+        "409": { description: This review was already reported by this account }
+        "429": { description: Too many reports }
+        "503": { description: Reports unavailable }
+  /review-reports:
+    get:
+      operationId: listReviewReports
+      summary: Server-authorized reviewer queue without reporter identities
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, resolved, dismissed], default: open } }
+      responses:
+        "200":
+          description: Recent private review reports
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MemberReviewReport" } }
+        "400": { description: Invalid filter }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "503": { description: Queue unavailable }
+  /review-reports/{id}/resolve:
+    post:
+      operationId: resolveReviewReport
+      summary: Hide or restore a review, or dismiss a report, with a resolution note
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberReviewReportResolution" }
+      responses:
+        "200":
+          description: Saved moderation resolution
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberReviewReportReceipt" }
+        "400": { description: Invalid resolution }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "404": { description: Report not found }
+        "409": { description: Report was already reviewed or review no longer exists }
+        "503": { description: Could not save resolution }
   /products/{id}/reports:
     post:
       operationId: reportProduct
@@ -628,6 +752,90 @@ components:
         version: { type: string, description: Current metadata version from queue; prevents overwriting another correction }
         metadata: { $ref: "#/components/schemas/ProductMetadataPatch" }
         removeMatchingLinks: { type: array, maxItems: 100, items: { type: string, maxLength: 2048 } }
+    MemberReviewInput:
+      type: object
+      additionalProperties: false
+      required: [productId, rating, tags, text]
+      properties:
+        productId: { type: string, minLength: 1, maxLength: 200 }
+        rating: { type: number, minimum: 1, maximum: 5, multipleOf: 0.5 }
+        shade: { type: string, maxLength: 100 }
+        tags: { type: array, maxItems: 20, items: { type: string, maxLength: 100 } }
+        text: { type: string, maxLength: 2000 }
+    MemberReviewImportInput:
+      type: object
+      additionalProperties: false
+      required: [reviews]
+      properties:
+        reviews:
+          type: array
+          maxItems: 500
+          items: { $ref: "#/components/schemas/MemberReviewInput" }
+    MemberReviewImportResult:
+      type: object
+      required: [imported]
+      properties:
+        imported: { type: integer, minimum: 0 }
+    MemberReviewDeleteResult:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: boolean }
+    MemberReview:
+      type: object
+      required: [id, authorId, authorName, authorAvatar, productId, rating, shade, tags, text, moderationStatus, createdAt]
+      properties:
+        id: { type: string }
+        authorId: { type: string }
+        authorName: { type: string }
+        authorAvatar: { type: string }
+        productId: { type: string }
+        rating: { type: number }
+        shade: { type: string }
+        tags: { type: array, items: { type: string } }
+        text: { type: string }
+        moderationStatus: { type: string, enum: [visible, hidden] }
+        moderationNote: { type: string }
+        createdAt: { type: string }
+    MemberReviewReportInput:
+      type: object
+      additionalProperties: false
+      properties:
+        details: { type: string, maxLength: 1000 }
+    MemberReviewReportReceipt:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [open, resolved, dismissed] }
+    MemberReviewReport:
+      allOf:
+        - $ref: "#/components/schemas/MemberReviewReportReceipt"
+        - type: object
+          required: [reviewId, authorId, authorName, authorAvatar, productId, rating, shade, tags, text, reviewStatus, reviewCreatedAt, createdAt, details, resolutionNote]
+          properties:
+            reviewId: { type: string }
+            authorId: { type: string }
+            authorName: { type: string }
+            authorAvatar: { type: string }
+            productId: { type: string }
+            rating: { type: number }
+            shade: { type: string }
+            tags: { type: array, items: { type: string } }
+            text: { type: string }
+            reviewStatus: { type: string, enum: [visible, hidden, deleted] }
+            reviewCreatedAt: { type: string }
+            createdAt: { type: string }
+            resolvedAt: { type: string }
+            details: { type: string }
+            resolutionNote: { type: string }
+    MemberReviewReportResolution:
+      type: object
+      additionalProperties: false
+      required: [action, note]
+      properties:
+        action: { type: string, enum: [hide, restore, dismiss] }
+        note: { type: string, minLength: 1, maxLength: 2000 }
     CatalogProductInput:
       type: object
       required: [name, brand, domain, category, type, price, img, desc, finish, aesthetics, shades]

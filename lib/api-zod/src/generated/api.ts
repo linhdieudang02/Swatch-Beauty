@@ -439,6 +439,206 @@ export const ListProductMetadataOverridesResponse = zod.array(ListProductMetadat
 
 
 /**
+ * @summary List visible member reviews and the caller's own hidden reviews
+ */
+export const ListReviewsResponseItem = zod.object({
+  "id": zod.string(),
+  "authorId": zod.string(),
+  "authorName": zod.string(),
+  "authorAvatar": zod.string(),
+  "productId": zod.string(),
+  "rating": zod.number(),
+  "shade": zod.string(),
+  "tags": zod.array(zod.string()),
+  "text": zod.string(),
+  "moderationStatus": zod.enum(['visible', 'hidden']),
+  "moderationNote": zod.string().optional(),
+  "createdAt": zod.string()
+})
+export const ListReviewsResponse = zod.array(ListReviewsResponseItem)
+
+
+/**
+ * @summary Create or update the signed-in member's review for a shared product
+ */
+export const saveReviewBodyProductIdMax = 200;
+
+export const saveReviewBodyRatingMax = 5;
+export const saveReviewBodyRatingMultipleOf = 0.5;
+
+export const saveReviewBodyShadeMax = 100;
+
+export const saveReviewBodyTagsItemMax = 100;
+
+export const saveReviewBodyTagsMax = 20;
+
+export const saveReviewBodyTextMax = 2000;
+
+
+
+export const SaveReviewBody = zod.object({
+  "productId": zod.string().min(1).max(saveReviewBodyProductIdMax),
+  "rating": zod.number().min(1).max(saveReviewBodyRatingMax).multipleOf(saveReviewBodyRatingMultipleOf),
+  "shade": zod.string().max(saveReviewBodyShadeMax).optional(),
+  "tags": zod.array(zod.string().max(saveReviewBodyTagsItemMax)).max(saveReviewBodyTagsMax),
+  "text": zod.string().max(saveReviewBodyTextMax)
+})
+
+export const SaveReviewResponse = zod.object({
+  "id": zod.string(),
+  "authorId": zod.string(),
+  "authorName": zod.string(),
+  "authorAvatar": zod.string(),
+  "productId": zod.string(),
+  "rating": zod.number(),
+  "shade": zod.string(),
+  "tags": zod.array(zod.string()),
+  "text": zod.string(),
+  "moderationStatus": zod.enum(['visible', 'hidden']),
+  "moderationNote": zod.string().optional(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Safely import account-local reviews owned by the signed-in member
+ */
+export const importMyReviewsBodyReviewsItemProductIdMax = 200;
+
+export const importMyReviewsBodyReviewsItemRatingMax = 5;
+export const importMyReviewsBodyReviewsItemRatingMultipleOf = 0.5;
+
+export const importMyReviewsBodyReviewsItemShadeMax = 100;
+
+export const importMyReviewsBodyReviewsItemTagsItemMax = 100;
+
+export const importMyReviewsBodyReviewsItemTagsMax = 20;
+
+export const importMyReviewsBodyReviewsItemTextMax = 2000;
+
+export const importMyReviewsBodyReviewsMax = 500;
+
+
+
+export const ImportMyReviewsBody = zod.object({
+  "reviews": zod.array(zod.object({
+  "productId": zod.string().min(1).max(importMyReviewsBodyReviewsItemProductIdMax),
+  "rating": zod.number().min(1).max(importMyReviewsBodyReviewsItemRatingMax).multipleOf(importMyReviewsBodyReviewsItemRatingMultipleOf),
+  "shade": zod.string().max(importMyReviewsBodyReviewsItemShadeMax).optional(),
+  "tags": zod.array(zod.string().max(importMyReviewsBodyReviewsItemTagsItemMax)).max(importMyReviewsBodyReviewsItemTagsMax),
+  "text": zod.string().max(importMyReviewsBodyReviewsItemTextMax)
+})).max(importMyReviewsBodyReviewsMax)
+})
+
+export const importMyReviewsResponseImportedMin = 0;
+
+
+
+export const ImportMyReviewsResponse = zod.object({
+  "imported": zod.number().int().min(importMyReviewsResponseImportedMin)
+})
+
+
+/**
+ * @summary Delete the signed-in member's review for a shared product
+ */
+export const deleteMyReviewPathProductIdMax = 200;
+
+
+
+export const DeleteMyReviewParams = zod.object({
+  "productId": zod.coerce.string().min(1).max(deleteMyReviewPathProductIdMax)
+})
+
+export const DeleteMyReviewResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+/**
+ * @summary Privately report another member's visible review as spam
+ */
+export const reportReviewPathIdMax = 200;
+
+
+
+export const ReportReviewParams = zod.object({
+  "id": zod.coerce.string().min(1).max(reportReviewPathIdMax)
+})
+
+export const reportReviewBodyDetailsMax = 1000;
+
+
+
+export const ReportReviewBody = zod.object({
+  "details": zod.string().max(reportReviewBodyDetailsMax).optional()
+})
+
+export const ReportReviewResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'resolved', 'dismissed'])
+})
+
+
+/**
+ * @summary Server-authorized reviewer queue without reporter identities
+ */
+export const listReviewReportsQueryStatusDefault = `open`;
+
+export const ListReviewReportsQueryParams = zod.object({
+  "status": zod.enum(['open', 'resolved', 'dismissed']).default(listReviewReportsQueryStatusDefault)
+})
+
+export const ListReviewReportsResponseItem = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'resolved', 'dismissed'])
+}).and(zod.object({
+  "reviewId": zod.string(),
+  "authorId": zod.string(),
+  "authorName": zod.string(),
+  "authorAvatar": zod.string(),
+  "productId": zod.string(),
+  "rating": zod.number(),
+  "shade": zod.string(),
+  "tags": zod.array(zod.string()),
+  "text": zod.string(),
+  "reviewStatus": zod.enum(['visible', 'hidden', 'deleted']),
+  "reviewCreatedAt": zod.string(),
+  "createdAt": zod.string(),
+  "resolvedAt": zod.string().optional(),
+  "details": zod.string(),
+  "resolutionNote": zod.string()
+}))
+export const ListReviewReportsResponse = zod.array(ListReviewReportsResponseItem)
+
+
+/**
+ * @summary Hide or restore a review, or dismiss a report, with a resolution note
+ */
+export const resolveReviewReportPathIdMax = 200;
+
+
+
+export const ResolveReviewReportParams = zod.object({
+  "id": zod.coerce.string().min(1).max(resolveReviewReportPathIdMax)
+})
+
+export const resolveReviewReportBodyNoteMax = 2000;
+
+
+
+export const ResolveReviewReportBody = zod.object({
+  "action": zod.enum(['hide', 'restore', 'dismiss']),
+  "note": zod.string().min(1).max(resolveReviewReportBodyNoteMax)
+})
+
+export const ResolveReviewReportResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'resolved', 'dismissed'])
+})
+
+
+/**
  * @summary Privately report incorrect shared metadata
  */
 export const reportProductPathIdMax = 200;

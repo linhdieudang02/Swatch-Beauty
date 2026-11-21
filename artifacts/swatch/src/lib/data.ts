@@ -81,6 +81,9 @@ export interface Look {
 export interface Review {
   id: string;
   userId: string;
+  authorId?: string;
+  authorName?: string;
+  authorAvatar?: string;
   productId: string;
   rating: number;
   shade?: string;
@@ -88,6 +91,8 @@ export interface Review {
   text: string;
   createdAt: number;
   sample?: boolean;
+  moderationStatus?: 'visible' | 'hidden';
+  moderationNote?: string;
 }
 
 export interface Theme {

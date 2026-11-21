@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ME_ID, PRODUCTS, SEED_ACTIVITY, SEED_BOARDS, SEED_LOOKS, SEED_REVIEWS, SEED_USERS,
+  img, ME_ID, PRODUCTS, SEED_ACTIVITY, SEED_BOARDS, SEED_LOOKS, SEED_REVIEWS, SEED_USERS,
   type Activity, type Board, type Look, type Pin, type Product, type Review, type ShelfStatus, type User,
 } from './data';
 import { SKINCARE_DEMO_ACTIVITY, SKINCARE_DEMO_BOARDS, SKINCARE_DEMO_REVIEWS, SKINCARE_DEMO_SHELVES } from './skincare-demo';
@@ -8,7 +8,7 @@ import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
-import { getListProductCatalogQueryKey, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, type CatalogProduct } from '@workspace/api-client-react';
+import { getListProductCatalogQueryKey, getListReviewsQueryKey, useDeleteMyReview, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useSaveReview, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
 
@@ -26,6 +26,7 @@ interface State {
 }
 
 const KEY = 'swatch:v1';
+const bundledReviewIds = new Set([...SEED_REVIEWS, ...SKINCARE_DEMO_REVIEWS].map(review => review.id));
 function includeSkincareDemo(state: State): State {
   if (state.skincareDemoAdded) return state;
   const merge = <T extends { id: string }>(existing: T[], additions: T[]) => [
@@ -99,6 +100,11 @@ function useStoreValue() {
   const latestState = useRef(s);
   latestState.current = s;
   const queryClient = useQueryClient();
+  const sharedReviews = useListReviews({ query: { staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true, retry: 1 } });
+  const saveReviewMutation = useSaveReview();
+  const deleteReviewMutation = useDeleteMyReview();
+  const importReviewsMutation = useImportMyReviews();
+  const importAttemptedFor = useRef<string | null>(null);
   const catalog = useListProductCatalog({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
   const listings = useListProductListingDetails({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
   const overrides = useListProductMetadataOverrides({ query: { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } });
@@ -113,8 +119,58 @@ function useStoreValue() {
     try { localStorage.setItem(key, JSON.stringify(s)); } catch { /* quota */ }
   }, [s, key]);
 
+  const importLocalReviews = useCallback(() => {
+    if (!isSignedIn || !user) return;
+    const localReviews = latestState.current.reviews
+      .filter((review) => review.userId === ME_ID && !review.sample && !bundledReviewIds.has(review.id))
+      .map(({ productId, rating, shade, tags, text }) => ({ productId, rating, ...(shade ? { shade } : {}), tags, text }));
+    importAttemptedFor.current = user.id;
+    if (!localReviews.length) return;
+    importReviewsMutation.mutate({ data: { reviews: localReviews } }, {
+      onSuccess: () => { void queryClient.invalidateQueries({ queryKey: getListReviewsQueryKey() }); },
+    });
+  }, [isSignedIn, user, importReviewsMutation, queryClient]);
+  useEffect(() => {
+    if (!isSignedIn || !user || importAttemptedFor.current === user.id) return;
+    importLocalReviews();
+  }, [isSignedIn, user, importLocalReviews]);
+
   const me = s.users.find((u) => u.id === ME_ID)!;
-  const userMap = useMemo(() => Object.fromEntries(s.users.map((u) => [u.id, u])), [s.users]);
+  const remoteReviews = useMemo(() => (sharedReviews.data ?? []).map((review): Review => ({
+    id: review.id,
+    userId: review.authorId === user?.id ? ME_ID : review.authorId,
+    authorId: review.authorId,
+    authorName: review.authorName,
+    authorAvatar: review.authorAvatar,
+    productId: review.productId,
+    rating: review.rating,
+    shade: review.shade || undefined,
+    tags: review.tags,
+    text: review.text,
+    createdAt: Date.parse(review.createdAt),
+    moderationStatus: review.moderationStatus,
+    moderationNote: review.moderationNote,
+  })), [sharedReviews.data, user?.id]);
+  const reviewList = useMemo(() => {
+    const samples = s.reviews.filter((review) => review.sample);
+    const remoteProducts = new Set(remoteReviews.filter((review) => review.userId === ME_ID).map((review) => review.productId));
+    const localOwn = s.reviews.filter((review) => review.userId === ME_ID && !review.sample && !remoteProducts.has(review.productId));
+    const byId = new Map([...samples, ...localOwn, ...remoteReviews].map(review => [review.id, review]));
+    return [...byId.values()];
+  }, [s.reviews, remoteReviews]);
+  const userMap = useMemo(() => {
+    const mapped = Object.fromEntries(s.users.map((u) => [u.id, u]));
+    for (const review of remoteReviews) {
+      if (review.userId === ME_ID || mapped[review.userId]) continue;
+      mapped[review.userId] = {
+        ...me, id: review.userId, handle: `member${review.userId.slice(-8).toLowerCase()}`,
+        name: review.authorName || 'Swatch member', avatar: review.authorAvatar || '',
+        bio: '', vibe: '', tags: [], followers: 0, following: 0, topShelf: [], shelf: {},
+        profilePins: [], banner: [img('m-flatlay')],
+      };
+    }
+    return mapped;
+  }, [s.users, remoteReviews, me]);
   const products = useMemo(() => {
     const merged = new Map([...PRODUCTS, ...(s.customProducts ?? []), ...(catalog.data ?? [])].map(p => [p.id, p as Product]));
     // Sparse public corrections apply last; shallow merge keeps all other fields intact.
@@ -152,12 +208,12 @@ function useStoreValue() {
 
   const stats = useCallback((pid: string) => {
     const p = productMap[pid];
-    const rs = s.reviews.filter((r) => r.productId === pid);
+    const rs = reviewList.filter((r) => r.productId === pid && r.moderationStatus !== 'hidden');
     const sum = rs.reduce((a, r) => a + r.rating, 0);
     const count = p.baseCount + rs.length;
     const avg = count ? (p.baseRating * p.baseCount + sum) / count : 0;
     return { avg: Math.round(avg * 10) / 10, count, reviews: rs };
-  }, [s.reviews, productMap]);
+  }, [reviewList, productMap]);
 
   const rank = useCallback((pid: string) => {
     const p = productMap[pid];
@@ -196,12 +252,13 @@ function useStoreValue() {
       const currentStatus = latestState.current.users.find(u => u.id === ME_ID)?.shelf[product.id];
       return rememberProduct(product, result.duplicate ? currentStatus ?? status : status);
     },
-    rate(pid: string, input: RatingInput) {
+    async rate(pid: string, input: RatingInput) {
+      if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before writing a review.'); }
+      const saved = await saveReviewMutation.mutateAsync({ data: { productId: pid, ...input } });
+      queryClient.setQueryData<MemberReview[]>(getListReviewsQueryKey(), old => [
+        saved, ...(old ?? []).filter(review => !(review.authorId === user?.id && review.productId === pid)),
+      ]);
       setS((st) => {
-        const existing = st.reviews.find((r) => r.userId === ME_ID && r.productId === pid);
-        const reviews = existing
-          ? st.reviews.map((r) => (r === existing ? { ...r, ...input, createdAt: Date.now() } : r))
-          : [{ id: uid('r'), userId: ME_ID, productId: pid, createdAt: Date.now(), ...input }, ...st.reviews];
         const users = st.users.map((u) => {
           if (u.id !== ME_ID) return u;
           const cur = u.shelf[pid];
@@ -209,11 +266,15 @@ function useStoreValue() {
           if (input.tags.includes('Holy Grail')) next = 'holygrail';
           return { ...u, shelf: { ...u.shelf, [pid]: next } };
         });
-        return { ...st, reviews, users, activity: [log({ kind: 'rated', productId: pid, rating: input.rating, text: input.text }), ...st.activity] };
+        return { ...st, users, activity: [log({ kind: 'rated', productId: pid, rating: input.rating, text: input.text }), ...st.activity] };
       });
     },
-    deleteReview(pid: string) {
-      setS((st) => ({ ...st, reviews: st.reviews.filter((r) => !(r.userId === ME_ID && r.productId === pid)) }));
+    async deleteReview(pid: string) {
+      if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before deleting a review.'); }
+      await deleteReviewMutation.mutateAsync({ productId: pid });
+      queryClient.setQueryData<MemberReview[]>(getListReviewsQueryKey(), old =>
+        (old ?? []).filter(review => !(review.authorId === user?.id && review.productId === pid)));
+      setS((st) => ({ ...st, reviews: st.reviews.filter((r) => !(r.userId === ME_ID && r.productId === pid && !r.sample)) }));
     },
     toggleReviewHelpful(reviewId: string) {
       setS((st) => ({
@@ -277,10 +338,41 @@ function useStoreValue() {
     toggleSaveLook(id: string) {
       setS((st) => ({ ...st, savedLooks: st.savedLooks.includes(id) ? st.savedLooks.filter((x) => x !== id) : [...st.savedLooks, id] }));
     },
-    reset() { if (!isSignedIn) { navigate('/sign-in'); return; } localStorage.removeItem(key); setS(accountSeed(identity)); },
+    reset() {
+      if (!isSignedIn) { navigate('/sign-in'); return; }
+      localStorage.removeItem(key);
+      const next = accountSeed(identity);
+      // Account-local reviews awaiting first import remain available; synced reviews live in the server query.
+      next.reviews = latestState.current.reviews.filter(review => review.userId === ME_ID && !review.sample);
+      setS(next);
+    },
   };
+  const retryReviewImport = useCallback(() => {
+    if (!isSignedIn || !user) return;
+    importAttemptedFor.current = null;
+    importReviewsMutation.reset();
+    importLocalReviews();
+  }, [isSignedIn, user, importReviewsMutation, importLocalReviews]);
 
-  return { ...s, products, catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch, overridesError: overrides.isError, overridesLoading: overrides.isPending, refreshOverrides: overrides.refetch, isSharedProduct, me, userMap, productMap, stats, rank, actions, myReview: (pid: string) => s.reviews.find((r) => r.userId === ME_ID && r.productId === pid) };
+  const sharedReviewActivity = remoteReviews.filter(review => review.moderationStatus !== 'hidden').map((review): Activity => ({
+    id: `review-${review.id}`, userId: review.userId, kind: 'rated', productId: review.productId,
+    rating: review.rating, text: review.text, createdAt: review.createdAt,
+  }));
+  const activity = [
+    ...s.activity,
+    ...sharedReviewActivity.filter(review => !s.activity.some(existing =>
+      existing.kind === 'rated' && existing.userId === review.userId && existing.productId === review.productId)),
+  ];
+  return {
+    ...s, reviews: reviewList, activity, products,
+    catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch,
+    overridesError: overrides.isError, overridesLoading: overrides.isPending, refreshOverrides: overrides.refetch,
+    reviewsError: sharedReviews.isError, reviewsLoading: sharedReviews.isPending, refreshReviews: sharedReviews.refetch,
+    reviewImportError: importReviewsMutation.isError, retryReviewImport,
+    reviewSyncError: saveReviewMutation.isError || deleteReviewMutation.isError,
+    isSharedProduct, me, userMap, productMap, stats, rank, actions,
+    myReview: (pid: string) => reviewList.find((r) => r.userId === ME_ID && r.productId === pid),
+  };
 }
 
 type Store = ReturnType<typeof useStoreValue>;

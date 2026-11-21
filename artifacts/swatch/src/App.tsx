@@ -12,6 +12,7 @@ import DiscoverPage, { AestheticPage } from '@/pages/discover';
 import ProductPage from '@/pages/product';
 import ProductAddPage from '@/pages/product-add';
 import ProductReportsPage from '@/pages/product-reports';
+import ReviewReportsPage from '@/pages/review-reports';
 import PurchaseLinkReviewsPage from '@/pages/purchase-link-reviews';
 import ShelfPage from '@/pages/shelf';
 import { MePage, UserPage } from '@/pages/profile';
@@ -51,6 +52,7 @@ function Router() {
           <Route path="/product/:id" component={ProductPage} />
           <Route path="/admin"><PrivatePage component={AdminPage} /></Route>
           <Route path="/product-reports"><PrivatePage component={ProductReportsPage} /></Route>
+          <Route path="/review-reports"><PrivatePage component={ReviewReportsPage} /></Route>
           <Route path="/purchase-link-reviews"><PrivatePage component={PurchaseLinkReviewsPage} /></Route>
           <Route path="/shelf"><PrivatePage component={ShelfPage} /></Route>
           <Route path="/profile"><PrivatePage component={MePage} /></Route>

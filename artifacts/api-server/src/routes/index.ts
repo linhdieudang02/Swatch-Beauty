@@ -5,6 +5,7 @@ import productLinksRouter from "./product-links";
 import productCatalogRouter from "./product-catalog";
 import pinLinksRouter from "./pin-links";
 import productReportsRouter from "./product-reports";
+import reviewsRouter from "./reviews";
 import purchaseLinksRouter from "./purchase-links";
 import adminRouter from "./admin";
 
@@ -16,6 +17,7 @@ router.use(productLinksRouter);
 router.use(productCatalogRouter);
 router.use(pinLinksRouter);
 router.use(productReportsRouter);
+router.use(reviewsRouter);
 router.use(purchaseLinksRouter);
 router.use(adminRouter);
 

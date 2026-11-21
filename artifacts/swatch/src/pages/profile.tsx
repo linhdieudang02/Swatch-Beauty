@@ -77,7 +77,7 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
 }
 
 function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
-  const { following, actions, boards, looks, reviews, productMap } = useStore();
+  const { following, actions, boards, looks, reviews, productMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews } = useStore();
   const [, nav] = useLocation();
   const ui = useUI();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Moodboard');
@@ -87,7 +87,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
   const featured = boards.find((b) => b.id === user.featuredBoard);
   const myLooks = looks.filter((l) => l.ownerId === user.id);
   const ownedBoards = boards.filter((b) => b.ownerId === user.id);
-  const myReviews = reviews.filter((r) => r.userId === user.id).sort((a, b) => b.createdAt - a.createdAt);
+  const myReviews = reviews.filter((r) => r.userId === user.id && (isMe || r.moderationStatus !== 'hidden')).sort((a, b) => b.createdAt - a.createdAt);
   const followed = following.includes(user.id);
   const pins = user.profilePins;
   const move = (i: number, d: number) => {
@@ -239,8 +239,20 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
             </>
           )}
           {tab === 'My Shelf' && <ShelfView user={user} editable={isMe} />}
-          {tab === 'Reviews' && (myReviews.length ? <div className="grid gap-3 md:grid-cols-2">{myReviews.map((r) => <ReviewCard key={r.id} r={r} showProduct mine={isMe} onEdit={isMe ? () => ui.open({ t: 'rate', pid: r.productId }) : undefined} />)}</div>
-            : <Empty title="No reviews yet." line={isMe ? 'Rate something you used this morning.' : undefined} action={isMe ? <Btn size="sm" onClick={() => ui.open({ t: 'pick', then: 'rate' })}>Rate a product</Btn> : undefined} />)}
+          {tab === 'Reviews' && (
+            <>
+              {isMe && reviewImportError && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-blush/70 p-3 text-[12.5px]" data-testid="status-review-import-error">
+                <span>Some older reviews could not sync. They are still saved in this browser.</span>
+                <button onClick={retryReviewImport} className="min-h-10 font-semibold underline underline-offset-4" data-testid="button-retry-review-import">Retry sync</button>
+              </div>}
+              {reviewsError && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-blush/70 p-3 text-[12.5px]" data-testid="status-reviews-load-error">
+                <span>Shared reviews could not load. Refresh to try again.</span>
+                <button onClick={() => void refreshReviews()} className="min-h-10 font-semibold underline underline-offset-4" data-testid="button-retry-shared-reviews">Retry</button>
+              </div>}
+              {myReviews.length ? <div className="grid gap-3 md:grid-cols-2">{myReviews.map((r) => <ReviewCard key={r.id} r={r} showProduct mine={isMe} onEdit={isMe ? () => ui.open({ t: 'rate', pid: r.productId }) : undefined} />)}</div>
+                : <Empty title="No reviews yet." line={isMe ? 'Rate something you used this morning.' : undefined} action={isMe ? <Btn size="sm" onClick={() => ui.open({ t: 'pick', then: 'rate' })}>Rate a product</Btn> : undefined} />}
+            </>
+          )}
           {tab === 'Looks' && (
             <>
               {isMe && <Link href="/looks/new" className="mb-4 inline-flex h-8 items-center gap-1.5 rounded-full bg-espresso px-3 text-[12.5px] font-semibold text-ivory" data-testid="link-new-look"><Plus className="h-3.5 w-3.5" /> New look</Link>}
