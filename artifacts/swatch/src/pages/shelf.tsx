@@ -8,9 +8,10 @@ import { useStore } from '@/lib/store';
 import { DomainToggle, inDomain, type DomainFilter } from '@/components/beauty';
 import { BackBar, Btn, Chip, Empty, Eyebrow, Img, Stars, STATUS_LABEL, useUI } from '@/components/kit';
 
-const FILTERS: { k: 'all' | ShelfStatus; label: string; empty: string }[] = [
+const FILTERS: { k: 'all' | ShelfStatus | 'rated'; label: string; empty: string }[] = [
   { k: 'all', label: 'All Products', empty: 'Your vanity is waiting. Add your first favorite.' },
   { k: 'owned', label: 'Owned', empty: 'Nothing on the vanity yet.' },
+  { k: 'rated', label: 'Rated', empty: 'No rated products yet.' },
   { k: 'wishlist', label: 'Wishlist', empty: 'Pretty things you are dreaming about. Bookmark one to start.' },
   { k: 'holygrail', label: 'Holy Grails', empty: 'No holy grails yet. The right one will find you.' },
   { k: 'empty', label: 'Empties', empty: 'No empties. Finish a lipstick, sunscreen, or shampoo and log it here.' },
@@ -23,27 +24,43 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [dom, setDom] = useState<DomainFilter>('all');
   const entries = Object.entries(user.shelf);
-  const items = entries
-    .filter(([, s]) => f === 'all' || s === f || (f === 'owned' && s === 'holygrail'))
-    .map(([id, s]) => ({ p: productMap[id], s, r: reviews.find((r) => r.userId === user.id && r.productId === id) }))
-    .filter((x) => x.p && inDomain(x.p, dom));
+  const ratedReviews = reviews.filter((r) => r.userId === user.id && r.moderationStatus !== 'hidden');
+  const entriesForFilter: [string, ShelfStatus | 'rated'][] = f === 'rated'
+    ? [
+      ...entries.filter(([id]) => ratedReviews.some((review) => review.productId === id)),
+      ...ratedReviews.filter((review) => !user.shelf[review.productId]).map((review): [string, 'rated'] => [review.productId, 'rated']),
+    ]
+    : entries;
+  const items = entriesForFilter
+    .map(([id, s]) => ({ p: productMap[id], s, r: ratedReviews.find((r) => r.productId === id) }))
+    .filter((x) => x.p && inDomain(x.p, dom))
+    .filter(({ s, r }) => f === 'all' || (f === 'rated' ? !!r : s === f || (f === 'owned' && s === 'holygrail')));
   const summary = [
-    { l: 'Owned', v: entries.filter(([, s]) => s === 'owned' || s === 'holygrail').length },
-    { l: 'Rated', v: reviews.filter((r) => r.userId === user.id).length },
-    { l: 'Holy grails', v: entries.filter(([, s]) => s === 'holygrail').length },
-    { l: 'Wishlist', v: entries.filter(([, s]) => s === 'wishlist').length },
+    { l: 'Owned', v: entries.filter(([, s]) => s === 'owned' || s === 'holygrail').length, filter: 'owned' as const },
+    { l: 'Rated', v: ratedReviews.length, filter: 'rated' as const },
+    { l: 'Holy grails', v: entries.filter(([, s]) => s === 'holygrail').length, filter: 'holygrail' as const },
+    { l: 'Wishlist', v: entries.filter(([, s]) => s === 'wishlist').length, filter: 'wishlist' as const },
   ];
   const open = (id: string) => ui.open({ t: 'shelf', pid: id });
   const fe = FILTERS.find((x) => x.k === f)!;
+  const shelfLabel = (status: ShelfStatus | 'rated') => status === 'rated' ? 'Rated' : STATUS_LABEL[status];
 
   return (
     <div>
       <div className="grid grid-cols-2 overflow-hidden rounded-[18px] border border-current/10 min-[380px]:grid-cols-4">
         {summary.map((s, i) => (
-          <div key={s.l} className={cn('border-current/10 px-2 py-3 text-center', i % 2 === 1 && 'border-l', i >= 2 && 'border-t min-[380px]:border-t-0', i === 2 && 'min-[380px]:border-l')}>
-            <div className="serif text-[22px] leading-none min-[380px]:text-[26px]" data-testid={`text-summary-${s.l}`}>{s.v}</div>
-            <div className="eyebrow mt-1 break-words text-[8.5px] !tracking-[0.1em] opacity-70 min-[380px]:!tracking-[0.18em]">{s.l}</div>
-          </div>
+          <button
+            key={s.l}
+            type="button"
+            onClick={() => setF(s.filter)}
+            aria-pressed={f === s.filter}
+            aria-label={`Show ${s.l.toLocaleLowerCase()} products`}
+            className={cn('border-current/10 px-2 py-3 text-center transition hover:bg-espresso/[0.04] focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-rose', i % 2 === 1 && 'border-l', i >= 2 && 'border-t min-[380px]:border-t-0', i === 2 && 'min-[380px]:border-l')}
+            data-testid={`button-summary-${s.l.toLocaleLowerCase().replaceAll(' ', '-')}`}
+          >
+            <span className="serif block text-[22px] leading-none min-[380px]:text-[26px]" data-testid={`text-summary-${s.l}`}>{s.v}</span>
+            <span className="eyebrow mt-1 block break-words text-[8.5px] !tracking-[0.1em] opacity-70 min-[380px]:!tracking-[0.18em]">{s.l}</span>
+          </button>
         ))}
       </div>
       <DomainToggle value={dom} onChange={setDom} className="mt-4" testPrefix="shelf" />
@@ -69,7 +86,7 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
                   <>
                     <div className="relative overflow-hidden rounded-[14px] bg-card">
                       <Img src={p.img} alt={p.name} ratio={1.15} className={cn(s === 'empty' && 'opacity-60 grayscale-[40%]')} />
-                      <span className={cn('absolute left-2 top-2 rounded-[4px] px-1.5 py-[2px] text-[9.5px] font-bold uppercase tracking-[0.12em]', s === 'holygrail' ? 'bg-butter text-espresso' : s === 'wishlist' ? 'bg-blush text-espresso' : s === 'empty' ? 'bg-espresso text-ivory' : 'bg-ivory/90 text-espresso')}>{STATUS_LABEL[s]}</span>
+                      <span className={cn('absolute left-2 top-2 rounded-[4px] px-1.5 py-[2px] text-[9.5px] font-bold uppercase tracking-[0.12em]', s === 'holygrail' ? 'bg-butter text-espresso' : s === 'wishlist' ? 'bg-blush text-espresso' : s === 'empty' ? 'bg-espresso text-ivory' : 'bg-ivory/90 text-espresso')}>{shelfLabel(s)}</span>
                     </div>
                     <div className="mt-2 text-left">
                       <div className="eyebrow text-[9px] opacity-70">{p.brand}</div>
@@ -96,7 +113,7 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
                       <span className="block truncate text-[14px]">{p.name}</span>
                     </span>
                     {r && <span className="serif text-[15px]">{r.rating.toFixed(1)}</span>}
-                    <span className="w-[74px] text-right text-[10.5px] font-semibold uppercase tracking-[0.1em] opacity-70">{STATUS_LABEL[s]}</span>
+                    <span className="w-[74px] text-right text-[10.5px] font-semibold uppercase tracking-[0.1em] opacity-70">{shelfLabel(s)}</span>
                   </>
                 );
                 return editable
