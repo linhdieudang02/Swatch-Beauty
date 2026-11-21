@@ -5,7 +5,7 @@ import { Search, Sparkles, ThumbsUp } from 'lucide-react';
 import { ME_ID, type Activity } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { Avatar, BoardCover, Empty, Eyebrow, HeartSave, Img, SectionHead, Stars, Tag, timeAgo, useUI } from '@/components/kit';
-import { useUser } from '@/lib/auth-client';
+import { useUser } from '@clerk/react';
 import { cn } from '@/lib/utils';
 
 function greeting() {

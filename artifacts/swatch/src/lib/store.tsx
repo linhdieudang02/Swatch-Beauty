@@ -4,7 +4,7 @@ import {
   type Activity, type Board, type Look, type Pin, type Product, type Review, type ShelfStatus, type User,
 } from './data';
 import { SKINCARE_DEMO_ACTIVITY, SKINCARE_DEMO_BOARDS, SKINCARE_DEMO_REVIEWS, SKINCARE_DEMO_SHELVES } from './skincare-demo';
-import { useUser } from './auth-client';
+import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
@@ -91,8 +91,8 @@ function useStoreValue() {
   const [, navigate] = useLocation();
   const key = user ? `${KEY}:account:${user.id}` : KEY;
   const identity = user ? {
-    name: user.name || 'Beauty lover',
-    avatar: user.image || '',
+    name: user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Beauty lover',
+    avatar: user.imageUrl || '',
     handle: `beauty${user.id.slice(-8).toLowerCase()}`,
   } : undefined;
   const [s, rawSetS] = useState<State>(() => load(key, identity));

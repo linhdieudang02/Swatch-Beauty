@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
-import { useUser } from '@/lib/auth-client';
+import { useUser } from '@clerk/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Check, Lock, Plus, X } from 'lucide-react';
 import { getListApprovedPurchaseLinksQueryKey, useListApprovedPurchaseLinks, useSuggestPurchaseLink } from '@workspace/api-client-react';
