@@ -108,6 +108,7 @@ test('bulk import reports created, duplicate, and possible-match conflict items 
     input('Hydrating Daily Serum', `https://shop.example/qa/${run}/bulk-duplicate`),
     input('Hydrating Night Serum', `https://example.com/qa/${run}/bulk-night`),
   ];
+  batch.forEach(item => { item.product.brand = `QA Bulk ${run}`; });
   const parsed = BulkRegisterCatalogProductsBody.parse({ products: batch });
   const result = await registerProductsBulk(parsed.products);
   for (const item of result.items) if (item.status === 'created' && item.id) created.add(item.id);
@@ -128,4 +129,25 @@ test('bulk import reports created, duplicate, and possible-match conflict items 
 test('bulk import contract rejects empty or over-limit batches', () => {
   assert.equal(BulkRegisterCatalogProductsBody.safeParse({ products: [] }).success, false);
   assert.equal(BulkRegisterCatalogProductsBody.safeParse({ products: Array.from({ length: 101 }, (_, i) => input(`over-limit-${i}`, `https://example.com/qa/${run}/limit-${i}`)) }).success, false);
+});
+
+test('bulk imports support mixed beauty domains and continue after failed rows', async () => {
+  const makeup = input('Velvet Color', `https://example.com/qa/${run}/bulk-makeup`);
+  makeup.product.domain = 'makeup';
+  makeup.product.category = 'Lips';
+  const skincare = input('Gentle Cleanser', `https://example.com/qa/${run}/bulk-skincare`);
+  skincare.product.category = 'Cleansers';
+  const haircare = input('Daily Shampoo', `https://example.com/qa/${run}/bulk-haircare`);
+  haircare.product.domain = 'haircare';
+  haircare.product.category = 'Shampoos';
+  const invalidCategory = input('Wrong Category', `https://example.com/qa/${run}/bulk-wrong-category`);
+  invalidCategory.product.category = 'Lips';
+  const invalidUrl = input('Invalid Source', 'javascript:alert(1)');
+  const result = await registerProductsBulk(BulkRegisterCatalogProductsBody.parse({
+    products: [makeup, invalidCategory, invalidUrl, skincare, haircare],
+  }).products);
+  for (const item of result.items) if (item.status === 'created' && item.id) created.add(item.id);
+  assert.deepEqual(result.items.map(item => item.status), ['created', 'failed', 'failed', 'created', 'created']);
+  assert.equal(result.created, 3);
+  assert.equal(result.failed, 2);
 });

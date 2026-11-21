@@ -84,9 +84,20 @@ export async function registerProduct(input: CatalogRegistrationInput) {
 }
 
 export async function registerProductsBulk(inputs: CatalogRegistrationInput[]): Promise<CatalogBulkImportResponse> {
+  if (inputs.length < 1 || inputs.length > 100) throw new Error('Provide 1 to 100 products.');
   const items: CatalogBulkImportResponse['items'] = [];
   for (const [index, input] of inputs.entries()) {
     try {
+      const categories: Record<string, string[]> = {
+        makeup: ['Lips', 'Cheeks', 'Eyes', 'Face', 'Brows', 'Setting'],
+        skincare: ['Cleansers', 'Toners', 'Essences', 'Serums', 'Moisturizers', 'Sunscreen', 'Masks', 'Eye Care', 'Treatments'],
+        haircare: ['Shampoos', 'Conditioners', 'Hair Masks', 'Leave-In Care', 'Hair Oils', 'Scalp Care', 'Styling', 'Heat Protection', 'Dry Shampoo'],
+        fragrance: ['Perfume', 'Body Mist', 'Fragrance Oil'],
+      };
+      if (!categories[input.product.domain]?.includes(input.product.category)) {
+        items.push({ index, status: 'failed', message: 'The category does not belong to this beauty domain.' });
+        continue;
+      }
       const result = await registerProduct(input);
       items.push({ index, status: result.duplicate ? 'duplicate' : 'created', id: result.id });
     } catch (error) {

@@ -68,6 +68,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - Failed refreshes retain previous source-backed tags with their original evidence dates. Successful extraction replaces superseded claims from the same source. Product identity/source corrections invalidate derived tags.
 - Perfume entries without a selected size show no price: brand pages may default to sample/travel-size offers. Do not publish that price as a full-size price.
 - `pnpm --filter @workspace/api-server run test:catalog` covers identity, metadata correction, safe URLs, listing parsing, and refresh persistence.
+- Verified catalog reviewers, admins, and developers can bulk-register 1–100 products via `POST /api/products/catalog/bulk`. See `docs/catalog-bulk-import.md` for format, limits, per-item results, and examples. Imports are additive, reuse exact identities, and do not enrich sources or overwrite existing metadata.
 
 ## Pointers
 

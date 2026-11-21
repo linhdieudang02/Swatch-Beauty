@@ -7,6 +7,7 @@ import { enrichProductListing } from '../lib/product-listing';
 
 const router: IRouter = Router();
 const attempts = new Map<string, { count: number; until: number }>();
+const bulkAttempts = new Map<string, { count: number; until: number }>();
 router.use(['/products/catalog', '/products/matches'], (req, res, next) => {
   if (req.method === 'GET') { next(); return; }
   const id = getAuth(req).userId;
@@ -73,6 +74,16 @@ router.post('/products/catalog/bulk', async (req, res): Promise<void> => {
     return;
   }
   if (!canReview) { res.status(403).json({ error: 'Only authorized catalog reviewers can bulk import products.' }); return; }
+  const now = Date.now();
+  for (const [id, value] of bulkAttempts) if (value.until <= now) bulkAttempts.delete(id);
+  const userId = getAuth(req).userId!;
+  const rate = bulkAttempts.get(userId) ?? { count: 0, until: now + 60_000 };
+  bulkAttempts.set(userId, rate);
+  if (++rate.count > 5) {
+    res.setHeader('Retry-After', String(Math.max(1, Math.ceil((rate.until - now) / 1000))));
+    res.status(429).json({ error: 'Limit bulk imports to five requests per minute.' });
+    return;
+  }
 
   const parsed = BulkRegisterCatalogProductsBody.strict().safeParse(req.body);
   if (!parsed.success) {
