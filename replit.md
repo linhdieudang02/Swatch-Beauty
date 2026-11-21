@@ -27,11 +27,11 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 ## Architecture decisions
 
 - Built-in social content is demo data. Personal shelves, reviews, boards, and looks use account-scoped browser persistence. Newly imported product metadata uses a shared PostgreSQL catalog.
-- Login uses Better Auth email/password accounts with verified email, PostgreSQL-backed sessions, and Resend verification/recovery emails. Imported accounts retain their original subject IDs, so account-local browser keys remain unchanged. Content is not synchronized between devices; guest demo data is never silently assigned to an account. See `docs/better-auth.md` for cutover and sender setup.
+- Login uses Replit-managed Clerk. Existing imported Clerk subject IDs remain stable, so account-local browser keys stay associated with the same IDs. Accounts created only in Better Auth are not automatically recreated in Clerk. Personal shelves, reviews, boards, and looks remain local to the browser and are not synchronized between devices.
 - Do not add AI makeup application or migrate personal collections to a backend unless requested.
 - Fictional reviews must be clearly labeled as sample content.
 - Product reports are private. Roles come from the server-only `auth_access` table: catalog reviewers, admins, and developers can review; ordinary accounts cannot. Browser inputs and profile metadata cannot grant permissions.
-- Reviewer access is an explicit operator action, never a signup/startup default. After verifying the intended account owner, run `node artifacts/api-server/scripts/catalog-reviewer.mjs grant <verified-email>` in the target environment; use `revoke` to remove it. It only changes an existing verified account and preserves other permissions. Development and production require separate grants against their respective databases. The configured-owner bootstrap uses the preserved one-time ledger and never re-grants a revoked initial grant.
+- Reviewer access is an explicit operator action, never a signup default. After verifying the intended account owner, run `node artifacts/api-server/scripts/catalog-reviewer.mjs grant <verified-email>` in the target environment; use `revoke` to remove it. It only changes an existing verified account and preserves other permissions. Development and production require separate grants against their respective databases. The configured-owner bootstrap uses the preserved one-time ledger and never re-grants a revoked initial grant.
 - Reports cover bundled and shared imported products, not unpublished legacy imports. Corrections keep product IDs, ratings and personal references intact; accidental matches are corrected by detaching wrong links, never automatic merging or transferring collections. The review queue is at `/product-reports`.
 - Retailer catalog imports are dated snapshots, not live inventory or prices. Keep retailer source links, region/size details, and Swatch sample ratings distinct from retailer reviews.
 
@@ -54,8 +54,8 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## Gotchas
 
-- Finish the one-time identity import separately per environment before opening Better Auth registration. Preserve original IDs; never attach local collections based on a typed email or a client-chosen legacy ID.
-- Resend's default test sender only supports the connected account email and provider simulation recipients. A verified sending domain is required for general-user verification/recovery. Never bypass email verification to work around delivery restrictions.
+- Keep Clerk as the active sign-in provider. The historical Better Auth cutover scripts are not part of the live login flow.
+- Never attach account-local collections or permissions based on a typed email or a client-chosen identity ID. A conflict between a Clerk identity and a Better Auth-only record must be reviewed rather than merged automatically.
 - Keep `kysely` aligned in the database package while using the Better Auth Drizzle adapter: different optional peer resolutions create incompatible copies of Drizzle's nominal types.
 
 ## Catalog listing enrichment

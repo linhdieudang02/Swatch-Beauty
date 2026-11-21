@@ -1,5 +1,5 @@
 import { Router, type IRouter } from 'express';
-import { getAuth } from '../middlewares/auth';
+import { getAuth } from '../middlewares/clerk-auth';
 import { BulkRegisterCatalogProductsBody, BulkRegisterCatalogProductsResponse, FindCatalogMatchesBody, FindCatalogMatchesResponse, RegisterCatalogProductBody, RegisterCatalogProductResponse } from '@workspace/api-zod';
 import { CatalogConflict, catalogMatches, listCatalog, publicUrl, registerProduct, registerProductsBulk } from '../lib/product-catalog';
 import { AppError, verifiedAppAccess } from '../lib/app-access';

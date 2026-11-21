@@ -1,5 +1,5 @@
 import { Router, type IRouter } from 'express';
-import { getAuth } from '../middlewares/auth';
+import { getAuth } from '../middlewares/clerk-auth';
 import { PreviewProductLinkBody, PreviewProductLinkResponse } from '@workspace/api-zod';
 import { ProductLinkError } from '../lib/product-link-fetch';
 import { extractProductMetadata } from '../lib/product-link-parser';

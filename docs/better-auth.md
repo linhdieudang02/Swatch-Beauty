@@ -1,9 +1,11 @@
-# Swatch accounts
+# Historical Better Auth cutover reference
 
-Swatch uses Better Auth email/password accounts stored in the existing PostgreSQL
-database. Email verification is required before login. Password reset links expire
-after one hour, work once, and revoke all of the account's existing sessions.
-Sign-in sessions last up to seven days, with server-side refresh and revocation.
+> Current sign-in uses Replit-managed Clerk. This document describes the prior
+> Better Auth cutover and is retained for reference; do not treat its email,
+> runtime, or migration instructions as the active sign-in setup.
+
+The Better Auth account tables and historical cutover scripts remain in the
+database and repository. Restoring Clerk sign-in did not delete or merge them.
 
 ## Email delivery
 

@@ -1,5 +1,5 @@
 import { Router, type IRouter, type RequestHandler } from 'express';
-import { getAuth } from '../middlewares/auth';
+import { getAuth } from '../middlewares/clerk-auth';
 import { db, productMetadataOverridesTable } from '@workspace/db';
 import {
   GetProductReviewAccessResponse, ListProductMetadataOverridesResponse,

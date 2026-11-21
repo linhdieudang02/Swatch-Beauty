@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Response } from 'express';
-import { getAuth } from '../middlewares/auth';
+import { getAuth } from '../middlewares/clerk-auth';
 import { verifiedAppAccess } from '../lib/app-access';
 import {
   ListApprovedPurchaseLinksParams, ListApprovedPurchaseLinksResponse,

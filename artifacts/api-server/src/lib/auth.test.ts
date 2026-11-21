@@ -6,7 +6,7 @@ import type { Request, Response } from 'express';
 import { db, pool, authUser, authAccess, authVerification } from '@workspace/db';
 import { createSwatchAuth, authOrigins } from './auth';
 import { getAuth, sessionMiddleware } from '../middlewares/auth';
-import { verifiedAppAccess } from './app-access';
+import { verifiedAppAccess } from './better-auth-app-access';
 import { emailDeliveryScope } from './auth-email';
 
 const run = randomUUID();
