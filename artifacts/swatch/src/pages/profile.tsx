@@ -13,6 +13,7 @@ import { Avatar, BackBar, BoardCard, BoardCover, Btn, Empty, Eyebrow, Img, Mason
 import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
+import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 type ProfileList = 'followers' | 'following' | 'rated';
@@ -24,10 +25,34 @@ export function MePage() {
 
 export function UserPage() {
   const { id } = useParams<{ id: string }>();
-  const { userMap } = useStore();
-  const u = userMap[id];
+  const { me, userMap, authMemberId, remoteMemberIds } = useStore();
+  const social = useGetMemberSocial(id ?? '', { query: { enabled: !!id && !userMap[id] && id !== authMemberId } });
+  const u = id === authMemberId ? me : userMap[id] ?? (social.data ? memberAsUser(social.data.profile, me) : undefined);
+  if (!u && social.isPending) return <div><BackBar /><p className="px-5 py-8 text-center text-[13px] text-cocoa">Loading member profile…</p></div>;
   if (!u) return <div><BackBar /><Empty title="No vanity at this address." /></div>;
-  return <ProfileView user={u} isMe={u.id === ME_ID} />;
+  const isMe = u.id === ME_ID || u.id === authMemberId;
+  const socialId = isMe ? authMemberId : social.data || remoteMemberIds.has(u.id) ? u.id : undefined;
+  return <ProfileView user={u} isMe={isMe} socialId={socialId} />;
+}
+
+function memberAsUser(member: MemberProfile, template: User): User {
+  return {
+    ...template,
+    id: member.id,
+    name: member.name,
+    handle: member.handle,
+    avatar: member.avatar,
+    bio: '',
+    vibe: '',
+    tags: [],
+    followers: 0,
+    following: 0,
+    topShelf: [],
+    shelf: {},
+    profilePins: [],
+    featuredBoard: undefined,
+    banner: [img('m-flatlay')],
+  };
 }
 
 export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose: () => void; onRemove?: () => void }) {
@@ -80,8 +105,8 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
   );
 }
 
-function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
-  const { following, actions, boards, looks, reviews, productMap, userMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews } = useStore();
+function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; socialId?: string }) {
+  const { following, actions, boards, looks, reviews, productMap, userMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews, authMemberId, remoteMemberIds } = useStore();
   const [, nav] = useLocation();
   const ui = useUI();
   const { t: tr } = useLanguage();
@@ -90,17 +115,27 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
   const [openPin, setOpenPin] = useState<Pin | null>(null);
   const [openList, setOpenList] = useState<ProfileList | null>(null);
   const [listSearch, setListSearch] = useState('');
+  const socialMemberId = isMe ? authMemberId : socialId ?? (remoteMemberIds.has(user.id) ? user.id : undefined);
+  const social = useGetMemberSocial(socialMemberId ?? '', {
+    query: { enabled: !!socialMemberId, staleTime: 10_000, refetchOnMount: 'always', refetchOnWindowFocus: true },
+  });
+  const profileName = social.data?.profile.name ?? user.name;
+  const profileHandle = social.data?.profile.handle ?? user.handle;
   const t = user.theme;
   const featured = boards.find((b) => b.id === user.featuredBoard);
   const myLooks = looks.filter((l) => l.ownerId === user.id);
   const ownedBoards = boards.filter((b) => b.ownerId === user.id);
   const myReviews = reviews.filter((r) => r.userId === user.id && (isMe || r.moderationStatus !== 'hidden')).sort((a, b) => b.createdAt - a.createdAt);
-  const followed = following.includes(user.id);
+  const followed = social.data?.isFollowing ?? false;
+  const followerCount = social.data?.followers.length ?? 0;
+  const followingCount = social.data?.following.length ?? 0;
   const visibleRatedCount = myReviews.filter((review) => review.moderationStatus !== 'hidden').length;
-  const followingUsers = isMe
-    ? following.map((id) => userMap[id]).filter((person): person is User => !!person)
+  const followingUsers = socialMemberId
+    ? (social.data?.following ?? []).map((person) => memberAsUser(person, userMap[person.id] ?? user))
+    : isMe ? following.map((id) => userMap[id]).filter((person): person is User => !!person) : [];
+  const knownFollowers = socialMemberId
+    ? (social.data?.followers ?? []).map((person) => memberAsUser(person, userMap[person.id] ?? user))
     : [];
-  const knownFollowers = user.id !== ME_ID && followed ? [userMap[ME_ID]].filter((person): person is User => !!person) : [];
   const normalizedSearch = listSearch.trim().toLocaleLowerCase();
   const peopleInOpenList = (openList === 'followers' ? knownFollowers : followingUsers).filter((person) =>
     `${person.name} ${person.handle}`.toLocaleLowerCase().includes(normalizedSearch));
@@ -115,6 +150,14 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
   const closeProfileList = () => {
     setOpenList(null);
     setListSearch('');
+  };
+  const toggleProfileFollow = async () => {
+    try {
+      await actions.toggleFollow(user.id, followed);
+      ui.toast(followed ? `Unfollowed ${profileName.split(' ')[0]}` : `Following ${profileName.split(' ')[0]}`);
+    } catch {
+      ui.toast('Could not update follow', 'Please retry in a moment');
+    }
   };
   const listTitle = openList === 'followers' ? 'Followers' : openList === 'following' ? 'Following' : 'Rated';
   const pins = user.profilePins;
@@ -142,40 +185,46 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
       <div className="relative px-5">
         <div className="-mt-12 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full p-1" style={{ background: t.bg }}>
-            <Avatar user={user} size={92} />
+            <Avatar user={social.data?.profile ? memberAsUser(social.data.profile, user) : user} size={92} />
           </motion.div>
           <div className="pb-2">
             {isMe ? (
               <Link href="/profile/edit" data-testid="button-edit-profile" className="inline-flex h-10 items-center gap-2 rounded-full border px-5 text-[13px] font-semibold" style={{ borderColor: `${t.ink}30` }}>
                 <Pencil className="h-3.5 w-3.5" /> Edit Profile
               </Link>
-            ) : (
-              <button onClick={() => { actions.toggleFollow(user.id); if (!followed) ui.toast(`Following ${user.name.split(' ')[0]}`, 'Their swatches will show up in your Feed'); }} data-testid={`button-follow-${user.id}`}
+            ) : socialMemberId ? (
+              <button onClick={() => void toggleProfileFollow()} data-testid={`button-follow-${user.id}`}
                 className="inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13px] font-semibold transition active:scale-95"
                 style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
                 {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
               </button>
-            )}
+            ) : null}
           </div>
         </div>
-        <h1 className="mt-3 break-anywhere text-[30px] font-normal leading-[1.02] min-[380px]:text-[34px]" data-testid="text-profile-name">{user.name}</h1>
-        <div className="mt-1 text-[13px] opacity-70">@{user.handle} &middot; {user.vibe}</div>
+        <h1 className="mt-3 break-anywhere text-[30px] font-normal leading-[1.02] min-[380px]:text-[34px]" data-testid="text-profile-name">{profileName}</h1>
+        <div className="mt-1 text-[13px] opacity-70">@{profileHandle} &middot; {user.vibe}</div>
         <p className="serif mt-3 max-w-[460px] text-[18px] italic leading-snug" data-testid="text-profile-bio">{user.bio}</p>
         <ProfileLinks links={user.profileLinks} ink={t.ink} />
         <div className="mt-3 flex flex-wrap gap-1.5">
           {profileTraitTags(user.beautyTraits, tr).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
-          <button type="button" onClick={() => openProfileList('followers')} aria-haspopup="dialog" aria-label={`${user.followers} followers`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-followers">
-            <b className="serif text-[19px] font-normal">{compact(user.followers)}</b> <span className="opacity-70">followers</span>
+          <button type="button" onClick={() => openProfileList('followers')} aria-haspopup="dialog" aria-label={`${followerCount} followers`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-followers">
+            <b className="serif text-[19px] font-normal">{compact(followerCount)}</b> <span className="opacity-70">followers</span>
           </button>
-          <button type="button" onClick={() => openProfileList('following')} aria-haspopup="dialog" aria-label={`${isMe ? following.length : user.following} following`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-following">
-            <b className="serif text-[19px] font-normal">{isMe ? following.length : user.following}</b> <span className="opacity-70">following</span>
+          <button type="button" onClick={() => openProfileList('following')} aria-haspopup="dialog" aria-label={`${followingCount} following`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-following">
+            <b className="serif text-[19px] font-normal">{compact(followingCount)}</b> <span className="opacity-70">following</span>
           </button>
           <button type="button" onClick={() => openProfileList('rated')} aria-haspopup="dialog" aria-label={`${visibleRatedCount} rated products`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-rated">
             <b className="serif text-[19px] font-normal">{visibleRatedCount}</b> <span className="opacity-70">rated</span>
           </button>
         </div>
+        {socialMemberId && social.isError && (
+          <p role="alert" className="mt-3 flex items-center justify-between gap-3 text-[12px] text-cocoa" data-testid="status-profile-social-error">
+            <span>Follower counts could not load.</span>
+            <button onClick={() => void social.refetch()} className="min-h-10 font-semibold underline underline-offset-4">Retry</button>
+          </p>
+        )}
       </div>
 
       {/* top shelf */}
@@ -307,7 +356,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         </motion.div>
       </AnimatePresence>
       <PinDetail pin={openPin} onClose={() => setOpenPin(null)} onRemove={isMe && openPin ? () => actions.removeProfilePin(openPin.id) : undefined} />
-      <Sheet open={openList !== null} onClose={closeProfileList} kicker={`@${user.handle}`} title={listTitle}>
+      <Sheet open={openList !== null} onClose={closeProfileList} kicker={`@${profileHandle}`} title={listTitle}>
         <label className="relative my-3 block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-45" />
           <input
@@ -344,16 +393,13 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
           )
         ) : (
           <>
-            {openList === 'followers' && user.followers > knownFollowers.length && (
-              <p className="mb-2 text-[11px] leading-relaxed text-cocoa" data-testid="status-profile-followers-limited">
-                {knownFollowers.length ? 'Showing followers available in this session.' : 'Follower counts are available, but follower names are not stored yet.'}
+            {socialMemberId && social.isError && (
+              <p role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl bg-blush/70 p-3 text-[12px] text-cocoa">
+                <span>Member lists could not load.</span>
+                <button onClick={() => void social.refetch()} className="min-h-10 font-semibold underline underline-offset-4">Retry</button>
               </p>
             )}
-            {openList === 'following' && !isMe && user.following > 0 && (
-              <p className="mb-2 text-[11px] leading-relaxed text-cocoa" data-testid="status-profile-following-limited">
-                This profile’s following count is available, but its full list is not stored yet.
-              </p>
-            )}
+            {socialMemberId && social.isPending && <p className="py-8 text-center text-[13px] text-cocoa">Loading member list…</p>}
             {peopleInOpenList.length ? <div className="divide-y divide-espresso/10">
               {peopleInOpenList.map((person) => (
                 <Link key={person.id} href={person.id === ME_ID ? '/profile' : `/u/${person.id}`} onClick={closeProfileList} className="flex min-h-[68px] items-center gap-3 py-3" data-testid={`link-profile-person-${person.id}`}>
@@ -367,7 +413,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
               ))}
             </div> : (
               <p className="py-8 text-center text-[13px] text-cocoa" data-testid={`empty-profile-${openList ?? 'people'}`}>
-                {normalizedSearch ? 'No people match your search.' : openList === 'followers' && user.followers === 0 ? 'No followers yet.' : openList === 'following' && user.following === 0 ? 'Not following anyone yet.' : 'No searchable names are available yet.'}
+                {normalizedSearch ? 'No people match your search.' : openList === 'followers' && followerCount === 0 ? 'No followers yet.' : openList === 'following' && followingCount === 0 ? 'Not following anyone yet.' : 'No searchable names are available yet.'}
               </p>
             )}
           </>

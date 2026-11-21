@@ -8,7 +8,7 @@ import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
-import { getListProductCatalogQueryKey, getListReviewsQueryKey, useDeleteMyReview, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useSaveReview, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
+import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useSaveReview, useUnfollowMember, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
 
@@ -91,6 +91,7 @@ function useStoreValue() {
   const { user, isSignedIn } = useUser();
   const [, navigate] = useLocation();
   const key = user ? `${KEY}:account:${user.id}` : KEY;
+  const authMemberId = user?.id;
   const identity = user ? {
     name: user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Beauty lover',
     avatar: user.imageUrl || '',
@@ -100,6 +101,11 @@ function useStoreValue() {
   const latestState = useRef(s);
   latestState.current = s;
   const queryClient = useQueryClient();
+  const memberSocial = useGetMemberSocial(authMemberId ?? '', {
+    query: { enabled: !!authMemberId, staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true },
+  });
+  const followMember = useFollowMember();
+  const unfollowMember = useUnfollowMember();
   const sharedReviews = useListReviews({ query: { staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true, retry: 1 } });
   const saveReviewMutation = useSaveReview();
   const deleteReviewMutation = useDeleteMyReview();
@@ -169,8 +175,20 @@ function useStoreValue() {
         profilePins: [], banner: [img('m-flatlay')],
       };
     }
+    const socialProfiles = [
+      ...(memberSocial.data?.followers ?? []),
+      ...(memberSocial.data?.following ?? []),
+    ];
+    for (const person of socialProfiles) {
+      if (mapped[person.id]) continue;
+      mapped[person.id] = {
+        ...me, id: person.id, handle: person.handle, name: person.name, avatar: person.avatar,
+        bio: '', vibe: '', tags: [], followers: 0, following: 0, topShelf: [], shelf: {},
+        profilePins: [], banner: [img('m-flatlay')],
+      };
+    }
     return mapped;
-  }, [s.users, remoteReviews, me]);
+  }, [s.users, remoteReviews, me, memberSocial.data]);
   const products = useMemo(() => {
     const merged = new Map([...PRODUCTS, ...(s.customProducts ?? []), ...(catalog.data ?? [])].map(p => [p.id, p as Product]));
     // Sparse public corrections apply last; shallow merge keeps all other fields intact.
@@ -296,15 +314,16 @@ function useStoreValue() {
         activity: status ? [log({ kind: status === 'wishlist' ? 'wishlist' : status === 'holygrail' ? 'holygrail' : 'shelf', productId: pid }), ...st.activity] : st.activity,
       }));
     },
-    toggleFollow(id: string) {
-      setS((st) => {
-        const on = st.following.includes(id);
-        return {
-          ...st,
-          following: on ? st.following.filter((x) => x !== id) : [...st.following, id],
-          users: st.users.map((u) => (u.id === id ? { ...u, followers: u.followers + (on ? -1 : 1) } : u)),
-        };
-      });
+    async toggleFollow(id: string, currentlyFollowing?: boolean) {
+      if (!isSignedIn || !authMemberId) { navigate('/sign-in'); throw new Error('Sign in before following members.'); }
+      if (id === authMemberId) return;
+      const on = currentlyFollowing ?? (memberSocial.data?.following ?? []).some((person) => person.id === id);
+      if (on) await unfollowMember.mutateAsync({ memberId: id });
+      else await followMember.mutateAsync({ memberId: id });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(authMemberId) }),
+        queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(id) }),
+      ]);
     },
     updateMe(patch: Partial<User>) { patchMe((u) => ({ ...u, ...patch })); },
     setTopShelf(ids: string[]) { patchMe((u) => ({ ...u, topShelf: ids.slice(0, 5) })); },
@@ -363,14 +382,25 @@ function useStoreValue() {
     ...sharedReviewActivity.filter(review => !s.activity.some(existing =>
       existing.kind === 'rated' && existing.userId === review.userId && existing.productId === review.productId)),
   ];
+  const remoteMemberIds = new Set([
+    ...s.users.map(person => person.id).filter(id => id !== ME_ID),
+    ...remoteReviews.map(review => review.userId).filter(id => id !== ME_ID),
+    ...(memberSocial.data?.followers ?? []).map(person => person.id),
+    ...(memberSocial.data?.following ?? []).map(person => person.id),
+  ]);
+  const following = memberSocial.data?.following.map(person => person.id) ?? [];
+  const discoverUsers = [
+    ...s.users,
+    ...Object.values(userMap).filter(person => person.id !== ME_ID && !s.users.some(user => user.id === person.id)),
+  ];
   return {
-    ...s, reviews: reviewList, activity, products,
+    ...s, users: discoverUsers, following, reviews: reviewList, activity, products,
     catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch,
     overridesError: overrides.isError, overridesLoading: overrides.isPending, refreshOverrides: overrides.refetch,
     reviewsError: sharedReviews.isError, reviewsLoading: sharedReviews.isPending, refreshReviews: sharedReviews.refetch,
     reviewImportError: importReviewsMutation.isError, retryReviewImport,
     reviewSyncError: saveReviewMutation.isError || deleteReviewMutation.isError,
-    isSharedProduct, me, userMap, productMap, stats, rank, actions,
+    isSharedProduct, me, userMap, productMap, stats, rank, actions, authMemberId, remoteMemberIds,
     myReview: (pid: string) => reviewList.find((r) => r.userId === ME_ID && r.productId === pid),
   };
 }

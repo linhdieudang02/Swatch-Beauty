@@ -29,3 +29,4 @@ export * from './auth-session';
 export * from './auth-account';
 export * from './auth-verification';
 export * from './auth-access';
+export * from './member-social';

@@ -106,7 +106,6 @@ export function recommendPeople(users: User[], traits?: ProfileTraits): PersonRe
     return { user, score, reasons };
   }).sort((a, b) =>
     b.score - a.score
-    || b.user.followers - a.user.followers
     || a.user.name.localeCompare(b.user.name),
   );
 }

@@ -47,6 +47,8 @@ import type {
   ListProductReportsParams,
   ListPurchaseLinkReviewsParams,
   ListReviewReportsParams,
+  MemberFollowResult,
+  MemberId,
   MemberReview,
   MemberReviewDeleteResult,
   MemberReviewImportInput,
@@ -56,6 +58,7 @@ import type {
   MemberReviewReportInput,
   MemberReviewReportReceipt,
   MemberReviewReportResolution,
+  MemberSocial,
   PinLinkInput,
   PinLinkPreview,
   ProductLinkInput,
@@ -1646,6 +1649,255 @@ export const useSaveReview = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getSaveReviewMutationOptions(options), queryClient);
+    }
+
+export const getGetMemberSocialUrl = (memberId: string,) => {
+
+
+
+
+  return `/api/members/${memberId}/social`
+}
+
+/**
+ * @summary Public follower and following lists for a member
+ */
+export const getMemberSocial = async (memberId: string, options?: Parameters<typeof customFetch>[1]): Promise<MemberSocial> => {
+
+  return customFetch<MemberSocial>(getGetMemberSocialUrl(memberId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemberSocialQueryKey = (memberId: string,) => {
+    return [
+    `/api/members/${memberId}/social`
+    ] as const;
+    }
+
+
+export const getGetMemberSocialQueryOptions = <TData = Awaited<ReturnType<typeof getMemberSocial>>, TError = ErrorType<void>>(memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSocial>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemberSocialQueryKey(memberId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemberSocial>>> = ({ signal }) => getMemberSocial(memberId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: memberId !== null && memberId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemberSocial>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemberSocialQueryResult = NonNullable<Awaited<ReturnType<typeof getMemberSocial>>>
+export type GetMemberSocialQueryError = ErrorType<void>
+
+
+export function useGetMemberSocial<TData = Awaited<ReturnType<typeof getMemberSocial>>, TError = ErrorType<void>>(
+ memberId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSocial>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberSocial>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberSocial>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberSocial<TData = Awaited<ReturnType<typeof getMemberSocial>>, TError = ErrorType<void>>(
+ memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSocial>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberSocial>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberSocial>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberSocial<TData = Awaited<ReturnType<typeof getMemberSocial>>, TError = ErrorType<void>>(
+ memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSocial>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Public follower and following lists for a member
+ */
+
+export function useGetMemberSocial<TData = Awaited<ReturnType<typeof getMemberSocial>>, TError = ErrorType<void>>(
+ memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSocial>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemberSocialQueryOptions(memberId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getFollowMemberUrl = (memberId: string,) => {
+
+
+
+
+  return `/api/members/${memberId}/follow`
+}
+
+/**
+ * @summary Follow a member as the signed-in account
+ */
+export const followMember = async (memberId: string, options?: Parameters<typeof customFetch>[1]): Promise<MemberFollowResult> => {
+
+  return customFetch<MemberFollowResult>(getFollowMemberUrl(memberId),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getFollowMemberMutationKey = () => ['followMember'] as const;
+
+export const getFollowMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof followMember>>, TError,FollowMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof followMember>>, TError,FollowMemberMutationVariables, TContext> => {
+
+const mutationKey = getFollowMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof followMember>>, FollowMemberMutationVariables> = (props) => {
+          const {memberId} = props ?? {};
+
+          return  followMember(memberId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FollowMemberMutationResult = NonNullable<Awaited<ReturnType<typeof followMember>>>
+
+    export type FollowMemberMutationError = ErrorType<void>
+    export type FollowMemberMutationVariables = {memberId: string}
+
+    /**
+ * @summary Follow a member as the signed-in account
+ */
+export const useFollowMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof followMember>>, TError,FollowMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof followMember>>,
+        TError,
+        FollowMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getFollowMemberMutationOptions(options), queryClient);
+    }
+
+export const getUnfollowMemberUrl = (memberId: MemberId,) => {
+
+
+
+
+  return `/api/members/${memberId}/follow`
+}
+
+/**
+ * @summary Unfollow a member as the signed-in account
+ */
+export const unfollowMember = async (memberId: MemberId, options?: Parameters<typeof customFetch>[1]): Promise<MemberFollowResult> => {
+
+  return customFetch<MemberFollowResult>(getUnfollowMemberUrl(memberId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnfollowMemberMutationKey = () => ['unfollowMember'] as const;
+
+export const getUnfollowMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unfollowMember>>, TError,UnfollowMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unfollowMember>>, TError,UnfollowMemberMutationVariables, TContext> => {
+
+const mutationKey = getUnfollowMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unfollowMember>>, UnfollowMemberMutationVariables> = (props) => {
+          const {memberId} = props ?? {};
+
+          return  unfollowMember(memberId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnfollowMemberMutationResult = NonNullable<Awaited<ReturnType<typeof unfollowMember>>>
+
+    export type UnfollowMemberMutationError = ErrorType<void>
+    export type UnfollowMemberMutationVariables = {memberId: MemberId}
+
+    /**
+ * @summary Unfollow a member as the signed-in account
+ */
+export const useUnfollowMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unfollowMember>>, TError,UnfollowMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unfollowMember>>,
+        TError,
+        UnfollowMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnfollowMemberMutationOptions(options), queryClient);
     }
 
 export const getImportMyReviewsUrl = () => {

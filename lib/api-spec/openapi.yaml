@@ -272,6 +272,49 @@ paths:
         "401": { description: Sign in required }
         "404": { description: Shared product not found }
         "503": { description: Reviews unavailable }
+  /members/{memberId}/social:
+    get:
+      operationId: getMemberSocial
+      summary: Public follower and following lists for a member
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Stored relationships with public member names and handles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberSocial" }
+        "404": { description: Member not found }
+        "503": { description: Social data unavailable }
+  /members/{memberId}/follow:
+    put:
+      operationId: followMember
+      summary: Follow a member as the signed-in account
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Follow relationship saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberFollowResult" }
+        "400": { description: Cannot follow yourself }
+        "401": { description: Sign in required }
+        "404": { description: Member not found }
+        "503": { description: Social data unavailable }
+    delete:
+      operationId: unfollowMember
+      summary: Unfollow a member as the signed-in account
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+      responses:
+        "200":
+          description: Follow relationship removed when it existed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberFollowResult" }
+        "401": { description: Sign in required }
+        "503": { description: Social data unavailable }
   /reviews/import:
     post:
       operationId: importMyReviews
@@ -797,6 +840,35 @@ components:
         moderationStatus: { type: string, enum: [visible, hidden] }
         moderationNote: { type: string }
         createdAt: { type: string }
+    MemberId:
+      type: string
+      minLength: 1
+      maxLength: 200
+    MemberProfile:
+      type: object
+      required: [id, name, handle, avatar]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        handle: { type: string }
+        avatar: { type: string }
+    MemberSocial:
+      type: object
+      required: [profile, followers, following, isFollowing]
+      properties:
+        profile: { $ref: "#/components/schemas/MemberProfile" }
+        followers:
+          type: array
+          items: { $ref: "#/components/schemas/MemberProfile" }
+        following:
+          type: array
+          items: { $ref: "#/components/schemas/MemberProfile" }
+        isFollowing: { type: boolean }
+    MemberFollowResult:
+      type: object
+      required: [following]
+      properties:
+        following: { type: boolean }
     MemberReviewReportInput:
       type: object
       additionalProperties: false

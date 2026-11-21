@@ -501,6 +501,72 @@ export const SaveReviewResponse = zod.object({
 
 
 /**
+ * @summary Public follower and following lists for a member
+ */
+export const getMemberSocialPathMemberIdMax = 200;
+
+
+
+export const GetMemberSocialParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(getMemberSocialPathMemberIdMax)
+})
+
+export const GetMemberSocialResponse = zod.object({
+  "profile": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string()
+}),
+  "followers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string()
+})),
+  "following": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string()
+})),
+  "isFollowing": zod.boolean()
+})
+
+
+/**
+ * @summary Follow a member as the signed-in account
+ */
+export const followMemberPathMemberIdMax = 200;
+
+
+
+export const FollowMemberParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(followMemberPathMemberIdMax)
+})
+
+export const FollowMemberResponse = zod.object({
+  "following": zod.boolean()
+})
+
+
+/**
+ * @summary Unfollow a member as the signed-in account
+ */
+export const unfollowMemberPathMemberIdMax = 200;
+
+
+
+export const UnfollowMemberParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(unfollowMemberPathMemberIdMax)
+})
+
+export const UnfollowMemberResponse = zod.object({
+  "following": zod.boolean()
+})
+
+
+/**
  * @summary Safely import account-local reviews owned by the signed-in member
  */
 export const importMyReviewsBodyReviewsItemProductIdMax = 200;

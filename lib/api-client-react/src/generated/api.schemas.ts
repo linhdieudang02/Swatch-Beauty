@@ -404,6 +404,30 @@ export interface MemberReview {
   createdAt: string;
 }
 
+/**
+ * @minLength 1
+ * @maxLength 200
+ */
+export type MemberId = string;
+
+export interface MemberProfile {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+}
+
+export interface MemberSocial {
+  profile: MemberProfile;
+  followers: MemberProfile[];
+  following: MemberProfile[];
+  isFollowing: boolean;
+}
+
+export interface MemberFollowResult {
+  following: boolean;
+}
+
 export interface MemberReviewReportInput {
   /** @maxLength 1000 */
   details?: string;

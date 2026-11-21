@@ -8,6 +8,7 @@ import productReportsRouter from "./product-reports";
 import reviewsRouter from "./reviews";
 import purchaseLinksRouter from "./purchase-links";
 import adminRouter from "./admin";
+import memberSocialRouter from "./member-social";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(productReportsRouter);
 router.use(reviewsRouter);
 router.use(purchaseLinksRouter);
 router.use(adminRouter);
+router.use(memberSocialRouter);
 
 export default router;

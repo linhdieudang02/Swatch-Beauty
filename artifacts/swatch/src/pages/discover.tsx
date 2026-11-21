@@ -10,8 +10,9 @@ import { formatProductPrice } from '@/lib/product-import';
 import { recommendPeople, recommendProducts, type ProductRecommendation } from '@/lib/recommendations';
 import { listedSkinTypes, listedHairTypes, listedConcerns, listedNotes } from '@/lib/listing-tags';
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
-import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
 import { Localized, useLanguage } from '@/lib/i18n';
+import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact, useUI } from '@/components/kit';
+import { useGetMemberSocial } from '@workspace/api-client-react';
 
 const TABS = ['For You', 'Products', 'Looks', 'Community boards', 'People'] as const;
 type Tab = (typeof TABS)[number];
@@ -23,9 +24,15 @@ const EMPTY: Filters = { cats: [], brands: [], price: null, minRating: 0, finish
 type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'hairTypes' | 'concerns' | 'retailers' | 'notes' | 'families';
 
 export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }) {
-  const { following, actions, boards } = useStore();
+  const { following, actions, boards, remoteMemberIds } = useStore();
+  const social = useGetMemberSocial(u.id, { query: { enabled: remoteMemberIds.has(u.id), staleTime: 15_000, refetchOnWindowFocus: true } });
   const { t } = useLanguage();
-  const on = following.includes(u.id);
+  const on = social.data?.isFollowing ?? following.includes(u.id);
+  const ui = useUI();
+  const toggle = async () => {
+    try { await actions.toggleFollow(u.id, on); }
+    catch { ui.toast('Could not update follow', 'Please retry in a moment'); }
+  };
   const b = boards.find((x) => x.id === u.featuredBoard) ?? boards.find((x) => x.ownerId === u.id);
   const imgs = b ? [b.cover, ...u.banner].slice(0, 3) : u.banner.slice(0, 3);
   return (
@@ -35,14 +42,14 @@ export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }
         <div className="-mt-7 px-4">
           <span className="inline-block rounded-full p-[3px]" style={{ background: u.theme.bg }}><Avatar user={u} size={52} /></span>
           <div className="serif text-[19px] leading-tight">{u.name}</div>
-          <div className="text-[12px] opacity-70">@{u.handle} &middot; {compact(u.followers)} {t('followers')}</div>
+          <div className="text-[12px] opacity-70">@{social.data?.profile.handle ?? u.handle} &middot; {compact(social.data?.followers.length ?? 0)} {t('followers')}</div>
           <div className="mt-2 flex flex-wrap gap-1">{profileTraitTags(u.beautyTraits).filter(({ key }) => u.beautyTraits?.[key]).map(({ key, text }) => <span key={key} className="rounded-[4px] px-1.5 py-[2px] text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ background: u.theme.soft }}>{text}</span>)}</div>
         </div>
       </Link>
       <div className="p-4 pt-3">
         {matchReason && <p className="mb-3 text-[11px] font-semibold" data-testid={`text-profile-match-${u.id}`}>{t('Profile match')} · {matchReason}</p>}
         {u.id !== ME_ID && (
-          <button onClick={() => actions.toggleFollow(u.id)} data-testid={`button-follow-${u.id}`}
+          <button onClick={() => void toggle()} data-testid={`button-follow-${u.id}`}
             className="h-9 w-full rounded-full text-[13px] font-semibold transition active:scale-95"
             style={on ? { border: `1px solid ${u.theme.ink}33`, color: u.theme.ink } : { background: u.theme.ink, color: u.theme.bg }}>
             {t(on ? 'Following' : 'Follow')}
