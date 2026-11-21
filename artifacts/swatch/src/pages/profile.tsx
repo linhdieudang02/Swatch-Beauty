@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Search, Settings2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { img, ME_ID, type Pin, type User } from '@/lib/data';
 import { profileTraitTags } from '@/lib/profile-traits';
@@ -14,6 +14,7 @@ import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
+type ProfileList = 'followers' | 'following' | 'rated';
 
 export function MePage() {
   const { me } = useStore();
@@ -77,18 +78,41 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
 }
 
 function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
-  const { following, actions, boards, looks, reviews, productMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews } = useStore();
+  const { following, actions, boards, looks, reviews, productMap, userMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews } = useStore();
   const [, nav] = useLocation();
   const ui = useUI();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Moodboard');
   const [arrange, setArrange] = useState(false);
   const [openPin, setOpenPin] = useState<Pin | null>(null);
+  const [openList, setOpenList] = useState<ProfileList | null>(null);
+  const [listSearch, setListSearch] = useState('');
   const t = user.theme;
   const featured = boards.find((b) => b.id === user.featuredBoard);
   const myLooks = looks.filter((l) => l.ownerId === user.id);
   const ownedBoards = boards.filter((b) => b.ownerId === user.id);
   const myReviews = reviews.filter((r) => r.userId === user.id && (isMe || r.moderationStatus !== 'hidden')).sort((a, b) => b.createdAt - a.createdAt);
   const followed = following.includes(user.id);
+  const visibleRatedCount = myReviews.filter((review) => review.moderationStatus !== 'hidden').length;
+  const followingUsers = isMe
+    ? following.map((id) => userMap[id]).filter((person): person is User => !!person)
+    : [];
+  const knownFollowers = user.id !== ME_ID && followed ? [userMap[ME_ID]].filter((person): person is User => !!person) : [];
+  const normalizedSearch = listSearch.trim().toLocaleLowerCase();
+  const peopleInOpenList = (openList === 'followers' ? knownFollowers : followingUsers).filter((person) =>
+    `${person.name} ${person.handle}`.toLocaleLowerCase().includes(normalizedSearch));
+  const ratedInOpenList = myReviews.filter((review) => {
+    const product = productMap[review.productId];
+    return `${product?.brand ?? ''} ${product?.name ?? ''} ${review.text} ${review.shade ?? ''}`.toLocaleLowerCase().includes(normalizedSearch);
+  });
+  const openProfileList = (list: ProfileList) => {
+    setListSearch('');
+    setOpenList(list);
+  };
+  const closeProfileList = () => {
+    setOpenList(null);
+    setListSearch('');
+  };
+  const listTitle = openList === 'followers' ? 'Followers' : openList === 'following' ? 'Following' : 'Rated';
   const pins = user.profilePins;
   const move = (i: number, d: number) => {
     const n = [...pins]; const j = i + d; if (j < 0 || j >= n.length) return;
@@ -137,9 +161,15 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
           {profileTraitTags(user.beautyTraits).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
-          <span><b className="serif text-[19px] font-normal">{compact(user.followers)}</b> <span className="opacity-70">followers</span></span>
-          <span><b className="serif text-[19px] font-normal">{isMe ? following.length : user.following}</b> <span className="opacity-70">following</span></span>
-          <span><b className="serif text-[19px] font-normal">{myReviews.length}</b> <span className="opacity-70">rated</span></span>
+          <button type="button" onClick={() => openProfileList('followers')} aria-haspopup="dialog" aria-label={`${user.followers} followers`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-followers">
+            <b className="serif text-[19px] font-normal">{compact(user.followers)}</b> <span className="opacity-70">followers</span>
+          </button>
+          <button type="button" onClick={() => openProfileList('following')} aria-haspopup="dialog" aria-label={`${isMe ? following.length : user.following} following`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-following">
+            <b className="serif text-[19px] font-normal">{isMe ? following.length : user.following}</b> <span className="opacity-70">following</span>
+          </button>
+          <button type="button" onClick={() => openProfileList('rated')} aria-haspopup="dialog" aria-label={`${visibleRatedCount} rated products`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-rated">
+            <b className="serif text-[19px] font-normal">{visibleRatedCount}</b> <span className="opacity-70">rated</span>
+          </button>
         </div>
       </div>
 
@@ -272,6 +302,72 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         </motion.div>
       </AnimatePresence>
       <PinDetail pin={openPin} onClose={() => setOpenPin(null)} onRemove={isMe && openPin ? () => actions.removeProfilePin(openPin.id) : undefined} />
+      <Sheet open={openList !== null} onClose={closeProfileList} kicker={`@${user.handle}`} title={listTitle}>
+        <label className="relative my-3 block">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-45" />
+          <input
+            type="search"
+            value={listSearch}
+            onChange={(event) => setListSearch(event.target.value)}
+            placeholder={openList === 'rated' ? 'Search products and reviews' : `Search ${openList ?? 'people'}`}
+            aria-label={`Search ${listTitle.toLocaleLowerCase()}`}
+            className="inp min-h-11 w-full pl-10"
+            data-testid={`input-profile-${openList ?? 'list'}-search`}
+          />
+        </label>
+        {openList === 'rated' ? (
+          ratedInOpenList.length ? <div className="divide-y divide-espresso/10">
+            {ratedInOpenList.map((review) => {
+              const product = productMap[review.productId];
+              if (!product) return null;
+              return (
+                <Link key={review.id} href={`/product/${product.id}`} onClick={closeProfileList} className="flex min-h-[76px] items-center gap-3 py-3" data-testid={`link-profile-rated-${product.id}`}>
+                  <Img src={product.img} alt="" className="h-14 w-14 shrink-0 rounded-[12px]" />
+                  <span className="min-w-0 flex-1">
+                    <span className="eyebrow block truncate">{product.brand}</span>
+                    <span className="block truncate text-[14px] font-medium">{product.name}</span>
+                    <span className="mt-1 flex items-center gap-2"><Stars value={review.rating} size={10} /><span className="text-[11px] opacity-60">{review.moderationStatus === 'hidden' ? 'Hidden from community' : 'Your rating'}</span></span>
+                  </span>
+                  <span aria-hidden className="text-lg opacity-40">›</span>
+                </Link>
+              );
+            })}
+          </div> : (
+            <p className="py-8 text-center text-[13px] text-cocoa" data-testid="empty-profile-rated">
+              {normalizedSearch ? 'No rated products match your search.' : 'No rated products yet.'}
+            </p>
+          )
+        ) : (
+          <>
+            {openList === 'followers' && user.followers > knownFollowers.length && (
+              <p className="mb-2 text-[11px] leading-relaxed text-cocoa" data-testid="status-profile-followers-limited">
+                {knownFollowers.length ? 'Showing followers available in this session.' : 'Follower counts are available, but follower names are not stored yet.'}
+              </p>
+            )}
+            {openList === 'following' && !isMe && user.following > 0 && (
+              <p className="mb-2 text-[11px] leading-relaxed text-cocoa" data-testid="status-profile-following-limited">
+                This profile’s following count is available, but its full list is not stored yet.
+              </p>
+            )}
+            {peopleInOpenList.length ? <div className="divide-y divide-espresso/10">
+              {peopleInOpenList.map((person) => (
+                <Link key={person.id} href={person.id === ME_ID ? '/profile' : `/u/${person.id}`} onClick={closeProfileList} className="flex min-h-[68px] items-center gap-3 py-3" data-testid={`link-profile-person-${person.id}`}>
+                  <Avatar user={person} size={42} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-medium">{person.name}</span>
+                    <span className="block truncate text-[12px] opacity-65">@{person.handle}</span>
+                  </span>
+                  <span aria-hidden className="text-lg opacity-40">›</span>
+                </Link>
+              ))}
+            </div> : (
+              <p className="py-8 text-center text-[13px] text-cocoa" data-testid={`empty-profile-${openList ?? 'people'}`}>
+                {normalizedSearch ? 'No people match your search.' : openList === 'followers' && user.followers === 0 ? 'No followers yet.' : openList === 'following' && user.following === 0 ? 'Not following anyone yet.' : 'No searchable names are available yet.'}
+              </p>
+            )}
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }
