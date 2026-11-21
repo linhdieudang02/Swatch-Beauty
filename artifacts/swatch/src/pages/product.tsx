@@ -12,19 +12,21 @@ import { ME_ID, type Review } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { formatProductPrice } from '@/lib/product-import';
 import { Avatar, BackBar, BoardCover, Chip, Empty, Eyebrow, HeartSave, IconBtn, Img, SectionHead, Stars, STATUS_LABEL, Tag, timeAgo, useUI } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
+  const { t, language } = useLanguage();
   const { productMap, catalogLoading, catalogError, refreshCatalog, overridesError, refreshOverrides, isSharedProduct, stats, rank, me, following, users, boards, userMap, actions, myReview } = useStore();
   const ui = useUI();
   const [sort, setSort] = useState<'newest' | 'highest'>('newest');
   const p = productMap[id];
-  useEffect(() => { document.title = p ? `${p.name} · ${p.brand} · Swatch` : 'Product · Swatch'; }, [p?.name, p?.brand]);
-  if (!p) return <div><BackBar /><Empty
+  useEffect(() => { document.title = p ? `${p.name} · ${p.brand} · Swatch` : `${t('Product')} · Swatch`; }, [p?.name, p?.brand, language, t]);
+  if (!p) return <Localized><div><BackBar /><Empty
     title={catalogLoading ? 'Loading product…' : catalogError ? 'Could not load this product.' : 'This product wandered off.'}
     line={catalogLoading ? 'Checking the shared catalog.' : catalogError ? 'The community catalog is temporarily unavailable. Try again without changing your collection.' : 'This product is not in the catalog.'}
     action={catalogError ? <button onClick={() => void refreshCatalog()} className="text-sm font-semibold underline underline-offset-4">Retry</button> : undefined}
-  /></div>;
+  /></div></Localized>;
   const st = stats(p.id);
   const rk = rank(p.id);
   const status = me.shelf[p.id];
@@ -45,6 +47,7 @@ export default function ProductPage() {
   const retailers = p.retailers ?? [];
 
   return (
+    <Localized>
     <div>
       <div className="md:grid md:grid-cols-2 md:gap-10 md:px-5 md:pt-6">
         <div className="relative md:sticky md:top-6 md:self-start">
@@ -237,11 +240,13 @@ export default function ProductPage() {
         </div>
       </div>
     </div>
+    </Localized>
   );
 }
 
 export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?: boolean; onEdit?: () => void; showProduct?: boolean }) {
   const { userMap, productMap, helpfulReviewIds, actions } = useStore();
+  const { t } = useLanguage();
   const u = userMap[r.userId];
   const p = productMap[r.productId];
   const markedHelpful = helpfulReviewIds.includes(r.id);
@@ -256,19 +261,19 @@ export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?:
       <div className="flex items-center gap-2.5">
         {u && <Link href={u.id === ME_ID ? '/profile' : `/u/${u.id}`}><Avatar user={u} size={30} /></Link>}
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold">{mine ? 'You' : u?.name}</div>
+          <div className="text-[13px] font-semibold">{mine ? t('You') : u?.name}</div>
           <div className="flex items-center gap-2"><Stars value={r.rating} size={11} /><span className="text-[11px] text-cocoa">{timeAgo(r.createdAt)}{r.shade && ` \u00b7 ${r.shade}`}</span></div>
         </div>
-        {mine && onEdit && <button onClick={onEdit} className="text-[12px] font-semibold underline underline-offset-4" data-testid="button-edit-review">Edit</button>}
+        {mine && onEdit && <button onClick={onEdit} className="text-[12px] font-semibold underline underline-offset-4" data-testid="button-edit-review">{t('Edit')}</button>}
       </div>
       {r.text && <p className="mt-2.5 text-[14px] leading-relaxed">{r.text}</p>}
       {r.tags.length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{r.tags.map((t) => <Tag key={t} tone={t === 'Holy Grail' ? 'butter' : t === 'Overrated' || t === 'Patchy' ? 'sage' : 'blush'}>{t}</Tag>)}</div>}
       {mine && r.moderationStatus === 'hidden' && (
         <p className="mt-3 rounded-[12px] bg-blush/75 px-3 py-2.5 text-[12px] leading-relaxed text-rosedeep" role="status" data-testid={`status-review-hidden-${r.id}`}>
-          Hidden from the community while it is under review. Only you and authorized moderators can see this review.
+           {t('Hidden from the community while it is under review. Only you and authorized moderators can see this review.')}
         </p>
       )}
-      {r.sample && <div className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-cocoa/70">Sample review &middot; fictional</div>}
+       {r.sample && <div className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-cocoa/70">{t('Sample review · fictional')}</div>}
       {!mine && !r.sample && r.authorId && <ReportReviewButton review={{ id: r.id, authorId: r.authorId }} className="mt-3" />}
       {r.userId !== ME_ID && !mine && (
         <div className="mt-3 flex justify-end">
@@ -276,7 +281,7 @@ export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?:
             type="button"
             onClick={() => actions.toggleReviewHelpful(r.id)}
             aria-pressed={markedHelpful}
-            aria-label={markedHelpful ? 'Remove helpful mark from review' : 'Mark review as helpful'}
+            aria-label={t(markedHelpful ? 'Remove helpful mark from review' : 'Mark review as helpful')}
             className={cn(
               'inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition active:scale-95',
               markedHelpful ? 'bg-blush text-rosedeep' : 'text-cocoa hover:bg-cream hover:text-espresso',
@@ -284,7 +289,7 @@ export function ReviewCard({ r, mine, onEdit, showProduct }: { r: Review; mine?:
             data-testid={`button-helpful-review-${r.id}`}
           >
             <ThumbsUp className={cn('h-3.5 w-3.5', markedHelpful && 'fill-current')} />
-            {markedHelpful ? 'Marked helpful' : 'Helpful?'}
+            {t(markedHelpful ? 'Marked helpful' : 'Helpful?')}
           </button>
         </div>
       )}

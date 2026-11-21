@@ -8,15 +8,17 @@ import { Avatar, BoardCover, Empty, Eyebrow, HeartSave, Img, SectionHead, Stars,
 import { useUser } from '@clerk/react';
 import { cn } from '@/lib/utils';
 import { ReportReviewButton } from '@/components/report-review';
+import { Localized, useLanguage } from '@/lib/i18n';
 
-function greeting() {
+function greeting(t: (text: string) => string) {
   const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
 }
 
 export default function HomePage() {
   const { isSignedIn } = useUser();
   const { me, following, activity, userMap, productMap, looks, boards } = useStore();
+  const { t } = useLanguage();
 
   const feed = useMemo(() => activity
     .filter((a) => following.includes(a.userId))
@@ -30,27 +32,28 @@ export default function HomePage() {
   }, [looks, boards, following]);
 
   return (
+    <Localized>
     <div>
       <header className="sticky top-0 z-30 bg-ivory/90 backdrop-blur-md">
         <div className="flex items-center justify-between px-5 pt-4 md:pt-7">
-          {isSignedIn ? <Link href="/profile" data-testid="link-home-avatar"><Avatar user={me} size={34} /></Link> : <Link href="/sign-up" className="text-xs font-semibold text-rosedeep">Join Swatch</Link>}
-          <Link href="/discover" data-testid="link-home-search" aria-label="Explore Swatch" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-espresso/5"><Search className="h-5 w-5" strokeWidth={1.6} /></Link>
+          {isSignedIn ? <Link href="/profile" data-testid="link-home-avatar"><Avatar user={me} size={34} /></Link> : <Link href="/sign-up" className="text-xs font-semibold text-rosedeep">{t('Join Swatch')}</Link>}
+          <Link href="/discover" data-testid="link-home-search" aria-label={t('Explore Swatch')} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-espresso/5"><Search className="h-5 w-5" strokeWidth={1.6} /></Link>
         </div>
       </header>
 
       <section className="px-5 pb-6 pt-3">
-        <Eyebrow>{isSignedIn ? 'Your beauty community' : 'A community for beauty lovers'}</Eyebrow>
+        <Eyebrow>{t(isSignedIn ? 'Your beauty community' : 'A community for beauty lovers')}</Eyebrow>
         <h1 className="mt-2 text-[34px] font-light leading-[0.98] min-[380px]:text-[40px] md:text-[56px]">
-          {isSignedIn ? <>{greeting()}, <em className="text-rosedeep">{me.name.split(' ')[0]}</em>.</> : <>Find your <em className="text-rosedeep">people.</em></>}
+          {isSignedIn ? <>{greeting(t)}, <em className="text-rosedeep">{me.name.split(' ')[0]}</em>.</> : <>{t('Find your')} <em className="text-rosedeep">{t('people.')}</em></>}
         </h1>
-        <p className="mt-2 max-w-[520px] text-[14px] text-cocoa">{isSignedIn ? `Your circle shared ${feed.length} new moments. Catch up on their looks, boards, reviews, and recent favorites.` : 'Follow beauty lovers whose taste you trust. Share your looks, boards, and honest notes with a community that gets it.'}</p>
+        <p className="mt-2 max-w-[520px] text-[14px] text-cocoa">{isSignedIn ? t('Your circle shared {count} new moments. Catch up on their looks, boards, reviews, and recent favorites.').replace('{count}', String(feed.length)) : t('Follow beauty lovers whose taste you trust. Share your looks, boards, and honest notes with a community that gets it.')}</p>
       </section>
 
       <div className="mx-auto max-w-[1040px] px-5">
         <section>
           <SectionHead kicker="People you follow" title="Happening in your circle" />
           {feed.length === 0 ? (
-            <Empty title="Your feed is ready for people." line="Follow beauty lovers to see their looks, boards, reviews, and swatches here." action={<Link href="/discover" className="text-[13px] font-semibold underline underline-offset-4">Find your people</Link>} />
+            <Empty title="Your feed is ready for people." line="Follow beauty lovers to see their looks, boards, reviews, and swatches here." action={<Link href="/discover" className="text-[13px] font-semibold underline underline-offset-4">{t('Find your people')}</Link>} />
           ) : (
             <div className="flex flex-col gap-4">
               {feed.slice(0, 3).map((a, i) => <ActivityCard key={a.id} a={a} i={i} />)}
@@ -65,7 +68,7 @@ export default function HomePage() {
         )}
 
         <section className="mt-12 pb-10">
-          <SectionHead kicker="Community boards & looks" title="Ideas from your circle" action={<Link href="/discover" className="text-[12.5px] font-semibold underline underline-offset-4">Meet more people</Link>} />
+          <SectionHead kicker="Community boards & looks" title="Ideas from your circle" action={<Link href="/discover" className="text-[12.5px] font-semibold underline underline-offset-4">{t('Meet more people')}</Link>} />
           {circle.length === 0 ? <Empty title="Nothing new from your circle." line="Follow someone with taste you trust." /> : (
             <div className="masonry columns-2 lg:columns-3">
               {circle.map((c, i) => c.kind === 'look' ? (
@@ -90,12 +93,14 @@ export default function HomePage() {
         </section>
       </div>
     </div>
+    </Localized>
   );
 }
 
 function ActivityCard({ a, i }: { a: Activity; i: number }) {
   const { userMap, productMap, boards, looks, reviews, helpfulReviewIds, actions } = useStore();
   const ui = useUI();
+  const { t } = useLanguage();
   const u = userMap[a.userId];
   if (!u) return null;
   const p = a.productId ? productMap[a.productId] : undefined;
@@ -103,7 +108,7 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
     <div className="flex items-center gap-2.5">
       <Link href={`/u/${u.id}`} data-testid={`link-activity-user-${a.id}`}><Avatar user={u} size={32} /></Link>
       <div className="min-w-0 flex-1 text-[13px] leading-snug">
-        <Link href={`/u/${u.id}`} className="font-semibold">{u.name.split(' ')[0]}</Link> <span className="text-cocoa">{verb}</span> {obj && <span className="font-medium">{obj}</span>}
+         <Link href={`/u/${u.id}`} className="font-semibold">{u.name.split(' ')[0]}</Link> <span className="text-cocoa">{t(verb)}</span> {obj && <span className="font-medium">{obj}</span>}
       </div>
       <span className="text-[11px] text-cocoa">{timeAgo(a.createdAt)}</span>
     </div>
@@ -126,22 +131,22 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
           </div>
         </Link>
         <div className="mt-3 flex items-center justify-between border-t border-espresso/8 pt-3">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-cocoa/80">{review?.sample ? 'Sample review' : review?.authorId ? 'Member review' : 'Review'}</span>
+          <span className="text-[10.5px] uppercase tracking-[0.14em] text-cocoa/80">{t(review?.sample ? 'Sample review' : review?.authorId ? 'Member review' : 'Review')}</span>
           <div className="flex items-center gap-3">
             {review && review.userId !== ME_ID && (
               <button
                 type="button"
                 onClick={() => actions.toggleReviewHelpful(review.id)}
                 aria-pressed={markedHelpful}
-                aria-label={markedHelpful ? 'Remove helpful mark from review' : 'Mark review as helpful'}
+                aria-label={t(markedHelpful ? 'Remove helpful mark from review' : 'Mark review as helpful')}
                 className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-[12px] font-semibold transition active:scale-95', markedHelpful ? 'text-rosedeep' : 'text-cocoa hover:text-espresso')}
                 data-testid={`button-home-helpful-review-${review.id}`}
               >
                 <ThumbsUp className={cn('h-3.5 w-3.5', markedHelpful && 'fill-current')} />
-                {markedHelpful ? 'Helpful' : 'Helpful?'}
+                {t(markedHelpful ? 'Helpful' : 'Helpful?')}
               </button>
             )}
-            <button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[12.5px] font-semibold text-rosedeep" data-testid={`button-activity-rate-${a.id}`}>Rate it too</button>
+            <button onClick={() => ui.open({ t: 'rate', pid: p.id })} className="text-[12.5px] font-semibold text-rosedeep" data-testid={`button-activity-rate-${a.id}`}>{t('Rate it too')}</button>
           </div>
         </div>
         {review && !review.sample && review.authorId && review.userId !== ME_ID && (
@@ -160,7 +165,7 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
           <BoardCover board={b} />
           <div className="mt-3 flex items-end justify-between">
             <div><div className="serif text-[24px] leading-none">{b.title}</div><div className="mt-1 text-[12.5px] text-cocoa">{b.desc}</div></div>
-            <Eyebrow>{b.pins.length} pins</Eyebrow>
+            <Eyebrow>{b.pins.length} {t('pins')}</Eyebrow>
           </div>
         </Link>
       </motion.article>
@@ -176,7 +181,7 @@ function ActivityCard({ a, i }: { a: Activity; i: number }) {
           <Img src={l.img} alt={l.title} ratio={1.1} className="transition-transform duration-700 group-hover:scale-[1.03]" />
           <div className="absolute inset-0 bg-gradient-to-t from-espresso/75 via-espresso/0 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-5 text-ivory">
-            <div className="eyebrow text-butter">{l.occasion} &middot; {l.productIds.length} products</div>
+            <div className="eyebrow text-butter">{l.occasion} &middot; {l.productIds.length} {t('products')}</div>
             <div className="serif mt-1 text-[30px] leading-[1.02]">{l.title}</div>
           </div>
         </Link>

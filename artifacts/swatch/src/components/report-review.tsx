@@ -5,6 +5,7 @@ import { Flag, ShieldCheck } from 'lucide-react';
 import { useReportReview, type MemberReview } from '@workspace/api-client-react';
 import { cn } from '@/lib/utils';
 import { Btn, Eyebrow } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 type ReportReviewProps = {
   review: Pick<MemberReview, 'id' | 'authorId'>;
@@ -13,6 +14,7 @@ type ReportReviewProps = {
 
 export function ReportReviewButton({ review, className }: ReportReviewProps) {
   const { isSignedIn, user } = useUser();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState('');
   const [done, setDone] = useState(false);
@@ -35,6 +37,7 @@ export function ReportReviewButton({ review, className }: ReportReviewProps) {
   if (isOwnReview) return null;
 
   return (
+    <Localized>
     <section className={cn('rounded-[16px] border border-espresso/10 bg-cream/55 p-3.5', className)} data-testid={`section-report-review-${review.id}`}>
       {!open && !done && (
         <button type="button" onClick={() => setOpen(true)} data-testid={`button-open-review-report-${review.id}`} className="flex min-h-11 w-full items-center gap-3 text-left">
@@ -76,7 +79,7 @@ export function ReportReviewButton({ review, className }: ReportReviewProps) {
             onChange={(event) => setDetails(event.target.value)}
             rows={3}
             maxLength={1000}
-            placeholder="Share a little context that may help our team assess the review."
+            placeholder={t('Share a little context that may help our team assess the review.')}
             className="w-full rounded-[14px] border border-espresso/15 bg-card p-3 text-[14px] outline-none focus:border-rosedeep"
             data-testid={`input-review-report-details-${review.id}`}
           />
@@ -105,6 +108,7 @@ export function ReportReviewButton({ review, className }: ReportReviewProps) {
         </form>
       )}
     </section>
+    </Localized>
   );
 }
 

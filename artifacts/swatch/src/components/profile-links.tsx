@@ -1,10 +1,12 @@
 import { ArrowUpRight } from 'lucide-react';
 import { PROFILE_LINK_PLATFORMS, validateProfileLinks, type ProfileLinks as Links } from '@/lib/profile-links';
+import { useLanguage } from '@/lib/i18n';
 
 export function ProfileLinks({ links, ink = '#332B2B' }: { links?: Links; ink?: string }) {
+  const { t } = useLanguage();
   const valid = validateProfileLinks(links).links;
   if (!Object.keys(valid).length) return null;
-  return <nav aria-label="Profile links" className="mt-3 flex flex-wrap gap-2" data-testid="profile-links">
+  return <nav aria-label={t('Profile links')} className="mt-3 flex flex-wrap gap-2" data-testid="profile-links">
     {PROFILE_LINK_PLATFORMS.map(({ key, label }) => valid[key] && <a key={key}
       href={valid[key]} target="_blank" rel="noopener noreferrer" aria-label={`${label} profile (opens in a new tab)`}
       data-testid={`link-profile-${key}`} style={{ borderColor: `${ink}30` }}

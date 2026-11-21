@@ -1,10 +1,12 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ClerkProvider, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
+import { enUS, viVN } from '@clerk/localizations';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { useLocation, Link, Redirect } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetAppAccessQueryKey, useGetAppAccess } from '@workspace/api-client-react';
 import { FeedbackHelpSheet } from '@/components/feedback-help';
+import { useLanguage } from './i18n';
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -64,6 +66,8 @@ const clerkAppearance = {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [, setLocation] = useLocation();
+  const { language } = useLanguage();
+  const locale = language === 'vi' ? viVN : enUS;
   return <ClerkProvider
     publishableKey={clerkPubKey}
     proxyUrl={clerkProxyUrl}
@@ -73,8 +77,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signInFallbackRedirectUrl={`${basePath}/feed`}
     signUpFallbackRedirectUrl={`${basePath}/feed`}
     localization={{
-      signIn: { start: { title: 'Welcome back', subtitle: 'Log in to your Swatch account' } },
-      signUp: { start: { title: 'Join Swatch', subtitle: 'Make space for your beauty favorites' } },
+      ...locale,
+      signIn: {
+        ...(locale.signIn ?? {}),
+        start: {
+          ...(locale.signIn?.start ?? {}),
+          title: language === 'vi' ? 'Chào mừng bạn trở lại' : 'Welcome back',
+          subtitle: language === 'vi' ? 'Đăng nhập vào tài khoản Swatch của bạn' : 'Log in to your Swatch account',
+        },
+      },
+      signUp: {
+        ...(locale.signUp ?? {}),
+        start: {
+          ...(locale.signUp?.start ?? {}),
+          title: language === 'vi' ? 'Tham gia Swatch' : 'Join Swatch',
+          subtitle: language === 'vi' ? 'Dành không gian cho những món làm đẹp bạn yêu thích' : 'Make space for your beauty favorites',
+        },
+      },
     }}
     routerPush={(to) => setLocation(stripBase(to))}
     routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
@@ -83,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function AuthReady({ children }: { children: ReactNode }) {
   const { isLoaded, user } = useUser();
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const account = user?.id ?? 'guest';
   const [preparedAccount, setPreparedAccount] = useState<string | null>(null);
@@ -92,7 +112,7 @@ export function AuthReady({ children }: { children: ReactNode }) {
     setPreparedAccount(account);
   }, [isLoaded, account, queryClient]);
   if (!isLoaded || preparedAccount !== account) {
-    return <div className="flex min-h-screen items-center justify-center bg-ivory text-cocoa" role="status">Loading Swatch…</div>;
+    return <div className="flex min-h-screen items-center justify-center bg-ivory text-cocoa" role="status">{t('Loading Swatch…')}</div>;
   }
   return children;
 }
@@ -104,19 +124,21 @@ export function RequireAccount({ children }: { children: ReactNode }) {
 
 export function AuthPage({ signup = false }: { signup?: boolean }) {
   const { isSignedIn } = useUser();
-  useEffect(() => { document.title = signup ? 'Join Swatch' : 'Log in · Swatch'; }, [signup]);
+  const { language, t } = useLanguage();
+  useEffect(() => { document.title = signup ? `${t('Join Swatch')} · Swatch` : `${t('Log in')} · Swatch`; }, [signup, language, t]);
   if (isSignedIn) return <Redirect to="/feed" />;
   return <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-ivory px-4 py-10">
-    <Link href="/" className="mb-6 text-sm font-semibold text-cocoa hover:underline">← Back to Swatch</Link>
+    <Link href="/" className="mb-6 text-sm font-semibold text-cocoa hover:underline">← {t('Back to Swatch')}</Link>
     {signup
       ? <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
       : <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />}
-    <p className="mt-6 max-w-sm text-center text-xs leading-5 text-cocoa">Your member reviews sync across devices. Personal shelves, boards, and looks remain saved in this browser.</p>
+    <p className="mt-6 max-w-sm text-center text-xs leading-5 text-cocoa">{t('Your member reviews sync across devices. Personal shelves, boards, and looks remain saved in this browser.')}</p>
   </div>;
 }
 
 export function AccountMenu() {
   const { user, isSignedIn } = useUser();
+  const { t } = useLanguage();
   const { signOut } = useClerk();
   const [location] = useLocation();
   const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -124,26 +146,26 @@ export function AccountMenu() {
   const [feedbackPath, setFeedbackPath] = useState('/');
   const access = useGetAppAccess({ query: { queryKey: getGetAppAccessQueryKey(), enabled: !!isSignedIn, staleTime: 30_000 } });
   useEffect(() => { if (detailsRef.current) detailsRef.current.open = false; }, [location]);
-  if (!isSignedIn || !user) return <Link href="/sign-in" data-testid="link-login" className="rounded-full bg-espresso px-5 py-2 text-sm font-semibold text-ivory">Log in</Link>;
+  if (!isSignedIn || !user) return <Link href="/sign-in" data-testid="link-login" className="rounded-full bg-espresso px-5 py-2 text-sm font-semibold text-ivory">{t('Log in')}</Link>;
   const closeMenu = () => { if (detailsRef.current) detailsRef.current.open = false; };
   const item = 'flex min-h-11 items-center text-sm font-semibold md:min-h-9';
   return <>
     <details ref={detailsRef} className="relative">
       <summary className="cursor-pointer list-none rounded-full border border-espresso/15 bg-cream px-4 py-2 text-sm font-semibold" data-testid="button-account">
-        {user.firstName || user.fullName || 'My account'} <span aria-hidden>⌄</span>
+        {user.firstName || user.fullName || t('My account')} <span aria-hidden>⌄</span>
       </summary>
       <div className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-espresso/10 bg-ivory p-4 shadow-lg">
-        <p className="font-semibold" data-testid="account-name">{user.fullName || 'My account'}</p>
+        <p className="font-semibold" data-testid="account-name">{user.fullName || t('My account')}</p>
         <p className="mt-1 break-all text-xs text-cocoa" data-testid="account-email">{user.primaryEmailAddress?.emailAddress}</p>
         <div className="mt-3 flex flex-col">
-          <Link href="/profile" onClick={closeMenu} data-testid="link-my-profile" className={item}>My profile</Link>
-          <Link href="/profile/edit" onClick={closeMenu} data-testid="link-settings" className={item}>Settings</Link>
-          <button type="button" data-testid="button-feedback-help" className={`${item} text-left`} onClick={() => { setFeedbackPath(location); closeMenu(); setFeedbackOpen(true); }}>Feedback & help</button>
-          {access.data?.canAdmin && <Link href="/admin" onClick={closeMenu} data-testid="link-admin" className={item}>Admin dashboard</Link>}
-          {access.data?.canReview && <Link href="/product-reports" onClick={closeMenu} data-testid="link-product-reports" className={item}>Product reports</Link>}
-          {access.data?.canReview && <Link href="/review-reports" onClick={closeMenu} data-testid="link-review-reports" className={item}>Spam review reports</Link>}
-          {access.data?.canReview && <Link href="/purchase-link-reviews" onClick={closeMenu} data-testid="link-purchase-link-reviews" className={item}>Purchase link reviews</Link>}
-          <button type="button" data-testid="button-logout" onClick={() => void signOut({ redirectUrl: basePath || '/' })} className={`${item} mt-1 text-left text-[#864552]`}>Log out</button>
+          <Link href="/profile" onClick={closeMenu} data-testid="link-my-profile" className={item}>{t('My profile')}</Link>
+          <Link href="/profile/edit" onClick={closeMenu} data-testid="link-settings" className={item}>{t('Settings')}</Link>
+          <button type="button" data-testid="button-feedback-help" className={`${item} text-left`} onClick={() => { setFeedbackPath(location); closeMenu(); setFeedbackOpen(true); }}>{t('Feedback & help')}</button>
+          {access.data?.canAdmin && <Link href="/admin" onClick={closeMenu} data-testid="link-admin" className={item}>{t('Admin dashboard')}</Link>}
+          {access.data?.canReview && <Link href="/product-reports" onClick={closeMenu} data-testid="link-product-reports" className={item}>{t('Product reports')}</Link>}
+          {access.data?.canReview && <Link href="/review-reports" onClick={closeMenu} data-testid="link-review-reports" className={item}>{t('Spam review reports')}</Link>}
+          {access.data?.canReview && <Link href="/purchase-link-reviews" onClick={closeMenu} data-testid="link-purchase-link-reviews" className={item}>{t('Purchase link reviews')}</Link>}
+          <button type="button" data-testid="button-logout" onClick={() => void signOut({ redirectUrl: basePath || '/' })} className={`${item} mt-1 text-left text-[#864552]`}>{t('Log out')}</button>
         </div>
       </div>
     </details>

@@ -21,6 +21,7 @@ import AdminPage from '@/pages/admin';
 import BoardsPage, { BoardDetailPage, BoardFormPage } from '@/pages/boards';
 import { LookDetailPage, LookFormPage } from '@/pages/looks';
 import { AuthProvider, AuthReady, AuthPage, RequireAccount } from '@/lib/auth';
+import { LanguageProvider } from '@/lib/i18n';
 import { useUser } from '@clerk/react';
 import { Redirect } from 'wouter';
 
@@ -83,11 +84,13 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <LanguageProvider>
           <AuthProvider>
           <AuthReady>
           <AccountContent />
           </AuthReady>
           </AuthProvider>
+          </LanguageProvider>
         </WouterRouter>
       </TooltipProvider>
     </QueryClientProvider>

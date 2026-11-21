@@ -7,6 +7,7 @@ import { img, type ShelfStatus, type User } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { DomainToggle, inDomain, type DomainFilter } from '@/components/beauty';
 import { BackBar, Btn, Chip, Empty, Eyebrow, Img, Stars, STATUS_LABEL, useUI } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 const FILTERS: { k: 'all' | ShelfStatus | 'rated'; label: string; empty: string }[] = [
   { k: 'all', label: 'All Products', empty: 'Your vanity is waiting. Add your first favorite.' },
@@ -20,6 +21,7 @@ const FILTERS: { k: 'all' | ShelfStatus | 'rated'; label: string; empty: string 
 export function ShelfView({ user, editable }: { user: User; editable?: boolean }) {
   const { reviews, stats, productMap } = useStore();
   const ui = useUI();
+  const { t } = useLanguage();
   const [f, setF] = useState<(typeof FILTERS)[number]['k']>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [dom, setDom] = useState<DomainFilter>('all');
@@ -46,6 +48,7 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
   const shelfLabel = (status: ShelfStatus | 'rated') => status === 'rated' ? 'Rated' : STATUS_LABEL[status];
 
   return (
+    <Localized>
     <div>
       <div className="grid grid-cols-2 overflow-hidden rounded-[18px] border border-current/10 min-[380px]:grid-cols-4">
         {summary.map((s, i) => (
@@ -54,7 +57,7 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
             type="button"
             onClick={() => setF(s.filter)}
             aria-pressed={f === s.filter}
-            aria-label={`Show ${s.l.toLocaleLowerCase()} products`}
+            aria-label={t(`Show ${s.l.toLocaleLowerCase()} products`)}
             className={cn('border-current/10 px-2 py-3 text-center transition hover:bg-espresso/[0.04] focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-rose', i % 2 === 1 && 'border-l', i >= 2 && 'border-t min-[380px]:border-t-0', i === 2 && 'min-[380px]:border-l')}
             data-testid={`button-summary-${s.l.toLocaleLowerCase().replaceAll(' ', '-')}`}
           >
@@ -69,8 +72,8 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
           {FILTERS.map((x) => <Chip key={x.k} active={f === x.k} onClick={() => setF(x.k)} testId={`chip-shelf-${x.k}`}>{x.label}</Chip>)}
         </div>
         <div className="flex shrink-0 rounded-full border border-current/15 p-0.5">
-          <button onClick={() => setView('grid')} className={cn('flex h-9 w-9 items-center justify-center rounded-full', view === 'grid' && 'bg-espresso text-ivory')} data-testid="button-view-grid" aria-label="Grid view"><LayoutGrid className="h-3.5 w-3.5" /></button>
-          <button onClick={() => setView('list')} className={cn('flex h-9 w-9 items-center justify-center rounded-full', view === 'list' && 'bg-espresso text-ivory')} data-testid="button-view-list" aria-label="List view"><List className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setView('grid')} className={cn('flex h-9 w-9 items-center justify-center rounded-full', view === 'grid' && 'bg-espresso text-ivory')} data-testid="button-view-grid" aria-label={t('Grid view')}><LayoutGrid className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setView('list')} className={cn('flex h-9 w-9 items-center justify-center rounded-full', view === 'list' && 'bg-espresso text-ivory')} data-testid="button-view-list" aria-label={t('List view')}><List className="h-3.5 w-3.5" /></button>
         </div>
       </div>
       {f === 'wishlist' && items.length > 0 && <p className="serif mt-4 text-[17px] italic opacity-80">Pretty things you are dreaming about.</p>}
@@ -125,6 +128,7 @@ export function ShelfView({ user, editable }: { user: User; editable?: boolean }
         </motion.div>
       </AnimatePresence>
     </div>
+    </Localized>
   );
 }
 
@@ -133,6 +137,7 @@ export default function ShelfPage() {
   const ui = useUI();
   const [, nav] = useLocation();
   return (
+    <Localized>
     <div>
       <div className="md:hidden"><BackBar title="" right={<Btn size="sm" variant="line" onClick={() => ui.open({ t: 'pick', then: 'shelf' })} data-testid="button-shelf-add">Add</Btn>} /></div>
       <div className="px-5 pt-2 md:pt-8">
@@ -146,5 +151,6 @@ export default function ShelfPage() {
         <ShelfView user={me} editable />
       </div>
     </div>
+    </Localized>
   );
 }

@@ -11,6 +11,7 @@ import { Btn, Chip, Eyebrow, Img, Sheet, StarInput, Stars, STATUS_LABEL, fileToD
 import { ProductImportForm } from '@/pages/product-add';
 import { PinLinkImporter } from './pin-link-importer';
 import { publicPinUrl } from '@/lib/pin-links';
+import { useLanguage } from '@/lib/i18n';
 
 type SheetState =
   | { t: 'create' }
@@ -40,6 +41,7 @@ export const useUI = () => useContext(Ctx)!;
 
 export function UIProvider({ children }: { children: ReactNode }) {
   const { isSignedIn } = useUser();
+  const { t } = useLanguage();
   const [, navigate] = useLocation();
   const [sheet, setSheet] = useState<SheetState>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -68,15 +70,15 @@ export function UIProvider({ children }: { children: ReactNode }) {
       <TopShelfSheet open={sheet?.t === 'topShelf'} />
       <div className="pointer-events-none fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] z-[80] flex flex-col items-center gap-2 px-4">
         <AnimatePresence>
-          {toasts.map((t) => (
-            <motion.div key={t.id} initial={{ y: -30, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+          {toasts.map((toast) => (
+            <motion.div key={toast.id} initial={{ y: -30, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
               className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-espresso py-2.5 pl-2.5 pr-5 text-ivory shadow-lg" data-testid="status-toast">
               <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.08, type: 'spring', stiffness: 500, damping: 15 }} className="flex h-7 w-7 items-center justify-center rounded-full bg-rose">
                 <Check className="h-4 w-4" strokeWidth={2.4} />
               </motion.span>
               <div className="min-w-0 break-anywhere leading-tight">
-                <div className="text-[13.5px] font-semibold">{t.title}</div>
-                {t.sub && <div className="serif text-[12.5px] italic text-ivory/70">{t.sub}</div>}
+                <div className="text-[13.5px] font-semibold">{t(toast.title)}</div>
+                {toast.sub && <div className="serif text-[12.5px] italic text-ivory/70">{t(toast.sub)}</div>}
               </div>
             </motion.div>
           ))}
@@ -117,6 +119,7 @@ function CreateSheet({ open }: { open: boolean }) {
 
 function ProductPicker({ onPick, selected }: { onPick: (id: string) => void; selected?: string[] }) {
   const { products, catalogError, catalogLoading, refreshCatalog } = useStore();
+  const { t } = useLanguage();
   const [q, setQ] = useState('');
   const [dom, setDom] = useState<DomainFilter>('all');
   const [importing, setImporting] = useState(false);
@@ -127,7 +130,7 @@ function ProductPicker({ onPick, selected }: { onPick: (id: string) => void; sel
       <div className="sticky top-0 z-10 bg-ivory pb-3">
         <div className="flex items-center gap-2 rounded-full border border-espresso/15 bg-card px-4">
           <Search className="h-4 w-4 text-cocoa" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare, fragrance…" className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-pick-search" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search makeup, skincare, haircare, fragrance…')} className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-pick-search" />
         </div>
         <DomainToggle value={dom} onChange={setDom} className="mt-2" testPrefix="pick" />
         <button onClick={() => setImporting(true)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-espresso/20 bg-card p-3 text-sm font-semibold" data-testid="button-picker-add-link"><Link2 className="h-4 w-4" />Can’t find it? Add by link</button>
@@ -167,6 +170,7 @@ const WORDS: Record<number, string> = { 0.5: 'Into the bin', 1: 'Regret', 1.5: '
 
 function RateSheet({ pid }: { pid: string | null }) {
   const ui = useUI();
+  const { t } = useLanguage();
   const { productMap, myReview, actions } = useStore();
   const p = pid ? productMap[pid] : null;
   const [rating, setRating] = useState(0);
@@ -236,7 +240,7 @@ function RateSheet({ pid }: { pid: string | null }) {
         ))}
       </div>
       <Eyebrow className="mb-2 mt-6">Spill the tea</Eyebrow>
-      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={fragrance ? 'How does the scent develop? How long does it last?' : hair ? 'How did it work for your hair or scalp? Mention your hair type and routine.' : skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?'} data-testid="input-review"
+      <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={t(fragrance ? 'How does the scent develop? How long does it last?' : hair ? 'How did it work for your hair or scalp? Mention your hair type and routine.' : skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?')} data-testid="input-review"
         className="w-full resize-none rounded-[16px] border border-espresso/12 bg-card p-3.5 text-[14px] outline-none focus:border-rose" />
       <div className="text-right text-[11px] text-cocoa">{text.length}/280</div>
       {error && <p role="alert" className="mt-2 rounded-[12px] bg-blush p-3 text-[12.5px]" data-testid="status-save-review-error">{error}</p>}
@@ -335,6 +339,7 @@ function SaveToBoardSheet({ pin }: { pin: Omit<Pin, 'id'> | null }) {
 
 function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean; startWithLink?: boolean } | null }) {
   const ui = useUI();
+  const { t } = useLanguage();
   const { boards, looks, actions } = useStore();
   const mine = boards.filter((b) => b.ownerId === ME_ID);
   const [kind, setKind] = useState<Pin['kind']>('image');
@@ -409,7 +414,7 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
         )}
         {kind === 'note' && (
           <div>
-            <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 120))} rows={3} placeholder="a little line for the board" data-testid="input-pin-note"
+            <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 120))} rows={3} placeholder={t('a little line for the board')} data-testid="input-pin-note"
               className="serif w-full resize-none rounded-[16px] border border-espresso/12 bg-card p-3.5 text-[18px] italic outline-none focus:border-rose" />
             <div className="mt-2 flex gap-2">
               {(['blush', 'butter', 'sage', 'ivory', 'espresso'] as const).map((t) => (
@@ -421,8 +426,8 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
         )}
       </div>
       <div className="mt-4 grid gap-2">
-        <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Caption (optional)" data-testid="input-pin-caption" className="h-11 rounded-full border border-espresso/12 bg-card px-4 text-[14px] outline-none focus:border-rose" />
-        {kind !== 'link' && <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Source link (optional)" type="url" aria-label="Source link (optional)" data-testid="input-pin-link" className="h-11 rounded-full border border-espresso/12 bg-card px-4 text-[14px] outline-none focus:border-rose" />}
+        <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={t('Caption (optional)')} data-testid="input-pin-caption" className="h-11 rounded-full border border-espresso/12 bg-card px-4 text-[14px] outline-none focus:border-rose" />
+        {kind !== 'link' && <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={t('Source link (optional)')} type="url" aria-label={t('Source link (optional)')} data-testid="input-pin-link" className="h-11 rounded-full border border-espresso/12 bg-card px-4 text-[14px] outline-none focus:border-rose" />}
         {invalidLink && <p role="alert" className="text-xs text-destructive">Use a public HTTPS source link, or clear the field.</p>}
       </div>
       <Eyebrow className="mb-2 mt-5">Pin to</Eyebrow>

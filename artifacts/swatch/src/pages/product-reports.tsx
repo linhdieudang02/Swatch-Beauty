@@ -12,6 +12,7 @@ import { productLinkKey } from '@workspace/product-identity';
 import { cn } from '@/lib/utils';
 import { BackBar, Btn, Chip, Empty, Eyebrow, Img, Tag } from '@/components/kit';
 import { REASONS } from '@/components/report-product';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 const STATUSES: { v: ListProductReportsStatus; label: string }[] = [
   { v: 'open', label: 'Open' }, { v: 'corrected', label: 'Corrected' }, { v: 'dismissed', label: 'Dismissed' },
@@ -25,9 +26,10 @@ export default function ProductReportsPage() {
   const params = { status };
   const reports = useListProductReports(params, { query: { enabled: canReview, refetchInterval: 30000, queryKey: getListProductReportsQueryKey(params) } });
 
-  if (access.isPending) return <div><BackBar title="Product reports" /><Skeleton /></div>;
-  if (access.isError) return <div><BackBar title="Product reports" /><Empty title="Could not check access." line="The review service did not respond." action={<button onClick={() => void access.refetch()} className="text-sm font-semibold underline underline-offset-4" data-testid="button-retry-access">Retry</button>} /></div>;
+  if (access.isPending) return <Localized><div><BackBar title="Product reports" /><Skeleton /></div></Localized>;
+  if (access.isError) return <Localized><div><BackBar title="Product reports" /><Empty title="Could not check access." line="The review service did not respond." action={<button onClick={() => void access.refetch()} className="text-sm font-semibold underline underline-offset-4" data-testid="button-retry-access">Retry</button>} /></div></Localized>;
   if (!canReview) return (
+    <Localized>
     <div><BackBar title="Product reports" />
       <div className="flex flex-col items-center px-6 py-16 text-center" data-testid="status-access-denied">
         <Lock className="h-8 w-8 text-rosedeep" strokeWidth={1.4} />
@@ -36,9 +38,11 @@ export default function ProductReportsPage() {
         <Link href="/discover" className="mt-5 text-[13px] font-semibold underline underline-offset-4">Back to Discover</Link>
       </div>
     </div>
+    </Localized>
   );
 
   return (
+    <Localized>
     <div>
       <BackBar title="Product reports" />
       <div className="px-5 pt-6">
@@ -57,6 +61,7 @@ export default function ProductReportsPage() {
         </div>
       </div>
     </div>
+    </Localized>
   );
 }
 
@@ -178,6 +183,7 @@ function ReportCard({ report: live }: { report: ProductReport }) {
   };
 
   return (
+    <Localized>
     <article className="rounded-[18px] bg-card p-4 paper" data-testid={`card-report-${report.id}`}>
       <div className="flex gap-3">
         {p ? <Img src={(mode && img) || base.img || p.img} alt={p.name} className="h-16 w-16 shrink-0 rounded-[12px]" /> : <div className="h-16 w-16 shrink-0 rounded-[12px] bg-cream" />}
@@ -261,9 +267,11 @@ function ReportCard({ report: live }: { report: ProductReport }) {
         </form>
       )}
     </article>
+    </Localized>
   );
 }
 
 function L({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block"><span className="mb-1 block text-[12.5px] font-semibold">{label}</span>{children}</label>;
+  const { t } = useLanguage();
+  return <label className="block"><span className="mb-1 block text-[12.5px] font-semibold">{t(label)}</span>{children}</label>;
 }

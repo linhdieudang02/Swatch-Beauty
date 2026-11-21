@@ -12,6 +12,7 @@ import { useStore } from '@/lib/store';
 import { Avatar, BackBar, BoardCard, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
 import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 type ProfileList = 'followers' | 'following' | 'rated';
@@ -39,6 +40,7 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
   const { id: _omit, ...rest } = pin;
   void _omit;
   return (
+    <Localized>
     <Sheet open onClose={onClose}>
       <div className="pt-3">
         {pin.kind === 'link' ? <LinkPinPreview pin={pin} /> : pin.kind === 'note' ? (
@@ -74,6 +76,7 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
         </div>
       </div>
     </Sheet>
+    </Localized>
   );
 }
 
@@ -81,6 +84,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
   const { following, actions, boards, looks, reviews, productMap, userMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews } = useStore();
   const [, nav] = useLocation();
   const ui = useUI();
+  const { t: tr } = useLanguage();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Moodboard');
   const [arrange, setArrange] = useState(false);
   const [openPin, setOpenPin] = useState<Pin | null>(null);
@@ -120,6 +124,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
   };
 
   return (
+    <Localized>
     <div style={{ background: t.bg, color: t.ink }} className={cn('min-h-[100dvh] transition-colors duration-500', t.dark && 'dark')}>
       {/* banner */}
       <div className="relative">
@@ -129,7 +134,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2">
           {!isMe ? <BackBar transparent /> : <span />}
           {isMe && (
-            <Link href="/profile/edit" data-testid="link-edit-profile-icon" aria-label="Edit profile" className="m-2 flex h-11 w-11 items-center justify-center rounded-full bg-ivory/85 text-espresso backdrop-blur"><Settings2 className="h-4 w-4" /></Link>
+            <Link href="/profile/edit" data-testid="link-edit-profile-icon" aria-label={tr('Edit profile')} className="m-2 flex h-11 w-11 items-center justify-center rounded-full bg-ivory/85 text-espresso backdrop-blur"><Settings2 className="h-4 w-4" /></Link>
           )}
         </div>
       </div>
@@ -158,7 +163,7 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         <p className="serif mt-3 max-w-[460px] text-[18px] italic leading-snug" data-testid="text-profile-bio">{user.bio}</p>
         <ProfileLinks links={user.profileLinks} ink={t.ink} />
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {profileTraitTags(user.beautyTraits).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
+          {profileTraitTags(user.beautyTraits, tr).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
           <button type="button" onClick={() => openProfileList('followers')} aria-haspopup="dialog" aria-label={`${user.followers} followers`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-followers">
@@ -309,8 +314,8 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
             type="search"
             value={listSearch}
             onChange={(event) => setListSearch(event.target.value)}
-            placeholder={openList === 'rated' ? 'Search products and reviews' : `Search ${openList ?? 'people'}`}
-            aria-label={`Search ${listTitle.toLocaleLowerCase()}`}
+             placeholder={tr(openList === 'rated' ? 'Search products and reviews' : `Search ${openList ?? 'people'}`)}
+             aria-label={tr(`Search ${listTitle.toLocaleLowerCase()}`)}
             className="inp min-h-11 w-full pl-10"
             data-testid={`input-profile-${openList ?? 'list'}-search`}
           />
@@ -369,5 +374,6 @@ function ProfileView({ user, isMe }: { user: User; isMe: boolean }) {
         )}
       </Sheet>
     </div>
+    </Localized>
   );
 }

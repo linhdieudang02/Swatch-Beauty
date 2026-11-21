@@ -8,18 +8,21 @@ import { DomainToggle, inDomain, type DomainFilter } from '@/components/beauty';
 import { AESTHETIC_NAMES, ME_ID, OCCASIONS, img } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { Avatar, BackBar, Btn, Chip, Empty, Eyebrow, Img, Sheet, Stars, fileToDataUrl, useUI } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 export function LookDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { looks, userMap, productMap, stats, actions, savedLooks } = useStore();
   const ui = useUI();
+  const { t } = useLanguage();
   const [, nav] = useLocation();
   const l = looks.find((x) => x.id === id);
-  if (!l) return <div><BackBar /><Empty title="This look was wiped off." /></div>;
+  if (!l) return <Localized><div><BackBar /><Empty title="This look was wiped off." /></div></Localized>;
   const u = userMap[l.ownerId];
   const saved = savedLooks.includes(l.id);
   const more = looks.filter((x) => x.ownerId === l.ownerId && x.id !== l.id).slice(0, 4);
   return (
+    <Localized>
     <div className="md:grid md:grid-cols-[1.05fr_1fr] md:gap-10 md:px-5 md:pt-6">
       <div className="relative md:sticky md:top-6 md:self-start">
         <div className="absolute inset-x-0 top-0 z-10"><BackBar transparent right={
@@ -73,6 +76,7 @@ export function LookDetailPage() {
         )}
       </div>
     </div>
+    </Localized>
   );
 }
 
@@ -81,6 +85,7 @@ const PHOTOS = ['m-softpink', 'm-berry', 'm-glass', 'm-douyin', 'm-vintage', 'm-
 export function LookFormPage() {
   const { actions, productMap, products } = useStore();
   const ui = useUI();
+  const { t } = useLanguage();
   const [, nav] = useLocation();
   const [title, setTitle] = useState('');
   const [photo, setPhoto] = useState<string>(PHOTOS[0]);
@@ -101,6 +106,7 @@ export function LookFormPage() {
     nav(`/look/${l.id}`);
   };
   return (
+    <Localized>
     <div>
       <BackBar title="New look" right={<Btn size="sm" disabled={!valid} onClick={submit} data-testid="button-publish-look">Publish</Btn>} />
       <div className="mx-auto max-w-[620px] px-5 pb-10 pt-4">
@@ -118,7 +124,7 @@ export function LookFormPage() {
         <Eyebrow className="mb-1.5 mt-6">Look title</Eyebrow>
         <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 48))} placeholder="Soft Pink Everyday" className="serif h-14 w-full border-b border-espresso/20 bg-transparent text-[26px] outline-none placeholder:text-espresso/25 focus:border-rose" data-testid="input-look-title" />
         <Eyebrow className="mb-1.5 mt-6">Description</Eyebrow>
-        <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 300))} rows={3} placeholder="How did you put it together?" className="w-full resize-none rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-look-desc" />
+        <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 300))} rows={3} placeholder={t('How did you put it together?')} className="w-full resize-none rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-look-desc" />
         <Eyebrow className="mb-2 mt-6">Occasion</Eyebrow>
         <div className="flex flex-wrap gap-2">{OCCASIONS.map((o) => <Chip key={o} active={occasion === o} onClick={() => setOccasion(o)} testId={`chip-occasion-${o}`}>{o}</Chip>)}</div>
         <Eyebrow className="mb-2 mt-6">Aesthetic tags</Eyebrow>
@@ -136,7 +142,7 @@ export function LookFormPage() {
                   <span className="serif w-5 text-center italic text-rosedeep">{i + 1}</span>
                   <Img src={p.img} alt={p.name} className="h-11 w-11 shrink-0 rounded-[10px]" />
                   <span className="min-w-0 flex-1"><Eyebrow className="text-[9px]">{p.brand}</Eyebrow><span className="block truncate text-[13.5px]">{p.name}</span></span>
-                  <button onClick={() => setProds((x) => x.filter((y) => y !== pid))} aria-label={`Remove ${p.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center text-cocoa" data-testid={`button-remove-look-product-${pid}`}><X className="h-4 w-4" /></button>
+                  <button onClick={() => setProds((x) => x.filter((y) => y !== pid))} aria-label={`${t('Remove')} ${p.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center text-cocoa" data-testid={`button-remove-look-product-${pid}`}><X className="h-4 w-4" /></button>
                 </div>
               );
             })}
@@ -168,5 +174,6 @@ export function LookFormPage() {
         </>}
       </Sheet>
     </div>
+    </Localized>
   );
 }

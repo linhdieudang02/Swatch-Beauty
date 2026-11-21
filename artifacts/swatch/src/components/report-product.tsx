@@ -5,6 +5,7 @@ import { Flag, ShieldCheck } from 'lucide-react';
 import { useReportProduct, type ProductReportInputReason } from '@workspace/api-client-react';
 import { cn } from '@/lib/utils';
 import { Btn, Eyebrow } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 export const REASONS: { value: ProductReportInputReason; label: string; hint: string }[] = [
   { value: 'name', label: 'Wrong name or brand', hint: 'The title or brand does not match the actual product.' },
@@ -16,6 +17,7 @@ export const REASONS: { value: ProductReportInputReason; label: string; hint: st
 
 export function ReportProduct({ productId }: { productId: string }) {
   const { isSignedIn } = useUser();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ProductReportInputReason | ''>('');
   const [details, setDetails] = useState('');
@@ -36,6 +38,7 @@ export function ReportProduct({ productId }: { productId: string }) {
   };
 
   return (
+    <Localized>
     <section className="mt-10 rounded-[18px] border border-espresso/10 bg-cream/60 p-4" data-testid="section-report-product">
       {!open && !done && (
         <button type="button" onClick={() => setOpen(true)} data-testid="button-open-report" className="flex w-full items-center gap-3 text-left">
@@ -84,7 +87,7 @@ export function ReportProduct({ productId }: { productId: string }) {
 
             <label htmlFor="report-details" className="mb-1.5 mt-4 block text-[13px] font-semibold">Details</label>
             <textarea id="report-details" value={details} onChange={(e) => setDetails(e.target.value)} rows={4} maxLength={2000}
-              placeholder="e.g. The image shows the matte formula, this listing is the satin one."
+              placeholder={t('e.g. The image shows the matte formula, this listing is the satin one.')}
               className="w-full rounded-[14px] border border-espresso/15 bg-card p-3 text-[14px] outline-none focus:border-rosedeep" data-testid="input-report-details" />
             <div className="mt-1 flex justify-between text-[11px] text-cocoa">
               <span>{touched && !trimmed ? <span className="font-semibold text-destructive">Add a short description.</span> : 'Be specific about the formula or variant.'}</span>
@@ -112,5 +115,6 @@ export function ReportProduct({ productId }: { productId: string }) {
         </form>
       )}
     </section>
+    </Localized>
   );
 }

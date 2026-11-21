@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import { BackBar, Btn, Chip, Empty, Eyebrow, Tag } from '@/components/kit';
 import { errStatus, hostOf } from '@/components/purchase-links';
+import { Localized } from '@/lib/i18n';
 
 const STATUSES: { v: ListPurchaseLinkReviewsStatus; label: string }[] = [
   { v: 'pending', label: 'Pending' }, { v: 'approved', label: 'Approved' }, { v: 'rejected', label: 'Rejected' },
@@ -24,9 +25,10 @@ export default function PurchaseLinkReviewsPage() {
   const params = { status };
   const list = useListPurchaseLinkReviews(params, { query: { enabled: canReview, queryKey: getListPurchaseLinkReviewsQueryKey(params) } });
 
-  if (access.isPending) return <div><BackBar title="Purchase links" /><Skeleton /></div>;
-  if (access.isError) return <div><BackBar title="Purchase links" /><Empty title="Could not check access." line="The review service did not respond." action={<button onClick={() => void access.refetch()} className="min-h-11 text-sm font-semibold underline underline-offset-4" data-testid="button-retry-access">Retry</button>} /></div>;
+  if (access.isPending) return <Localized><div><BackBar title="Purchase links" /><Skeleton /></div></Localized>;
+  if (access.isError) return <Localized><div><BackBar title="Purchase links" /><Empty title="Could not check access." line="The review service did not respond." action={<button onClick={() => void access.refetch()} className="min-h-11 text-sm font-semibold underline underline-offset-4" data-testid="button-retry-access">Retry</button>} /></div></Localized>;
   if (!canReview) return (
+    <Localized>
     <div><BackBar title="Purchase links" />
       <div className="flex flex-col items-center px-6 py-16 text-center" data-testid="status-access-denied">
         <Lock className="h-8 w-8 text-rosedeep" strokeWidth={1.4} />
@@ -35,9 +37,11 @@ export default function PurchaseLinkReviewsPage() {
         <Link href="/discover" className="mt-5 text-[13px] font-semibold underline underline-offset-4">Back to Discover</Link>
       </div>
     </div>
+    </Localized>
   );
 
   return (
+    <Localized>
     <div>
       <BackBar title="Purchase links" />
       <div className="px-5 pt-6">
@@ -56,6 +60,7 @@ export default function PurchaseLinkReviewsPage() {
         </div>
       </div>
     </div>
+    </Localized>
   );
 }
 
@@ -90,6 +95,7 @@ function LinkCard({ item }: { item: PurchaseLinkReview }) {
   const st = errStatus(resolve.error);
 
   return (
+    <Localized>
     <article className="rounded-[18px] bg-card p-4 paper" data-testid={`card-link-review-${item.id}`}>
       <Eyebrow className="text-[9px]">{item.brand || 'Unknown brand'}</Eyebrow>
       <Link href={`/product/${item.productId}`} className="serif block break-anywhere text-[17px] leading-tight underline-offset-4 hover:underline" data-testid={`link-review-product-${item.id}`}>{item.productName || item.productId}</Link>
@@ -136,5 +142,6 @@ function LinkCard({ item }: { item: PurchaseLinkReview }) {
         </form>
       )}
     </article>
+    </Localized>
   );
 }

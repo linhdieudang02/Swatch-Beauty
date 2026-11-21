@@ -10,6 +10,7 @@ import { findLinkedProduct } from '@/lib/product-import';
 import { possibleProductMatch } from '@workspace/product-identity';
 import { catsFor } from '@/components/beauty';
 import { BackBar, Btn, Chip, Eyebrow, Img, STATUS_LABEL, useUI } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 const PLACEHOLDER = `${import.meta.env.BASE_URL}img/product-placeholder.svg`;
 const SOURCES = ['Amazon', 'Sephora', 'YesStyle', 'Olive Young', 'Ulta', 'Target', 'iHerb', 'Stylevana', 'Cult Beauty', 'Lookfantastic', 'Space NK'];
@@ -53,6 +54,7 @@ export default function ProductAddPage() {
 
 export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { onComplete?: (product: Product) => void; onCancel?: () => void; initialUrl?: string }) {
   const embedded = !!onComplete;
+  const { t } = useLanguage();
   const { products, actions, me } = useStore();
   const ui = useUI();
   const [, nav] = useLocation();
@@ -214,6 +216,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
   };
 
   return (
+    <Localized>
     <div className={embedded ? '' : 'pb-nav'}>
       {embedded ? <button onClick={onCancel} disabled={saving} className="mb-4 text-sm font-semibold underline underline-offset-4" data-testid="button-cancel-inline-import">Back to products</button> : <BackBar title="Add by link" />}
       <div className={cn('mx-auto max-w-[620px]', !embedded && 'px-5 pt-2 md:pt-6')}>
@@ -227,7 +230,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
             <Link2 className="h-4 w-4 shrink-0 text-cocoa" />
             <input value={url} onChange={(e) => reset(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text/plain'); if (t) { e.preventDefault(); take(t); } }}
               inputMode="url" autoComplete="off" placeholder="https://www.sephora.com/product/..." className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/60" data-testid="input-product-url" />
-            {url && <button type="button" onClick={() => reset('')} aria-label="Clear link" data-testid="button-clear-url" className="flex h-10 w-9 shrink-0 items-center justify-center text-cocoa"><X className="h-4 w-4" /></button>}
+            {url && <button type="button" onClick={() => reset('')} aria-label={t('Clear link')} data-testid="button-clear-url" className="flex h-10 w-9 shrink-0 items-center justify-center text-cocoa"><X className="h-4 w-4" /></button>}
             <Btn type="submit" size="sm" className="h-10 shrink-0" disabled={!url.trim() || phase === 'loading'} data-testid="button-fetch-preview">{phase === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Read'}</Btn>
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-cocoa">
@@ -350,31 +353,38 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
         </AnimatePresence>
       </div>
     </div>
+    </Localized>
   );
 }
 
 function StatusBanner({ result, manual, hasUrl }: { result: ProductLinkPreview | null; manual: boolean; hasUrl: boolean }) {
+  const { t } = useLanguage();
   if (manual || !result) return (
+    <Localized>
     <div className="flex gap-3 rounded-[18px] bg-sage/30 p-3.5" data-testid="status-manual">
       <PencilLine className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="text-[13px]"><b>Manual entry.</b> {hasUrl ? 'Your link will be kept as the purchase link.' : 'No purchase link will be attached.'}</div>
     </div>
+    </Localized>
   );
   const tone = result.status === 'complete' ? 'bg-sage/30' : result.status === 'partial' ? 'bg-butter/70' : 'bg-blush';
   const Icon = result.status === 'blocked' ? ShieldAlert : result.status === 'partial' ? AlertCircle : Check;
-  const head = result.status === 'complete' ? `Read from ${result.retailer}. Check it over.` : result.status === 'partial' ? `${result.retailer} shared some details. Fill in the gaps.` : `${result.retailer} blocked automatic reading. Add the details yourself; the link is kept.`;
+  const head = result.status === 'complete' ? t('Read from {retailer}. Check it over.').replace('{retailer}', result.retailer) : result.status === 'partial' ? t('{retailer} shared some details. Fill in the gaps.').replace('{retailer}', result.retailer) : t('{retailer} blocked automatic reading. Add the details yourself; the link is kept.').replace('{retailer}', result.retailer);
   return (
+    <Localized>
     <div className={cn('flex gap-3 rounded-[18px] p-3.5', tone)} data-testid={`status-preview-${result.status}`}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="text-[13px]"><b>{head}</b>{result.warnings.length > 0 && <ul className="mt-1 list-disc pl-4 text-cocoa">{result.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}</div>
     </div>
+    </Localized>
   );
 }
 
 function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
+  const { t } = useLanguage();
   return (
     <label className="block">
-      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2"><Eyebrow>{label}</Eyebrow>{hint && <span className="text-[11px] text-cocoa/80">{hint}</span>}</div>
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2"><Eyebrow>{label}</Eyebrow>{hint && <span className="text-[11px] text-cocoa/80">{t(hint)}</span>}</div>
       {children}
       <AnimatePresence>{error && <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-1 text-[12px] font-semibold text-destructive">{error}</motion.div>}</AnimatePresence>
     </label>
@@ -382,5 +392,6 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
 }
 
 function TextIn({ value, onChange, placeholder, testId, inputMode }: { value: string; onChange: (v: string) => void; placeholder?: string; testId: string; inputMode?: 'url' | 'decimal' }) {
-  return <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode} data-testid={testId} className="h-11 w-full rounded-[14px] border border-espresso/12 bg-card px-3 text-[14px] outline-none focus:border-rose" />;
+  const { t } = useLanguage();
+  return <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ? t(placeholder) : undefined} inputMode={inputMode} data-testid={testId} className="h-11 w-full rounded-[14px] border border-espresso/12 bg-card px-3 text-[14px] outline-none focus:border-rose" />;
 }

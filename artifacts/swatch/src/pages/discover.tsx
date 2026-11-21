@@ -11,6 +11,7 @@ import { recommendPeople, recommendProducts, type ProductRecommendation } from '
 import { listedSkinTypes, listedHairTypes, listedConcerns, listedNotes } from '@/lib/listing-tags';
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 const TABS = ['For You', 'Products', 'Looks', 'Community boards', 'People'] as const;
 type Tab = (typeof TABS)[number];
@@ -23,6 +24,7 @@ type ListKey = 'cats' | 'brands' | 'finishes' | 'aesthetics' | 'skinTypes' | 'ha
 
 export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }) {
   const { following, actions, boards } = useStore();
+  const { t } = useLanguage();
   const on = following.includes(u.id);
   const b = boards.find((x) => x.id === u.featuredBoard) ?? boards.find((x) => x.ownerId === u.id);
   const imgs = b ? [b.cover, ...u.banner].slice(0, 3) : u.banner.slice(0, 3);
@@ -33,17 +35,17 @@ export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }
         <div className="-mt-7 px-4">
           <span className="inline-block rounded-full p-[3px]" style={{ background: u.theme.bg }}><Avatar user={u} size={52} /></span>
           <div className="serif text-[19px] leading-tight">{u.name}</div>
-          <div className="text-[12px] opacity-70">@{u.handle} &middot; {compact(u.followers)} followers</div>
+          <div className="text-[12px] opacity-70">@{u.handle} &middot; {compact(u.followers)} {t('followers')}</div>
           <div className="mt-2 flex flex-wrap gap-1">{profileTraitTags(u.beautyTraits).filter(({ key }) => u.beautyTraits?.[key]).map(({ key, text }) => <span key={key} className="rounded-[4px] px-1.5 py-[2px] text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ background: u.theme.soft }}>{text}</span>)}</div>
         </div>
       </Link>
       <div className="p-4 pt-3">
-        {matchReason && <p className="mb-3 text-[11px] font-semibold" data-testid={`text-profile-match-${u.id}`}>Profile match · {matchReason}</p>}
+        {matchReason && <p className="mb-3 text-[11px] font-semibold" data-testid={`text-profile-match-${u.id}`}>{t('Profile match')} · {matchReason}</p>}
         {u.id !== ME_ID && (
           <button onClick={() => actions.toggleFollow(u.id)} data-testid={`button-follow-${u.id}`}
             className="h-9 w-full rounded-full text-[13px] font-semibold transition active:scale-95"
             style={on ? { border: `1px solid ${u.theme.ink}33`, color: u.theme.ink } : { background: u.theme.ink, color: u.theme.bg }}>
-            {on ? 'Following' : 'Follow'}
+            {t(on ? 'Following' : 'Follow')}
           </button>
         )}
       </div>
@@ -53,6 +55,7 @@ export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }
 
 export default function DiscoverPage() {
   const { users, looks, boards, stats, products: catalog, me } = useStore();
+  const { t } = useLanguage();
   const BRANDS = uniq(catalog.map(p => p.brand).filter(Boolean));
   const SKIN_TYPES = uniq(catalog.flatMap(listedSkinTypes));
   const HAIR_TYPES = uniq(catalog.flatMap(listedHairTypes));
@@ -101,16 +104,17 @@ export default function DiscoverPage() {
   const toggle = (k: ListKey, v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
 
   return (
+    <Localized>
     <div>
       <div className="sticky top-0 z-30 bg-ivory/92 px-5 pb-3 pt-4 backdrop-blur-md md:pt-7">
-        <h1 className="mb-3 text-[34px] font-light leading-none md:text-[44px]">Discover</h1>
+        <h1 className="mb-3 text-[34px] font-light leading-none md:text-[44px]">{t('Discover')}</h1>
         <div className="flex gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-espresso/12 bg-card px-4 focus-within:border-rose">
             <Search className="h-4 w-4 shrink-0 text-cocoa" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search makeup, skincare, haircare, fragrance…" className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search makeup, skincare, haircare, fragrance…')} className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
             {q && <button onClick={() => setQ('')} data-testid="button-clear-search"><X className="h-4 w-4 text-cocoa" /></button>}
           </div>
-          <button onClick={() => setShowF(true)} data-testid="button-filters" aria-label="Filter products" className={cn('relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
+          <button onClick={() => setShowF(true)} data-testid="button-filters" aria-label={t('Filter products')} className={cn('relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
             <SlidersHorizontal className="h-4 w-4" />
             {activeCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose text-[10px] font-bold">{activeCount}</span>}
           </button>
@@ -143,8 +147,8 @@ export default function DiscoverPage() {
                 </section>
               )}
               <section>
-                <SectionHead kicker="Profile-aware picks" title="Picked for your taste" action={<button onClick={() => setTab('Products')} className="text-[12.5px] font-semibold underline underline-offset-4" data-testid="button-see-products">See all</button>} />
-                <p className="mb-3 text-[11px] leading-relaxed text-cocoa">Skin and hair matches use the listed product details; fragrance matches use listed notes. Body type only helps find people with similar profiles, not products. Suggestions are not safety or fit advice, and missing details never hide products.</p>
+                <SectionHead kicker="Profile-aware picks" title="Picked for your taste" action={<button onClick={() => setTab('Products')} className="text-[12.5px] font-semibold underline underline-offset-4" data-testid="button-see-products">{t('See all')}</button>} />
+                <p className="mb-3 text-[11px] leading-relaxed text-cocoa">{t('Skin and hair matches use the listed product details; fragrance matches use listed notes. Body type only helps find people with similar profiles, not products. Suggestions are not safety or fit advice, and missing details never hide products.')}</p>
                 <RecommendedProducts items={productRecommendations.slice(0, 8)} />
               </section>
               <section>
@@ -163,7 +167,7 @@ export default function DiscoverPage() {
                   <button onClick={() => setF(EMPTY)} className="min-h-9 px-1 text-[12px] font-semibold underline underline-offset-4" data-testid="button-clear-filters">Clear</button>
                 </div>
               )}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><Eyebrow>{products.length} products</Eyebrow><button onClick={() => nav('/products/add')} data-testid="button-discover-add-link" className="inline-flex min-h-10 items-center gap-1.5 text-[12.5px] font-semibold underline underline-offset-4"><Link2 className="h-3.5 w-3.5" />Add product by link</button></div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><Eyebrow>{products.length} {t('products')}</Eyebrow><button onClick={() => nav('/products/add')} data-testid="button-discover-add-link" className="inline-flex min-h-10 items-center gap-1.5 text-[12.5px] font-semibold underline underline-offset-4"><Link2 className="h-3.5 w-3.5" />{t('Add product by link')}</button></div>
               {products.length ? <ProductGrid list={productRecommendations.map(({ product }) => product)} /> : <Empty title="No swatches match." line="Loosen a filter, switch beauty categories, or try a brand you love." action={<div className="flex gap-2"><Btn variant="line" size="sm" onClick={() => { setF(EMPTY); setQ(''); }}>Reset</Btn><Btn size="sm" onClick={() => nav('/products/add')} data-testid="button-empty-add-link">Add by link</Btn></div>} />}
             </>
           )}
@@ -199,15 +203,16 @@ export default function DiscoverPage() {
         {CONCERNS.length > 0 && <FGroup title={dom === 'haircare' ? 'Hair concern' : dom === 'skincare' ? 'Skin concern' : 'Product concern'}>{CONCERNS.map((c) => <Chip key={c} active={f.concerns.includes(c)} onClick={() => toggle('concerns', c)} testId={`chip-f-concern-${c}`}>{c}</Chip>)}</FGroup>}
         {RETAILERS.length > 0 && <FGroup title="Sold at">{RETAILERS.map((c) => <Chip key={c} active={f.retailers.includes(c)} onClick={() => toggle('retailers', c)} testId={`chip-f-retailer-${c}`}>{c}</Chip>)}</FGroup>}
         <FGroup title="Price">{PRICES.map((p, i) => <Chip key={p.l} active={f.price === i} onClick={() => setF((x) => ({ ...x, price: x.price === i ? null : i }))} testId={`chip-f-price-${i}`}>{p.l}</Chip>)}</FGroup>
-        <FGroup title="Rating">{[0, 4, 4.3, 4.5].map((r) => <Chip key={r} active={f.minRating === r} onClick={() => setF((x) => ({ ...x, minRating: r }))} testId={`chip-f-rating-${r}`}>{r ? `${r}+ stars` : 'Any'}</Chip>)}</FGroup>
+         <FGroup title="Rating">{[0, 4, 4.3, 4.5].map((r) => <Chip key={r} active={f.minRating === r} onClick={() => setF((x) => ({ ...x, minRating: r }))} testId={`chip-f-rating-${r}`}>{r ? `${r}+ ${t('stars')}` : t('Any')}</Chip>)}</FGroup>
         {(dom === 'all' || dom === 'makeup') && <FGroup title="Makeup aesthetic">{AESTHETICS.map((a) => <Chip key={a.slug} active={f.aesthetics.includes(a.name)} onClick={() => toggle('aesthetics', a.name)} testId={`chip-f-aes-${a.slug}`}>{a.name}</Chip>)}</FGroup>}
         <FGroup title="Brand">{BRANDS.map((b) => <Chip key={b} active={f.brands.includes(b)} onClick={() => toggle('brands', b)} testId={`chip-f-brand-${b}`}>{b}</Chip>)}</FGroup>
         <div className="sticky bottom-0 mt-4 flex gap-2 bg-ivory pt-2">
           <Btn variant="line" onClick={() => setF(EMPTY)} data-testid="button-reset-filters">Reset</Btn>
-          <Btn className="flex-1" onClick={() => { setShowF(false); setTab('Products'); }} data-testid="button-apply-filters">Show {products.length} products</Btn>
+           <Btn className="flex-1" onClick={() => { setShowF(false); setTab('Products'); }} data-testid="button-apply-filters">{t('Show')} {products.length} {t('products')}</Btn>
         </div>
       </Sheet>
     </div>
+    </Localized>
   );
 }
 
@@ -249,12 +254,13 @@ export function AestheticPage() {
   const { slug } = useParams<{ slug: string }>();
   const { users, boards, looks, products } = useStore();
   const a = AESTHETICS.find((x) => x.slug === slug);
-  if (!a) return <div><BackBar /><Empty title="That aesthetic does not exist yet." /></div>;
+  if (!a) return <Localized><div><BackBar /><Empty title="That aesthetic does not exist yet." /></div></Localized>;
   const prods = products.filter((p) => p.aesthetics.includes(a.name));
   const bds = boards.filter((b) => b.tags.includes(a.name));
   const lks = looks.filter((l) => l.tags.includes(a.name));
   const ppl = users.filter((u) => u.id !== ME_ID && (u.tags.includes(a.name) || u.vibe === a.name));
   return (
+    <Localized>
     <div>
       <div className="relative h-[52vh] min-h-[340px] overflow-hidden md:rounded-b-[28px]">
         <Img src={a.img} alt={a.name} className="absolute inset-0" />
@@ -285,5 +291,6 @@ export function AestheticPage() {
         {ppl.length > 0 && <section><SectionHead kicker="People" title="Who does it best" /><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{ppl.map((u) => <PersonCard key={u.id} u={u} />)}</div></section>}
       </div>
     </div>
+    </Localized>
   );
 }

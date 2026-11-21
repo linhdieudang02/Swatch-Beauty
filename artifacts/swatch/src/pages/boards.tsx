@@ -7,6 +7,7 @@ import { AESTHETIC_NAMES, ME_ID, img, type Pin } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, PinCard, timeAgo, fileToDataUrl, useUI } from '@/components/kit';
 import { PinDetail } from './profile';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 export default function BoardsPage() {
   const { boards, following } = useStore();
@@ -14,6 +15,7 @@ export default function BoardsPage() {
   const mine = boards.filter((b) => b.ownerId === ME_ID);
   const circle = boards.filter((b) => following.includes(b.ownerId));
   return (
+    <Localized>
     <div className="px-5 pt-5 md:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -43,6 +45,7 @@ export default function BoardsPage() {
         </section>
       )}
     </div>
+    </Localized>
   );
 }
 
@@ -50,18 +53,20 @@ export function BoardDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { boards, userMap, actions } = useStore();
   const ui = useUI();
+  const { t } = useLanguage();
   const [openPin, setOpenPin] = useState<Pin | null>(null);
   const [edit, setEdit] = useState(false);
   const b = boards.find((x) => x.id === id);
-  if (!b) return <div><BackBar /><Empty title="This board was cleared away." /></div>;
+  if (!b) return <Localized><div><BackBar /><Empty title="This board was cleared away." /></div></Localized>;
   const owner = userMap[b.ownerId];
   const isMine = b.ownerId === ME_ID;
   return (
+    <Localized>
     <div>
       <BackBar right={isMine ? (
         <>
           <Btn size="sm" variant={edit ? 'solid' : 'line'} onClick={() => setEdit((e) => !e)} data-testid="button-toggle-edit-pins">{edit ? 'Done' : 'Edit pins'}</Btn>
-          <Link href={`/board/${b.id}/edit`} aria-label="Edit board details" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-espresso/5" data-testid="link-edit-board"><Pencil className="h-4 w-4" /></Link>
+          <Link href={`/board/${b.id}/edit`} aria-label={t('Edit board details')} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-espresso/5" data-testid="link-edit-board"><Pencil className="h-4 w-4" /></Link>
         </>
       ) : undefined} />
       <header className="px-5 pb-6 pt-4 text-center">
@@ -86,7 +91,7 @@ export function BoardDetailPage() {
           <Masonry>
             {b.pins.map((p) => (
               <PinCard key={p.id} pin={p} onOpen={() => !edit && setOpenPin(p)} overlay={edit ? (
-                <button onClick={() => { actions.removePin(b.id, p.id); ui.toast('Pin removed'); }} aria-label="Remove pin" className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-destructive shadow" data-testid={`button-remove-pin-${p.id}`}><X className="h-4 w-4" /></button>
+                 <button onClick={() => { actions.removePin(b.id, p.id); ui.toast('Pin removed'); }} aria-label={t('Remove pin')} className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-destructive shadow" data-testid={`button-remove-pin-${p.id}`}><X className="h-4 w-4" /></button>
               ) : undefined} />
             ))}
           </Masonry>
@@ -94,6 +99,7 @@ export function BoardDetailPage() {
       </div>
       <PinDetail pin={openPin} onClose={() => setOpenPin(null)} onRemove={isMine && openPin ? () => { actions.removePin(b.id, openPin.id); ui.toast('Pin removed'); } : undefined} />
     </div>
+    </Localized>
   );
 }
 
@@ -103,6 +109,7 @@ export function BoardFormPage() {
   const { id } = useParams<{ id?: string }>();
   const { boards, actions } = useStore();
   const ui = useUI();
+  const { t } = useLanguage();
   const [, nav] = useLocation();
   const existing = id ? boards.find((b) => b.id === id && b.ownerId === ME_ID) : undefined;
   const [title, setTitle] = useState('');
@@ -133,6 +140,7 @@ export function BoardFormPage() {
   };
 
   return (
+    <Localized>
     <div>
       <BackBar title={existing ? 'Edit board' : 'New board'} right={<Btn size="sm" disabled={!title.trim()} onClick={() => submit()} data-testid="button-submit-board">{existing ? 'Save' : 'Create'}</Btn>} />
       <div className="mx-auto max-w-[620px] px-5 pb-10 pt-4">
@@ -148,10 +156,10 @@ export function BoardFormPage() {
         <Eyebrow className="mb-1.5 mt-6">1 &middot; Board name</Eyebrow>
         <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 40))} placeholder="Pink Blush Era" className="serif h-14 w-full border-b border-espresso/20 bg-transparent text-[26px] outline-none placeholder:text-espresso/25 focus:border-rose" data-testid="input-board-title" />
         <Eyebrow className="mb-1.5 mt-6">2 &middot; Description</Eyebrow>
-        <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 140))} rows={2} placeholder="What is this board about?" className="w-full resize-none rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-board-desc" />
+        <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 140))} rows={2} placeholder={t('What is this board about?')} className="w-full resize-none rounded-[14px] border border-espresso/12 bg-card p-3 text-[14px] outline-none focus:border-rose" data-testid="input-board-desc" />
         <Eyebrow className="mb-2 mt-6">3 &middot; Cover image</Eyebrow>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-          <button onClick={() => fileRef.current?.click()} className="flex aspect-square items-center justify-center rounded-[12px] border border-dashed border-espresso/25" aria-label="Upload cover photo" data-testid="button-upload-cover"><ImagePlus className="h-5 w-5 text-cocoa" /></button>
+        <button onClick={() => fileRef.current?.click()} className="flex aspect-square items-center justify-center rounded-[12px] border border-dashed border-espresso/25" aria-label={t('Upload cover photo')} data-testid="button-upload-cover"><ImagePlus className="h-5 w-5 text-cocoa" /></button>
           {(cover.startsWith('data:') ? [cover, ...COVERS] : COVERS).map((c) => (
             <button key={c.slice(-40)} onClick={() => setCover(c)} className={cn('overflow-hidden rounded-[12px] ring-offset-2 ring-offset-ivory transition', cover === c && 'ring-2 ring-espresso')} data-testid="button-cover-option">
               <Img src={c} alt="" ratio={1} />
@@ -178,5 +186,6 @@ export function BoardFormPage() {
         )}
       </div>
     </div>
+    </Localized>
   );
 }

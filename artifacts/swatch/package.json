@@ -77,6 +77,7 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.26.3",
     "@clerk/react": "^6.19.3"
   }
 }

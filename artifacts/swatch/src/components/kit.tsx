@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { type Pin, type Product, type ShelfStatus, type User, type Board } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { LinkPinPreview } from './link-pin-preview';
+import { localizeNode, useLanguage } from '@/lib/i18n';
 
 export function Img({ src, alt, className, ratio }: { src: string; alt: string; className?: string; ratio?: number }) {
   const [loaded, setLoaded] = useState(false);
@@ -33,15 +34,17 @@ export function Avatar({ user, size = 36, ring }: { user: Pick<User, 'avatar' | 
 }
 
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('eyebrow text-cocoa', className)}>{children}</div>;
+  const { language } = useLanguage();
+  return <div className={cn('eyebrow text-cocoa', className)}>{localizeNode(children, language)}</div>;
 }
 
 export function SectionHead({ kicker, title, action, className }: { kicker?: string; title: ReactNode; action?: ReactNode; className?: string }) {
+  const { language } = useLanguage();
   return (
     <div className={cn('mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2', className)}>
       <div className="min-w-0">
-        {kicker && <Eyebrow className="mb-1.5">{kicker}</Eyebrow>}
-        <h2 className="text-[26px] leading-[1.05] font-normal">{title}</h2>
+        {kicker && <Eyebrow className="mb-1.5">{localizeNode(kicker, language)}</Eyebrow>}
+        <h2 className="text-[26px] leading-[1.05] font-normal">{localizeNode(title, language)}</h2>
       </div>
       {action}
     </div>
@@ -49,8 +52,9 @@ export function SectionHead({ kicker, title, action, className }: { kicker?: str
 }
 
 export function Stars({ value, size = 12, className }: { value: number; size?: number; className?: string }) {
+  const { t } = useLanguage();
   return (
-    <span className={cn('inline-flex items-center gap-[1px]', className)} aria-label={`${value} stars`}>
+    <span className={cn('inline-flex items-center gap-[1px]', className)} aria-label={`${value} ${t('stars')}`}>
       {[0, 1, 2, 3, 4].map((i) => {
         const fill = Math.max(0, Math.min(1, value - i));
         return (
@@ -67,6 +71,7 @@ export function Stars({ value, size = 12, className }: { value: number; size?: n
 }
 
 export function StarInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const { t } = useLanguage();
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? value;
   return (
@@ -79,8 +84,8 @@ export function StarInput({ value, onChange }: { value: number; onChange: (v: nu
             <div className="absolute inset-0 overflow-hidden transition-[width] duration-150" style={{ width: `${fill * 100}%` }}>
               <Star className="h-11 w-11 fill-rose text-rosedeep" strokeWidth={1.2} />
             </div>
-            <button aria-label={`${i + 0.5} stars`} data-testid={`button-star-${i + 0.5}`} className="absolute inset-y-0 left-0 w-1/2" onMouseEnter={() => setHover(i + 0.5)} onClick={() => onChange(i + 0.5)} />
-            <button aria-label={`${i + 1} stars`} data-testid={`button-star-${i + 1}`} className="absolute inset-y-0 right-0 w-1/2" onMouseEnter={() => setHover(i + 1)} onClick={() => onChange(i + 1)} />
+            <button aria-label={`${i + 0.5} ${t('stars')}`} data-testid={`button-star-${i + 0.5}`} className="absolute inset-y-0 left-0 w-1/2" onMouseEnter={() => setHover(i + 0.5)} onClick={() => onChange(i + 0.5)} />
+            <button aria-label={`${i + 1} ${t('stars')}`} data-testid={`button-star-${i + 1}`} className="absolute inset-y-0 right-0 w-1/2" onMouseEnter={() => setHover(i + 1)} onClick={() => onChange(i + 1)} />
           </motion.div>
         );
       })}
@@ -89,6 +94,7 @@ export function StarInput({ value, onChange }: { value: number; onChange: (v: nu
 }
 
 export function Chip({ active, children, onClick, className, testId }: { active?: boolean; children: ReactNode; onClick?: () => void; className?: string; testId?: string }) {
+  const { language } = useLanguage();
   return (
     <button
       onClick={onClick}
@@ -99,18 +105,20 @@ export function Chip({ active, children, onClick, className, testId }: { active?
         className,
       )}
     >
-      {children}
+      {localizeNode(children, language)}
     </button>
   );
 }
 
 export function Tag({ children, tone = 'blush' }: { children: ReactNode; tone?: 'blush' | 'butter' | 'sage' | 'ivory' }) {
+  const { language } = useLanguage();
   const t = { blush: 'bg-blush text-espresso', butter: 'bg-butter text-espresso', sage: 'bg-sage/35 text-espresso', ivory: 'bg-ivory/80 text-espresso border border-espresso/10' }[tone];
-  return <span className={cn('inline-flex items-center rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]', t)}>{children}</span>;
+  return <span className={cn('inline-flex items-center rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]', t)}>{localizeNode(children, language)}</span>;
 }
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'solid' | 'rose' | 'ghost' | 'line'; size?: 'sm' | 'md' | 'lg' };
-export function Btn({ variant = 'solid', size = 'md', className, ...rest }: BtnProps) {
+export function Btn({ variant = 'solid', size = 'md', className, children, ...rest }: BtnProps) {
+  const { language } = useLanguage();
   const v = {
     solid: 'bg-espresso text-ivory hover:bg-espresso/90',
     rose: 'bg-rose text-ivory hover:bg-rosedeep',
@@ -118,7 +126,7 @@ export function Btn({ variant = 'solid', size = 'md', className, ...rest }: BtnP
     line: 'border border-espresso/20 text-espresso hover:border-espresso/50 bg-transparent',
   }[variant];
   const s = { sm: 'h-8 px-3 text-[12.5px]', md: 'h-11 px-5 text-[14px]', lg: 'h-13 px-6 text-[15px] py-3.5' }[size];
-  return <button {...rest} className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none md:min-h-0', v, s, className)} />;
+  return <button {...rest} className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none md:min-h-0', v, s, className)}>{localizeNode(children, language)}</button>;
 }
 
 export function IconBtn({ children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -131,12 +139,13 @@ export function IconBtn({ children, className, ...rest }: ButtonHTMLAttributes<H
 
 export function BackBar({ title, right, transparent }: { title?: string; right?: ReactNode; transparent?: boolean }) {
   const [, nav] = useLocation();
+  const { t } = useLanguage();
   return (
     <div className={cn('sticky top-0 z-30 flex h-14 items-center justify-between px-2', transparent ? 'bg-transparent' : 'bg-ivory/85 backdrop-blur-md border-b border-espresso/5')}>
       <IconBtn data-testid="button-back" onClick={() => (window.history.length > 1 ? window.history.back() : nav('/'))} className={transparent ? 'bg-ivory/80 backdrop-blur' : ''}>
         <ArrowLeft className="h-5 w-5" strokeWidth={1.6} />
       </IconBtn>
-      {title && <div className="serif truncate text-[17px]">{title}</div>}
+      {title && <div className="serif truncate text-[17px]">{t(title)}</div>}
       <div className="flex min-w-10 items-center justify-end gap-1">{right}</div>
     </div>
   );
@@ -145,12 +154,13 @@ export function BackBar({ title, right, transparent }: { title?: string; right?:
 export function HeartSave({ productId, className, dark }: { productId: string; className?: string; dark?: boolean }) {
   const { me, actions } = useStore();
   const { toast } = useUI();
+  const { t } = useLanguage();
   const on = me.shelf[productId] === 'wishlist';
   const [burst, setBurst] = useState(0);
   return (
     <button
       data-testid={`button-wishlist-${productId}`}
-      aria-label="Save to wishlist"
+      aria-label={t('Save to wishlist')}
       onClick={(e) => {
         e.preventDefault(); e.stopPropagation();
         if (on) { actions.setShelf(productId, null); toast('Removed from wishlist'); }
@@ -175,6 +185,7 @@ export const STATUS_LABEL: Record<ShelfStatus, string> = { owned: 'Owned', wishl
 
 export function ProductCard({ p, variant = 'grid', note }: { p: Product; variant?: 'grid' | 'tall'; note?: ReactNode }) {
   const { stats } = useStore();
+  const { t } = useLanguage();
   const st = stats(p.id);
   return (
     <Link href={`/product/${p.id}`} data-testid={`card-product-${p.id}`} className="group block">
@@ -186,7 +197,7 @@ export function ProductCard({ p, variant = 'grid', note }: { p: Product; variant
         <Eyebrow>{p.brand}</Eyebrow>
         <div className="mt-0.5 line-clamp-2 text-[14px] leading-snug text-espresso">{p.name}</div>
         <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-cocoa">
-          {st.count > 0 ? <><Stars value={st.avg} size={11} /> <span className="font-semibold text-espresso">{st.avg.toFixed(1)}</span></> : <span className="italic" data-testid={`text-unrated-${p.id}`}>Not rated yet</span>}
+          {st.count > 0 ? <><Stars value={st.avg} size={11} /> <span className="font-semibold text-espresso">{st.avg.toFixed(1)}</span></> : <span className="italic" data-testid={`text-unrated-${p.id}`}>{t('Not rated yet')}</span>}
           {note}
         </div>
       </div>
@@ -204,6 +215,7 @@ const NOTE_TONES: Record<string, string> = {
 
 export function PinCard({ pin, onOpen, overlay }: { pin: Pin; onOpen?: () => void; overlay?: ReactNode }) {
   const { productMap, looks } = useStore();
+  const { t } = useLanguage();
   const inner = (() => {
     if (pin.kind === 'link') return <div><LinkPinPreview pin={pin} />{pin.caption && <p className="serif px-1 pt-2 text-[14px] italic text-cocoa">{pin.caption}</p>}</div>;
     if (pin.kind === 'note') {
@@ -236,7 +248,7 @@ export function PinCard({ pin, onOpen, overlay }: { pin: Pin; onOpen?: () => voi
         <div className="relative overflow-hidden rounded-[14px]">
           <Img src={l.img} alt={l.title} ratio={1.35} />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-espresso/75 to-transparent p-3 pt-10 text-ivory">
-            <div className="eyebrow text-ivory/80">Look</div>
+          <div className="eyebrow text-ivory/80">{t('Look')}</div>
             <div className="serif text-[17px] leading-tight">{l.title}</div>
           </div>
         </div>
@@ -273,6 +285,7 @@ export function BoardCover({ board, className }: { board: Board; className?: str
 
 export function BoardCard({ board }: { board: Board }) {
   const { userMap } = useStore();
+  const { t } = useLanguage();
   const owner = userMap[board.ownerId];
   return (
     <Link href={`/board/${board.id}`} data-testid={`card-board-${board.id}`} className="group block">
@@ -282,14 +295,15 @@ export function BoardCard({ board }: { board: Board }) {
           <div className="serif truncate text-[18px] leading-tight">{board.title}</div>
           <div className="mt-0.5 line-clamp-1 text-[12.5px] text-cocoa">{board.desc}</div>
         </div>
-        <Eyebrow className="shrink-0 pt-1.5">{board.pins.length} pins</Eyebrow>
+        <Eyebrow className="shrink-0 pt-1.5">{board.pins.length} {t('pins')}</Eyebrow>
       </div>
-      {owner && owner.id !== 'me' && <div className="mt-1 text-[12px] text-cocoa">by @{owner.handle}</div>}
+      {owner && owner.id !== 'me' && <div className="mt-1 text-[12px] text-cocoa">{t('by')} @{owner.handle}</div>}
     </Link>
   );
 }
 
 export function Empty({ title, line, action, img }: { title: string; line?: string; action?: ReactNode; img?: string }) {
+  const { t } = useLanguage();
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       <div className="relative mb-5 h-28 w-24">
@@ -298,14 +312,15 @@ export function Empty({ title, line, action, img }: { title: string; line?: stri
           {img && <img src={img} alt="" className="h-full w-full object-cover opacity-80" />}
         </div>
       </div>
-      <h3 className="text-[22px] leading-tight">{title}</h3>
-      {line && <p className="mt-2 max-w-[260px] text-[13.5px] text-cocoa">{line}</p>}
+      <h3 className="text-[22px] leading-tight">{t(title)}</h3>
+      {line && <p className="mt-2 max-w-[260px] text-[13.5px] text-cocoa">{t(line)}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export function Sheet({ open, onClose, children, title, kicker }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; kicker?: string }) {
+  const { t, language } = useLanguage();
   const [viewport, setViewport] = useState<{ height: number; width: number; top: number; left: number } | null>(null);
   useEffect(() => {
     const visual = window.visualViewport;
@@ -337,14 +352,14 @@ export function Sheet({ open, onClose, children, title, kicker }: { open: boolea
             {(title || kicker) && (
               <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-2 pt-3">
                 <div className="min-w-0">
-                  {kicker && <Eyebrow className="mb-1">{kicker}</Eyebrow>}
-                  {title && <h3 className="break-anywhere text-[22px] leading-tight sm:text-[24px]">{title}</h3>}
+                  {kicker && <Eyebrow className="mb-1">{t(kicker)}</Eyebrow>}
+                  {title && <h3 className="break-anywhere text-[22px] leading-tight sm:text-[24px]">{t(title)}</h3>}
                 </div>
-                <IconBtn onClick={onClose} data-testid="button-close-sheet" aria-label="Close" className="-mr-2 -mt-1 h-11 w-11 shrink-0"><X className="h-5 w-5" strokeWidth={1.6} /></IconBtn>
+                 <IconBtn onClick={onClose} data-testid="button-close-sheet" aria-label={t('Close')} className="-mr-2 -mt-1 h-11 w-11 shrink-0"><X className="h-5 w-5" strokeWidth={1.6} /></IconBtn>
               </div>
             )}
-            {!title && !kicker && <IconBtn onClick={onClose} data-testid="button-close-sheet" aria-label="Close" className="absolute right-2 top-2 z-10 h-11 w-11"><X className="h-5 w-5" strokeWidth={1.6} /></IconBtn>}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(24px+env(safe-area-inset-bottom))]" onPointerDownCapture={(e) => e.stopPropagation()}>{children}</div>
+             {!title && !kicker && <IconBtn onClick={onClose} data-testid="button-close-sheet" aria-label={t('Close')} className="absolute right-2 top-2 z-10 h-11 w-11"><X className="h-5 w-5" strokeWidth={1.6} /></IconBtn>}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(24px+env(safe-area-inset-bottom))]" onPointerDownCapture={(e) => e.stopPropagation()}>{localizeNode(children, language)}</div>
           </motion.div>
         </div>
       )}

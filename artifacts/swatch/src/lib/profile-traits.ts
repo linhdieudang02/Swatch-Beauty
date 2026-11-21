@@ -10,9 +10,9 @@ export const PROFILE_TRAIT_FIELDS = [
 export type ProfileTraitKey = typeof PROFILE_TRAIT_FIELDS[number]['key'];
 export type ProfileTraits = Partial<Record<ProfileTraitKey, string>>;
 
-export function profileTraitTags(traits?: ProfileTraits) {
+export function profileTraitTags(traits?: ProfileTraits, translate: (text: string) => string = (text) => text) {
   return PROFILE_TRAIT_FIELDS.map(({ key, label }) => ({
     key,
-    text: `${label}: ${traits?.[key] || 'Not specified'}`,
+    text: `${translate(label)}: ${translate(traits?.[key] || 'Not specified')}`,
   }));
 }

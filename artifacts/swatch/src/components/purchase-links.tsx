@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Lock, Plus, X } from 'lucide-react';
 import { getListApprovedPurchaseLinksQueryKey, useListApprovedPurchaseLinks, useSuggestPurchaseLink } from '@workspace/api-client-react';
 import { productLinkKey } from '@workspace/product-identity';
 import { Btn, Eyebrow } from '@/components/kit';
+import { Localized, useLanguage } from '@/lib/i18n';
 
 export const errStatus = (e: unknown): number | undefined => {
   const s = (e as { status?: unknown } | null)?.status;
@@ -27,6 +28,7 @@ export function PurchaseLinks({ productId, sharedProduct, existingRetailers }: {
   }, [approved.data, existing]);
 
   return (
+    <Localized>
     <section className="mt-6" data-testid="section-community-links">
       <div className="flex items-baseline justify-between gap-3">
         <Eyebrow>Also found at</Eyebrow>
@@ -65,11 +67,13 @@ export function PurchaseLinks({ productId, sharedProduct, existingRetailers }: {
         </>
       )}
     </section>
+    </Localized>
   );
 }
 
 function SuggestForm({ productId }: { productId: string }) {
   const { isSignedIn } = useUser();
+  const { t } = useLanguage();
   const suggest = useSuggestPurchaseLink();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -79,10 +83,12 @@ function SuggestForm({ productId }: { productId: string }) {
   const [done, setDone] = useState(false);
 
   if (!isSignedIn) return (
+    <Localized>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[16px] bg-blush/50 p-3.5">
       <span className="text-[12.5px]">Know another place to buy this?</span>
       <Link href="/sign-in" className="inline-flex min-h-11 items-center rounded-full bg-espresso px-5 text-[13px] font-semibold text-ivory" data-testid="link-suggest-signin">Sign in to suggest</Link>
     </div>
+    </Localized>
   );
 
   const submit = (e: FormEvent) => {
@@ -106,6 +112,7 @@ function SuggestForm({ productId }: { productId: string }) {
     : 'Suggestions are unavailable right now. Your entry is kept; try again shortly.';
 
   return (
+    <Localized>
     <div className="mt-3">
       <AnimatePresence mode="wait" initial={false}>
         {done ? (
@@ -121,15 +128,15 @@ function SuggestForm({ productId }: { productId: string }) {
         ) : (
           <motion.form key="form" onSubmit={submit} noValidate initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-[18px] bg-cream p-4" data-testid="form-suggest-link">
             <div className="flex items-center justify-between"><Eyebrow>Suggest a destination</Eyebrow>
-              <button type="button" aria-label="Close" onClick={() => { setOpen(false); setErrors([]); suggest.reset(); }} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full hover:bg-espresso/5" data-testid="button-close-suggest"><X className="h-4 w-4" /></button>
+              <button type="button" aria-label={t('Close')} onClick={() => { setOpen(false); setErrors([]); suggest.reset(); }} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full hover:bg-espresso/5" data-testid="button-close-suggest"><X className="h-4 w-4" /></button>
             </div>
             <fieldset disabled={suggest.isPending} className="mt-1 flex flex-col gap-3">
               <label className="block"><span className="mb-1 block text-[12.5px] font-semibold">Retailer or brand</span>
-                <input className={field} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="e.g. Cult Beauty" data-testid="input-suggest-name" /></label>
+                <input className={field} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. Cult Beauty')} data-testid="input-suggest-name" /></label>
               <label className="block"><span className="mb-1 block text-[12.5px] font-semibold">Product page link</span>
                 <input className={field} value={url} maxLength={2048} inputMode="url" type="url" autoComplete="off" onChange={(e) => setUrl(e.target.value)} placeholder="https://" data-testid="input-suggest-url" /></label>
               <label className="block"><span className="mb-1 block text-[12.5px] font-semibold">Region note <span className="font-normal text-cocoa">(optional)</span></span>
-                <input className={field} value={region} maxLength={500} onChange={(e) => setRegion(e.target.value)} placeholder="e.g. Ships within the UK" data-testid="input-suggest-region" /></label>
+                <input className={field} value={region} maxLength={500} onChange={(e) => setRegion(e.target.value)} placeholder={t('e.g. Ships within the UK')} data-testid="input-suggest-region" /></label>
               <p className="text-[11px] leading-relaxed text-cocoa">Link the exact product, shade range, and formula. No prices needed. Only include retailer details, not personal information: these fields become public if approved. Your account identity is not shown.</p>
             </fieldset>
             {errors.length > 0 && <ul role="alert" className="mt-3 list-disc rounded-[12px] bg-blush p-3 pl-7 text-[12.5px]" data-testid="status-suggest-validation">{errors.map((x) => <li key={x}>{x}</li>)}</ul>}
@@ -139,5 +146,6 @@ function SuggestForm({ productId }: { productId: string }) {
         )}
       </AnimatePresence>
     </div>
+    </Localized>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { Avatar, BackBar, Btn, Chip, Empty, Eyebrow, Tag } from '@/components/kit';
+import { Localized } from '@/lib/i18n';
 
 const STATUSES: { value: ListReviewReportsStatus; label: string }[] = [
   { value: 'open', label: 'Open' },
@@ -29,14 +30,17 @@ export default function ReviewReportsPage() {
     query: { enabled: canReview, refetchInterval: 30000, queryKey: getListReviewReportsQueryKey(params) },
   });
 
-  if (access.isPending) return <div><BackBar title="Review reports" /><Skeleton /></div>;
+  if (access.isPending) return <Localized><div><BackBar title="Review reports" /><Skeleton /></div></Localized>;
   if (access.isError) return (
+    <Localized>
     <div>
       <BackBar title="Review reports" />
       <Empty title="Could not check access." line="The review service did not respond." action={<button onClick={() => void access.refetch()} className="min-h-11 text-sm font-semibold underline underline-offset-4" data-testid="button-retry-review-report-access">Retry</button>} />
     </div>
+    </Localized>
   );
   if (!canReview) return (
+    <Localized>
     <div>
       <BackBar title="Review reports" />
       <div className="flex flex-col items-center px-6 py-16 text-center" data-testid="status-review-report-access-denied">
@@ -46,9 +50,11 @@ export default function ReviewReportsPage() {
         <Link href="/discover" className="mt-5 inline-flex min-h-11 items-center text-[13px] font-semibold underline underline-offset-4">Back to Discover</Link>
       </div>
     </div>
+    </Localized>
   );
 
   return (
+    <Localized>
     <div>
       <BackBar title="Review reports" />
       <div className="mx-auto max-w-[900px] px-4 pb-8 pt-6 sm:px-6">
@@ -76,6 +82,7 @@ export default function ReviewReportsPage() {
         </div>
       </div>
     </div>
+    </Localized>
   );
 }
 
@@ -119,6 +126,7 @@ function ReviewReportCard({ report }: { report: MemberReviewReport }) {
   const statusTone = report.status === 'open' ? 'butter' : report.status === 'resolved' ? 'sage' : 'blush';
 
   return (
+    <Localized>
     <article className="rounded-[18px] border border-espresso/8 bg-card p-4 paper sm:p-5" data-testid={`card-review-report-${report.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -188,6 +196,7 @@ function ReviewReportCard({ report }: { report: MemberReviewReport }) {
         </form>
       )}
     </article>
+    </Localized>
   );
 }
 
