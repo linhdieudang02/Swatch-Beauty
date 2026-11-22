@@ -14,7 +14,7 @@ import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
-import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberListContent, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
+import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberFollowButton, ProfileMemberListContent, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 
@@ -412,17 +412,13 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                     <span aria-hidden className="text-lg opacity-40">›</span>
                   </Link>
                   {socialMemberId && social.data && person.id !== ME_ID && person.id !== authMemberId && (
-                    <button
-                      type="button"
-                      onClick={() => void toggleListFollow(person)}
-                      disabled={pendingListFollowIds.has(person.id)}
-                      aria-label={`${following.includes(person.id) ? 'Unfollow' : 'Follow'} ${person.name}`}
-                      aria-pressed={following.includes(person.id)}
-                      className="min-h-10 shrink-0 rounded-full border border-current/25 px-4 text-[12px] font-semibold transition hover:bg-current/5 disabled:opacity-50"
-                      data-testid={`button-profile-list-follow-${person.id}`}
-                    >
-                      {following.includes(person.id) ? 'Following' : 'Follow'}
-                    </button>
+                    <ProfileMemberFollowButton
+                      list={openList === 'following' ? 'following' : 'followers'}
+                      person={person}
+                      isFollowing={following.includes(person.id)}
+                      isPending={pendingListFollowIds.has(person.id)}
+                      onToggle={() => toggleListFollow(person)}
+                    />
                   )}
                 </div>
               ))}

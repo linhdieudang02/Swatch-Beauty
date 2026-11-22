@@ -1,10 +1,48 @@
-import type { ReactNode } from 'react';
+import React, { type MouseEvent, type ReactNode } from 'react';
 import type { Product, Review, User } from '@/lib/data';
-import { compact } from '@/components/kit';
 
 export type ProfileList = 'followers' | 'following' | 'rated';
 
 export type ProfilePerson = Pick<User, 'id' | 'name' | 'handle' | 'avatar'>;
+
+function compact(n: number) {
+  return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`;
+}
+
+export function ProfileMemberFollowButton({
+  list,
+  person,
+  isFollowing,
+  isPending,
+  onToggle,
+}: {
+  list: Exclude<ProfileList, 'rated'>;
+  person: ProfilePerson;
+  isFollowing: boolean;
+  isPending: boolean;
+  onToggle: () => void | Promise<void>;
+}) {
+  const handleClick = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    await onToggle();
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => void handleClick(event)}
+      disabled={isPending}
+      aria-label={`${isFollowing ? 'Unfollow' : 'Follow'} ${person.name}`}
+      aria-pressed={isFollowing}
+      className="min-h-10 shrink-0 rounded-full border border-current/25 px-4 text-[12px] font-semibold transition hover:bg-current/5 disabled:opacity-50"
+      data-testid={`button-profile-list-follow-${person.id}`}
+      data-profile-list={list}
+    >
+      {isFollowing ? 'Following' : 'Follow'}
+    </button>
+  );
+}
 
 export function filterProfilePeople<T extends ProfilePerson>(people: T[], search: string): T[] {
   const query = search.trim().toLocaleLowerCase();
