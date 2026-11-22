@@ -554,21 +554,21 @@ export const RemoveMemberFollowerResponse = zod.object({
 
 
 /**
+ * Uses Clerk's created_at cursor pagination. Restart the listing to include accounts created after the first page; a cursor is invalid if its user is deleted.
  * @summary Search public member profiles as a signed-in member
  */
 export const listMembersQueryQMax = 100;
 
-export const listMembersQueryOffsetDefault = 0;
-export const listMembersQueryOffsetMin = 0;
+export const listMembersQueryCursorMax = 200;
 
 
 
 export const ListMembersQueryParams = zod.object({
   "q": zod.coerce.string().max(listMembersQueryQMax).optional(),
-  "offset": zod.coerce.number().int().min(listMembersQueryOffsetMin).default(listMembersQueryOffsetDefault)
+  "cursor": zod.coerce.string().min(1).max(listMembersQueryCursorMax).optional().describe('Pass the previous response\'s nextCursor unchanged. The cursor user must still exist.')
 })
 
-export const listMembersResponseNextOffsetMin = 0;
+export const listMembersResponseNextCursorMax = 200;
 
 
 
@@ -579,7 +579,7 @@ export const ListMembersResponse = zod.object({
   "handle": zod.string(),
   "avatar": zod.string()
 })),
-  "nextOffset": zod.number().int().min(listMembersResponseNextOffsetMin).nullable()
+  "nextCursor": zod.string().min(1).max(listMembersResponseNextCursorMax).nullable().describe('Cursor for the next provider page, or null when the listing is complete.')
 })
 
 

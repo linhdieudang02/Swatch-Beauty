@@ -80,8 +80,8 @@ export default function DiscoverPage() {
   const directory = useInfiniteQuery({
     queryKey: ['member-directory', directorySearch],
     queryFn: ({ pageParam }) => listMembers(memberDirectoryParams(directorySearch, pageParam)),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: !!authMemberId && tab === 'People',
     staleTime: 15_000,
     refetchOnMount: 'always',

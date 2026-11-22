@@ -4,3 +4,4 @@
 - [Better Auth email failures](better-auth-delivery.md) — signup can return success after post-commit verification delivery fails; surface that separately.
 - [Public listing caveats](listing-source-caveats.md) — brand pages can default to sample prices and mix note labels with navigation or explanations.
 - [Node UI test imports](node-ui-test-imports.md) — keep Node-tested React helpers independent of runtime modules that initialize Vite environment values.
+- [Clerk member-list cursors](clerk-member-list-cursors.md) — user-list cursors require created-at ordering and an extant cursor user; new signups need a fresh listing.

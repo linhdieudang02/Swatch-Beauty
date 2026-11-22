@@ -10,8 +10,10 @@ import type { MemberProfile } from './memberProfile';
 export interface MemberDirectoryPage {
   members: MemberProfile[];
   /**
-     * @minimum 0
+     * Cursor for the next provider page, or null when the listing is complete.
+     * @minLength 1
+     * @maxLength 200
      * @nullable
      */
-  nextOffset: number | null;
+  nextCursor: string | null;
 }

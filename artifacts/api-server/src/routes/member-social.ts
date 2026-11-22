@@ -8,7 +8,7 @@ import {
 } from '@workspace/api-zod';
 import { db, memberFollowsTable, memberProfilesTable } from '@workspace/db';
 import { getAuth } from '../middlewares/clerk-auth';
-import { createMemberDirectoryPage } from '../lib/member-directory';
+import { createMemberDirectoryPage, nextMemberDirectoryCursor } from '../lib/member-directory';
 
 const router: IRouter = Router();
 
@@ -77,11 +77,12 @@ router.get('/members', async (req, res): Promise<void> => {
   if (!query.success) { res.status(400).json({ error: 'Enter a shorter search.' }); return; }
   try {
     const search = query.data.q?.trim();
-    const offset = query.data.offset;
+    const cursor = query.data.cursor;
+    const limit = 100;
     const result = await clerkClient.users.getUserList({
-      limit: 100,
-      offset,
+      limit,
       orderBy: '-created_at',
+      ...(cursor ? { startingAfter: cursor } : {}),
       ...(search ? { query: search } : {}),
     });
     const members = result.data
@@ -92,7 +93,8 @@ router.get('/members', async (req, res): Promise<void> => {
         handle: user.username?.trim() || `member${user.id.slice(-8).toLowerCase()}`,
         avatar: user.imageUrl || '',
       }));
-    res.json(createMemberDirectoryPage(members, offset, result.data.length, result.totalCount));
+    const nextCursor = nextMemberDirectoryCursor(result.data.map(user => user.id), limit);
+    res.json(createMemberDirectoryPage(members, nextCursor));
   } catch (error) {
     req.log.error({ err: error }, 'Member directory could not be loaded');
     res.status(503).json({ error: 'The member directory is temporarily unavailable.' });

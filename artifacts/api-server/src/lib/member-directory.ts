@@ -2,15 +2,11 @@ import { ListMembersResponse } from '@workspace/api-zod';
 
 export function createMemberDirectoryPage(
   members: Array<{ id: string; name: string; handle: string; avatar: string }>,
-  offset: number,
-  returnedCount: number,
-  totalCount: number,
+  nextCursor: string | null,
 ) {
-  const nextOffset = nextMemberDirectoryOffset(offset, returnedCount, totalCount);
-  return ListMembersResponse.parse({ members, nextOffset });
+  return ListMembersResponse.parse({ members, nextCursor });
 }
 
-export function nextMemberDirectoryOffset(offset: number, returnedCount: number, totalCount: number): number | null {
-  const nextOffset = offset + returnedCount;
-  return nextOffset < totalCount ? nextOffset : null;
+export function nextMemberDirectoryCursor(memberIds: string[], limit: number): string | null {
+  return memberIds.length === limit ? memberIds.at(-1) ?? null : null;
 }

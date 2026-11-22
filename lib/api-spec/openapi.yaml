@@ -307,9 +307,14 @@ paths:
     get:
       operationId: listMembers
       summary: Search public member profiles as a signed-in member
+      description: Uses Clerk's created_at cursor pagination. Restart the listing to include accounts created after the first page; a cursor is invalid if its user is deleted.
       parameters:
         - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
-        - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
+        - name: cursor
+          in: query
+          required: false
+          description: Pass the previous response's nextCursor unchanged. The cursor user must still exist.
+          schema: { type: string, minLength: 1, maxLength: 200 }
       responses:
         "200":
           description: Public profile fields only, excluding the signed-in member
@@ -887,12 +892,16 @@ components:
         avatar: { type: string }
     MemberDirectoryPage:
       type: object
-      required: [members, nextOffset]
+      required: [members, nextCursor]
       properties:
         members:
           type: array
           items: { $ref: "#/components/schemas/MemberProfile" }
-        nextOffset: { type: ["integer", "null"], minimum: 0 }
+        nextCursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 200
+          description: Cursor for the next provider page, or null when the listing is complete.
     MemberSocial:
       type: object
       required: [profile, followers, following, isFollowing]

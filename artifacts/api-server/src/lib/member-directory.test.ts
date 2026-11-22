@@ -1,34 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createMemberDirectoryPage, nextMemberDirectoryOffset } from './member-directory';
+import { createMemberDirectoryPage, nextMemberDirectoryCursor } from './member-directory';
 
-test('member directory returns the next offset while more results remain', () => {
-  assert.equal(nextMemberDirectoryOffset(0, 100, 245), 100);
-  assert.equal(nextMemberDirectoryOffset(100, 100, 245), 200);
+test('member directory advances from the last provider result on a full page', () => {
+  assert.equal(nextMemberDirectoryCursor(['member-1', 'member-2'], 2), 'member-2');
 });
 
-test('member directory has no next offset when the page reaches the end', () => {
-  assert.equal(nextMemberDirectoryOffset(200, 45, 245), null);
-  assert.equal(nextMemberDirectoryOffset(0, 0, 0), null);
+test('member directory stops when the provider returns fewer results than the page size', () => {
+  assert.equal(nextMemberDirectoryCursor(['member-1'], 2), null);
+  assert.equal(nextMemberDirectoryCursor([], 2), null);
 });
 
-test('API directory response includes a next offset for a multi-page result', () => {
+test('API directory response includes the provider cursor for the next page', () => {
   const page = createMemberDirectoryPage(
     [{ id: 'member-1', name: 'Avery Member', handle: 'avery', avatar: '' }],
-    0,
-    100,
-    245,
+    'clerk-user-100',
   );
-  assert.equal(page.nextOffset, 100);
+  assert.equal(page.nextCursor, 'clerk-user-100');
   assert.equal(page.members[0]?.id, 'member-1');
 });
 
-test('API directory response returns a null next offset on the final page', () => {
+test('API directory response returns a null cursor on the final page', () => {
   const page = createMemberDirectoryPage(
     [{ id: 'member-245', name: 'Last Member', handle: 'last', avatar: '' }],
-    200,
-    45,
-    245,
+    null,
   );
-  assert.equal(page.nextOffset, null);
+  assert.equal(page.nextCursor, null);
 });

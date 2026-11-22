@@ -1,10 +1,15 @@
 import type { MemberDirectoryPage, MemberProfile } from '@workspace/api-client-react';
 
-export function memberDirectoryParams(search: string, offset: number): { q?: string; offset: number } {
+export function memberDirectoryParams(search: string, cursor: string | undefined): { q?: string; cursor?: string } {
   const q = search.trim();
-  return { ...(q ? { q } : {}), offset };
+  return { ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) };
 }
 
 export function flattenMemberDirectoryPages(pages: MemberDirectoryPage[] | undefined): MemberProfile[] {
-  return pages?.flatMap((page) => page.members) ?? [];
+  const seen = new Set<string>();
+  return pages?.flatMap((page) => page.members).filter((member) => {
+    if (seen.has(member.id)) return false;
+    seen.add(member.id);
+    return true;
+  }) ?? [];
 }

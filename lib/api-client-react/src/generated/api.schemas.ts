@@ -420,10 +420,12 @@ export interface MemberProfile {
 export interface MemberDirectoryPage {
   members: MemberProfile[];
   /**
-     * @minimum 0
+     * Cursor for the next provider page, or null when the listing is complete.
+     * @minLength 1
+     * @maxLength 200
      * @nullable
      */
-  nextOffset: number | null;
+  nextCursor: string | null;
 }
 
 export interface MemberSocial {
@@ -925,9 +927,11 @@ export type ListMembersParams = {
  */
 q?: string;
 /**
- * @minimum 0
+ * Pass the previous response's nextCursor unchanged. The cursor user must still exist.
+ * @minLength 1
+ * @maxLength 200
  */
-offset?: number;
+cursor?: string;
 };
 
 export type ListReviewReportsParams = {

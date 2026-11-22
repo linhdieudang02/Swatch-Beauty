@@ -1847,6 +1847,7 @@ export const getListMembersUrl = (params?: ListMembersParams,) => {
 }
 
 /**
+ * Uses Clerk's created_at cursor pagination. Restart the listing to include accounts created after the first page; a cursor is invalid if its user is deleted.
  * @summary Search public member profiles as a signed-in member
  */
 export const listMembers = async (params?: ListMembersParams, options?: Parameters<typeof customFetch>[1]): Promise<MemberDirectoryPage> => {
