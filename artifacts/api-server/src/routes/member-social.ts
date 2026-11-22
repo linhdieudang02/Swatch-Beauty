@@ -12,6 +12,7 @@ import { db, memberBlocksTable, memberFollowsTable, memberProfilesTable } from '
 import { getAuth } from '../middlewares/clerk-auth';
 import { createMemberDirectoryHandler } from '../lib/member-directory';
 import { listMemberProfileReports, MemberProfileReportError, resolveMemberProfileReport, submitMemberProfileReport } from '../lib/member-profile-reports';
+import { notifyMemberProfileReportReviewers } from '../lib/member-profile-report-notifications';
 import { requireCatalogReviewer } from './product-reports';
 
 const router: IRouter = Router();
@@ -148,9 +149,9 @@ router.post('/members/:memberId/reports', async (req, res): Promise<void> => {
   if (!params.success || !body.success) { res.status(400).json({ error: 'Choose a reason and check the report details.' }); return; }
   try {
     await saveMemberProfile(params.data.memberId);
-    res.status(201).json(ReportMemberProfileResponse.parse(
-      await submitMemberProfileReport(params.data.memberId, reporterId, body.data),
-    ));
+    const receipt = await submitMemberProfileReport(params.data.memberId, reporterId, body.data);
+    await notifyMemberProfileReportReviewers();
+    res.status(201).json(ReportMemberProfileResponse.parse(receipt));
   } catch (error) {
     if (error instanceof MemberNotFoundError) { res.status(404).json({ error: 'Member not found.' }); return; }
     sendProfileReportError(req, res, error);
