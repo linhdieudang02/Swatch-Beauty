@@ -9,11 +9,12 @@ import {
   ReportMemberProfileResponse, RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
   ResolveMemberProfileReportBody, ResolveMemberProfileReportParams, ResolveMemberProfileReportResponse,
   UnblockMemberParams, UnblockMemberResponse, UnfollowMemberParams, UnfollowMemberResponse,
+  WithdrawMyMemberProfileReportParams, WithdrawMyMemberProfileReportResponse,
 } from '@workspace/api-zod';
 import { db, memberBlocksTable, memberFollowsTable, memberProfilesTable } from '@workspace/db';
 import { getAuth } from '../middlewares/clerk-auth';
 import { createMemberDirectoryHandler } from '../lib/member-directory';
-import { listMemberProfileReports, listMyMemberProfileReports, MemberProfileReportError, resolveMemberProfileReport, submitMemberProfileReport } from '../lib/member-profile-reports';
+import { listMemberProfileReports, listMyMemberProfileReports, MemberProfileReportError, resolveMemberProfileReport, submitMemberProfileReport, withdrawMyMemberProfileReport } from '../lib/member-profile-reports';
 import { notifyMemberProfileReportReviewers } from '../lib/member-profile-report-notifications';
 import { requireCatalogReviewer } from './product-reports';
 
@@ -188,6 +189,20 @@ router.get('/members/me/reports', async (req, res): Promise<void> => {
   } catch (error) {
     req.log.error({ err: error }, 'Member profile report submissions could not be loaded');
     res.status(503).json({ error: 'Your reports are temporarily unavailable.' });
+  }
+});
+
+router.delete('/members/me/reports/:id', async (req, res): Promise<void> => {
+  const reporterId = getAuth(req).userId;
+  if (!reporterId) { res.status(401).json({ error: 'Sign in to withdraw your reports.' }); return; }
+  const params = WithdrawMyMemberProfileReportParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: 'Choose a valid report.' }); return; }
+  try {
+    res.json(WithdrawMyMemberProfileReportResponse.parse(
+      await withdrawMyMemberProfileReport(params.data.id, reporterId),
+    ));
+  } catch (error) {
+    sendProfileReportError(req, res, error);
   }
 });
 

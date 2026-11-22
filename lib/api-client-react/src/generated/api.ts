@@ -76,6 +76,7 @@ import type {
   MemberProfileReportReceipt,
   MemberProfileReportResolution,
   MemberProfileReportSubmission,
+  MemberProfileReportWithdrawalReceipt,
   MemberReview,
   MemberReviewDeleteResult,
   MemberReviewImportInput,
@@ -2457,6 +2458,80 @@ export function useListMyMemberProfileReports<TData = Awaited<ReturnType<typeof 
 
 
 
+
+export const getWithdrawMyMemberProfileReportUrl = (id: string,) => {
+
+
+
+
+  return `/api/members/me/reports/${id}`
+}
+
+/**
+ * @summary Withdraw an open profile report submitted by the signed-in member
+ */
+export const withdrawMyMemberProfileReport = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MemberProfileReportWithdrawalReceipt> => {
+
+  return customFetch<MemberProfileReportWithdrawalReceipt>(getWithdrawMyMemberProfileReportUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getWithdrawMyMemberProfileReportMutationKey = () => ['withdrawMyMemberProfileReport'] as const;
+
+export const getWithdrawMyMemberProfileReportMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawMyMemberProfileReport>>, TError,WithdrawMyMemberProfileReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawMyMemberProfileReport>>, TError,WithdrawMyMemberProfileReportMutationVariables, TContext> => {
+
+const mutationKey = getWithdrawMyMemberProfileReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawMyMemberProfileReport>>, WithdrawMyMemberProfileReportMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  withdrawMyMemberProfileReport(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawMyMemberProfileReportMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawMyMemberProfileReport>>>
+
+    export type WithdrawMyMemberProfileReportMutationError = ErrorType<void>
+    export type WithdrawMyMemberProfileReportMutationVariables = {id: string}
+
+    /**
+ * @summary Withdraw an open profile report submitted by the signed-in member
+ */
+export const useWithdrawMyMemberProfileReport = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawMyMemberProfileReport>>, TError,WithdrawMyMemberProfileReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawMyMemberProfileReport>>,
+        TError,
+        WithdrawMyMemberProfileReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWithdrawMyMemberProfileReportMutationOptions(options), queryClient);
+    }
 
 export const getListMemberProfileReportsUrl = (params?: ListMemberProfileReportsParams,) => {
   const normalizedParams = new URLSearchParams();

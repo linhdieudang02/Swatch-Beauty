@@ -54,6 +54,12 @@ const { state } = vi.hoisted(() => ({
       error: null,
       refetch: vi.fn(),
     },
+    withdrawal: {
+      isPending: false,
+      isError: false,
+      error: null as Error | null,
+      mutate: vi.fn(),
+    },
     user: { id: 'reporter-1' },
   },
 }));
@@ -66,6 +72,7 @@ vi.mock('@workspace/api-client-react', () => ({
   getListMyMemberProfileReportsQueryKey: () => ['my-member-reports'],
   useListMyMemberProfileReports: () => state.myReports,
   useResolveMemberProfileReport: () => state.resolution,
+  useWithdrawMyMemberProfileReport: () => state.withdrawal,
 }));
 
 vi.mock('@clerk/react', () => ({
@@ -143,6 +150,10 @@ describe('MemberReportsPage', () => {
     state.myReports.error = null;
     state.resolution.mutate.mockReset();
     state.resolution.reset.mockReset();
+    state.withdrawal.isPending = false;
+    state.withdrawal.isError = false;
+    state.withdrawal.error = null;
+    state.withdrawal.mutate.mockReset();
   });
 
   afterEach(cleanup);
@@ -318,6 +329,42 @@ describe('MemberReportsPage', () => {
     expect(screen.getByTestId('text-my-member-report-note-own-report-1').textContent).toContain('Reviewed and addressed.');
     expect(screen.getByText('My private report details.')).toBeTruthy();
     expect(screen.queryByText('reported-member-id')).toBeNull();
+  });
+
+  it('confirms withdrawal of an open report and refreshes the status page', async () => {
+    state.myReports.data = [{
+      id: 'open-own-report',
+      status: 'open',
+      reason: 'spam',
+      details: 'Submitted by mistake.',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      resolvedAt: '',
+      resolutionNote: '',
+    }];
+    state.withdrawal.mutate.mockImplementation((input, options) => {
+      state.myReports.data = state.myReports.data.filter(report => report.id !== input.id);
+      options.onSuccess({ id: input.id, withdrawn: true });
+    });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MySubmittedMemberReportsPage />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('button-withdraw-my-member-report-open-own-report')).toBeTruthy();
+    expect(screen.queryByTestId('button-withdraw-my-member-report-own-report-1')).toBeNull();
+    await user.click(screen.getByTestId('button-withdraw-my-member-report-open-own-report'));
+    expect(screen.getByTestId('confirm-withdraw-my-member-report-open-own-report')).toBeTruthy();
+    await user.click(screen.getByTestId('button-confirm-withdraw-my-member-report-open-own-report'));
+
+    expect(state.withdrawal.mutate).toHaveBeenCalledWith(
+      { id: 'open-own-report' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    expect(screen.getByTestId('status-my-member-report-withdrawn').textContent).toContain('Report withdrawn.');
+    expect(screen.getByText('No reports yet.')).toBeTruthy();
+    expect(screen.queryByTestId('confirm-withdraw-my-member-report-open-own-report')).toBeNull();
   });
 
   it('shows a useful empty state when the member has not submitted reports', () => {

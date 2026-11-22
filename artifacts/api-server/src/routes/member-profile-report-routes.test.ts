@@ -143,6 +143,9 @@ test('report routes keep reports private and restrict decisions to authorized re
   assert(!('memberId' in ownReport));
   assert.deepEqual(await (await request('/members/me/reports', ids.ordinary)).json(), []);
   assert.deepEqual(await (await request('/members/me/reports', ids.resolvedTarget)).json(), []);
+  assert.equal((await request(`/members/me/reports/${receipt.id}`, null, 'DELETE')).status, 401);
+  assert.equal((await request(`/members/me/reports/${receipt.id}`, ids.ordinary, 'DELETE')).status, 404);
+  assert.equal((await request(`/members/me/reports/unknown-${run}`, ids.reporter, 'DELETE')).status, 404);
 
   for (const userId of [null, ids.ordinary]) {
     const expectedStatus = userId ? 403 : 401;
@@ -196,6 +199,8 @@ test('report routes keep reports private and restrict decisions to authorized re
   assert.equal(reporterOutcome.resolutionNote, 'Reviewed and addressed.');
   assert(!('memberId' in reporterOutcome));
   assert(!('reviewerId' in reporterOutcome));
+  assert.equal((await request(`/members/me/reports/${receipt.id}`, ids.reporter, 'DELETE')).status, 409);
+  assert.equal((await request(`/members/me/reports/${receipt.id}`, ids.reporter, 'DELETE')).status, 409);
 
   const dismissal = await request(
     `/members/${ids.dismissedTarget}/reports`,
@@ -224,6 +229,22 @@ test('report routes keep reports private and restrict decisions to authorized re
   assert(dismissedItem);
   assert.equal(dismissedItem.resolutionNote, 'Reviewed and dismissed.');
   assert(!JSON.stringify(dismissedItem).includes(ids.reporter));
+  assert.equal((await request(`/members/me/reports/${dismissalReceipt.id}`, ids.reporter, 'DELETE')).status, 409);
+
+  const withdrawable = await request(
+    `/members/${ids.dismissedTarget}/reports`,
+    ids.reporter,
+    'POST',
+    { reason: 'other', details: 'This report will be withdrawn.' },
+  );
+  const withdrawableReceipt = await withdrawable.json() as { id: string; status: string };
+  reportIds.push(withdrawableReceipt.id);
+  const withdrawn = await request(`/members/me/reports/${withdrawableReceipt.id}`, ids.reporter, 'DELETE');
+  assert.equal(withdrawn.status, 200);
+  assert.deepEqual(await withdrawn.json(), { id: withdrawableReceipt.id, withdrawn: true });
+  const updatedOwnReports = await request('/members/me/reports', ids.reporter);
+  const updatedReports = await updatedOwnReports.json() as Array<Record<string, unknown>>;
+  assert(!updatedReports.some((report) => report.id === withdrawableReceipt.id));
 
   const reportRows = await db.select().from(memberProfileReportsTable).where(and(
     eq(memberProfileReportsTable.id, receipt.id),

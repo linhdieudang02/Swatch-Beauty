@@ -741,6 +741,23 @@ export const ListMyMemberProfileReportsResponse = zod.array(ListMyMemberProfileR
 
 
 /**
+ * @summary Withdraw an open profile report submitted by the signed-in member
+ */
+export const withdrawMyMemberProfileReportPathIdMax = 200;
+
+
+
+export const WithdrawMyMemberProfileReportParams = zod.object({
+  "id": zod.coerce.string().min(1).max(withdrawMyMemberProfileReportPathIdMax)
+})
+
+export const WithdrawMyMemberProfileReportResponse = zod.object({
+  "id": zod.string(),
+  "withdrawn": zod.literal(true)
+})
+
+
+/**
  * @summary Reviewer-only profile report queue without reporter identities
  */
 export const listMemberProfileReportsQueryStatusDefault = `open`;

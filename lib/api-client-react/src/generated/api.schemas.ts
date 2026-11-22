@@ -779,6 +779,11 @@ export interface MemberProfileReportSubmission {
   resolutionNote: string;
 }
 
+export interface MemberProfileReportWithdrawalReceipt {
+  id: string;
+  withdrawn: true;
+}
+
 export type MemberProfileReportResolutionStatus = typeof MemberProfileReportResolutionStatus[keyof typeof MemberProfileReportResolutionStatus];
 
 

@@ -6,6 +6,7 @@ import { Flag, Lock, ShieldCheck } from 'lucide-react';
 import {
   getGetProductReviewAccessQueryKey, getListMemberProfileReportsQueryKey, getListMyMemberProfileReportsQueryKey,
   useGetProductReviewAccess, useListMemberProfileReports, useListMyMemberProfileReports, useResolveMemberProfileReport,
+  useWithdrawMyMemberProfileReport,
   type ListMemberProfileReportsStatus, type MemberProfileReport, type MemberProfileReportSubmission,
 } from '@workspace/api-client-react';
 import { Avatar, BackBar, Btn, Chip, Empty, Eyebrow, Tag } from '@/components/kit';
@@ -85,6 +86,7 @@ export default function MemberReportsPage() {
 
 export function MySubmittedMemberReportsPage() {
   const { user } = useUser();
+  const [withdrawalMessage, setWithdrawalMessage] = useState('');
   useEffect(() => { document.title = 'My profile reports · Swatch'; }, []);
   const reports = useListMyMemberProfileReports({
     query: {
@@ -111,11 +113,12 @@ export function MySubmittedMemberReportsPage() {
             </div>
           </section>
           <div className="mt-5 flex flex-col gap-4">
+            {withdrawalMessage && <p role="status" className="rounded-[12px] bg-sage/25 p-3 text-[12.5px] font-semibold" data-testid="status-my-member-report-withdrawn">{withdrawalMessage}</p>}
             {reports.isPending ? <Skeleton /> : reports.isError ? (
               <Empty title="Could not load your reports." line={(reports.error as Error)?.message} action={<button onClick={() => void reports.refetch()} className="min-h-11 text-sm font-semibold underline underline-offset-4" data-testid="button-retry-my-member-reports">Retry</button>} />
             ) : !reports.data?.length ? (
               <Empty title="No reports yet." line="Reports you submit about member profiles will appear here." />
-            ) : reports.data.map((report) => <SubmittedMemberReportCard key={report.id} report={report} />)}
+            ) : reports.data.map((report) => <SubmittedMemberReportCard key={report.id} report={report} onWithdrawn={() => setWithdrawalMessage('Report withdrawn. Your status list is up to date.')} />)}
           </div>
         </main>
       </div>
@@ -127,8 +130,21 @@ function Skeleton() {
   return <div className="flex flex-col gap-4 px-4 py-5 sm:px-6" aria-label="Loading member reports">{[0, 1, 2].map((item) => <div key={item} className="shimmer h-44 rounded-[18px]" />)}</div>;
 }
 
-function SubmittedMemberReportCard({ report }: { report: MemberProfileReportSubmission }) {
+function SubmittedMemberReportCard({ report, onWithdrawn }: { report: MemberProfileReportSubmission; onWithdrawn: () => void }) {
+  const queryClient = useQueryClient();
+  const withdraw = useWithdrawMyMemberProfileReport();
+  const [confirming, setConfirming] = useState(false);
   const statusTone = report.status === 'open' ? 'butter' : report.status === 'resolved' ? 'sage' : 'blush';
+  const submitWithdrawal = () => {
+    if (withdraw.isPending) return;
+    withdraw.mutate({ id: report.id }, {
+      onSuccess: () => {
+        setConfirming(false);
+        onWithdrawn();
+        void queryClient.invalidateQueries({ queryKey: getListMyMemberProfileReportsQueryKey() });
+      },
+    });
+  };
   return (
     <article className="rounded-[18px] border border-espresso/8 bg-card p-4 paper sm:p-5" data-testid={`card-my-member-report-${report.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -140,7 +156,21 @@ function SubmittedMemberReportCard({ report }: { report: MemberProfileReportSubm
       </div>
       {report.details && <p className="mt-3 whitespace-pre-wrap break-anywhere rounded-[12px] bg-cream/70 p-3 text-[13px] leading-relaxed">{report.details}</p>}
       {report.status === 'open' ? (
-        <p className="mt-3 text-[12.5px] text-cocoa">Your report is waiting for review.</p>
+        <>
+          <p className="mt-3 text-[12.5px] text-cocoa">Your report is waiting for review.</p>
+          {!confirming ? (
+            <Btn variant="line" className="mt-3" onClick={() => setConfirming(true)} data-testid={`button-withdraw-my-member-report-${report.id}`}>Withdraw report</Btn>
+          ) : (
+            <div className="mt-3 rounded-[12px] border border-espresso/10 bg-cream/70 p-3" data-testid={`confirm-withdraw-my-member-report-${report.id}`}>
+              <p className="text-[12.5px]">Withdraw this report? It will be removed from your status list and can’t be restored.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Btn onClick={submitWithdrawal} disabled={withdraw.isPending} data-testid={`button-confirm-withdraw-my-member-report-${report.id}`}>{withdraw.isPending ? 'Withdrawing…' : 'Confirm withdrawal'}</Btn>
+                <Btn variant="ghost" onClick={() => setConfirming(false)} disabled={withdraw.isPending} data-testid={`button-cancel-withdraw-my-member-report-${report.id}`}>Keep report</Btn>
+              </div>
+            </div>
+          )}
+          {withdraw.isError && <p role="alert" className="mt-2 rounded-[12px] bg-blush p-3 text-[12.5px]" data-testid={`status-my-member-report-withdraw-error-${report.id}`}>Could not withdraw this report. {(withdraw.error as Error)?.message ?? 'Please retry.'}</p>}
+        </>
       ) : report.resolutionNote ? (
         <p className="mt-3 rounded-[12px] bg-sage/20 p-3 text-[12.5px] leading-relaxed" data-testid={`text-my-member-report-note-${report.id}`}><span className="font-semibold">Reviewer note:</span> {report.resolutionNote}</p>
       ) : null}

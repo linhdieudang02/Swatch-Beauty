@@ -93,6 +93,27 @@ export async function listMyMemberProfileReports(reporterId: string) {
   }));
 }
 
+export async function withdrawMyMemberProfileReport(id: string, reporterId: string) {
+  return db.transaction(async tx => {
+    // Use the same lock as review decisions so withdrawal cannot race a decision.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`);
+    const [current] = await tx.select().from(reports).where(eq(reports.id, id)).limit(1).for('update');
+    if (!current || current.reporterId !== reporterId) {
+      throw new MemberProfileReportError(404, 'Report not found.');
+    }
+    if (current.status !== 'open') {
+      throw new MemberProfileReportError(409, 'This report was already reviewed.');
+    }
+    const [withdrawn] = await tx.delete(reports).where(and(
+      eq(reports.id, id),
+      eq(reports.reporterId, reporterId),
+      eq(reports.status, 'open'),
+    )).returning({ id: reports.id });
+    if (!withdrawn) throw new MemberProfileReportError(409, 'This report was already reviewed.');
+    return { id: withdrawn.id, withdrawn: true as const };
+  });
+}
+
 export async function resolveMemberProfileReport(
   id: string,
   reviewerId: string,

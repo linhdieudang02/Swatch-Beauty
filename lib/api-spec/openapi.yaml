@@ -406,6 +406,22 @@ paths:
               schema: { type: array, items: { $ref: "#/components/schemas/MemberProfileReportSubmission" } }
         "401": { description: Sign in required }
         "503": { description: Reports unavailable }
+  /members/me/reports/{id}:
+    delete:
+      operationId: withdrawMyMemberProfileReport
+      summary: Withdraw an open profile report submitted by the signed-in member
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Open profile report withdrawn
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberProfileReportWithdrawalReceipt" }
+        "401": { description: Sign in required }
+        "404": { description: Report not found }
+        "409": { description: Report was already reviewed }
+        "503": { description: Could not withdraw report }
   /member-reports:
     get:
       operationId: listMemberProfileReports
@@ -1514,6 +1530,12 @@ components:
         createdAt: { type: string }
         resolvedAt: { type: string }
         resolutionNote: { type: string }
+    MemberProfileReportWithdrawalReceipt:
+      type: object
+      required: [id, withdrawn]
+      properties:
+        id: { type: string }
+        withdrawn: { type: boolean, enum: [true] }
     MemberProfileReportResolution:
       type: object
       additionalProperties: false

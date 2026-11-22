@@ -10,7 +10,8 @@ import {
   ListMemberProfileReportsResponse, ReportMemberProfileBody, ResolveMemberProfileReportBody,
 } from '@workspace/api-zod';
 import {
-  listMemberProfileReports, resolveMemberProfileReport, submitMemberProfileReport,
+  listMemberProfileReports, listMyMemberProfileReports, resolveMemberProfileReport,
+  submitMemberProfileReport, withdrawMyMemberProfileReport,
 } from './member-profile-reports';
 import {
   listMemberProfileReportNotificationRecipients, notifyMemberProfileReportReviewers,
@@ -71,6 +72,34 @@ test('reports remain private, appear in the reviewer queue, and can be resolved 
   const resolvedItem = (await listMemberProfileReports('resolved')).find(item => item.id === receipt.id);
   assert.equal(resolvedItem?.resolutionNote, 'Reviewed and addressed.');
   assert(!JSON.stringify(resolvedItem).includes(reporterId));
+});
+
+test('reporters can withdraw only their own open reports', async () => {
+  const openReport = await submitMemberProfileReport(memberId, reporterId, { reason: 'other' });
+  reportIds.push(openReport.id);
+
+  await assert.rejects(
+    withdrawMyMemberProfileReport(openReport.id, `another-${run}`),
+    { status: 404 },
+  );
+  assert((await listMyMemberProfileReports(reporterId)).some(report => report.id === openReport.id));
+
+  assert.deepEqual(await withdrawMyMemberProfileReport(openReport.id, reporterId), {
+    id: openReport.id,
+    withdrawn: true,
+  });
+  assert(!(await listMyMemberProfileReports(reporterId)).some(report => report.id === openReport.id));
+  await assert.rejects(withdrawMyMemberProfileReport(openReport.id, reporterId), { status: 404 });
+
+  const reviewedReport = await submitMemberProfileReport(`${memberId}-reviewed`, reporterId, { reason: 'spam' });
+  reportIds.push(reviewedReport.id);
+  await resolveMemberProfileReport(reviewedReport.id, `reviewer-${run}`, {
+    status: 'dismissed', note: 'Reviewed and dismissed.',
+  });
+  await assert.rejects(withdrawMyMemberProfileReport(reviewedReport.id, reporterId), { status: 409 });
+  assert((await listMyMemberProfileReports(reporterId)).some(
+    report => report.id === reviewedReport.id && report.status === 'dismissed',
+  ));
 });
 
 test('members cannot report themselves or exceed the report limit', async () => {

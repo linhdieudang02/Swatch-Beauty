@@ -99,6 +99,7 @@ export * from './memberProfileReportResolutionStatus';
 export * from './memberProfileReportSubmission';
 export * from './memberProfileReportSubmissionReason';
 export * from './memberProfileReportSubmissionStatus';
+export * from './memberProfileReportWithdrawalReceipt';
 export * from './memberReview';
 export * from './memberReviewDeleteResult';
 export * from './memberReviewImportInput';
