@@ -11,6 +11,7 @@ import { type NewProductInput } from './product-import';
 import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useRemoveMemberFollower, useSaveReview, useUnfollowMember, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
+import { refreshMemberFollowSocial } from './follow-social';
 
 interface State {
   customProducts?: Product[];
@@ -321,10 +322,7 @@ function useStoreValue() {
       const on = currentlyFollowing ?? (memberSocial.data?.following ?? []).some((person) => person.id === id);
       if (on) await unfollowMember.mutateAsync({ memberId: id });
       else await followMember.mutateAsync({ memberId: id });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(authMemberId) }),
-        queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(id) }),
-      ]);
+      await refreshMemberFollowSocial(queryClient, authMemberId, id);
     },
     async removeFollower(followerId: string) {
       if (!isSignedIn || !authMemberId) { navigate('/sign-in'); throw new Error('Sign in before removing followers.'); }
