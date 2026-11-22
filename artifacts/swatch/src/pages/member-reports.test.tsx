@@ -35,7 +35,7 @@ const { state } = vi.hoisted(() => ({
       isPending: false,
       isError: false,
       isSuccess: false,
-      error: null,
+      error: null as Error | null,
       mutate: vi.fn(),
       reset: vi.fn(),
     },
@@ -206,6 +206,104 @@ describe('MemberReportsPage', () => {
       { id: 'report-1', data: { status: 'dismissed', note: 'Reviewed and dismissed.' } },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
+  });
+
+  it('keeps the resolve decision and note after a failed save so the reviewer can retry', async () => {
+    state.resolution.mutate.mockImplementation((_input, options) => {
+      if (state.resolution.mutate.mock.calls.length === 1) {
+        state.resolution.isError = true;
+        state.resolution.error = new Error('Network issue');
+      } else {
+        state.resolution.isError = false;
+        state.resolution.isSuccess = true;
+        options.onSuccess();
+      }
+    });
+    const user = userEvent.setup();
+    const view = renderPage();
+    const submittedDecision = {
+      id: 'report-1',
+      data: { status: 'resolved', note: 'Reviewed and addressed.' },
+    };
+
+    await user.click(screen.getByRole('button', { name: 'Resolve report' }));
+    await user.type(
+      screen.getByTestId('input-member-report-resolution-note-report-1'),
+      submittedDecision.data.note,
+    );
+    await user.click(screen.getByRole('button', { name: /^Resolve report$/ }));
+
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemberReportsPage />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId('status-member-report-resolution-error-report-1')).toBeTruthy();
+    expect((screen.getByTestId('input-member-report-resolution-note-report-1') as HTMLTextAreaElement).value).toBe(
+      submittedDecision.data.note,
+    );
+    expect(screen.getByTestId('button-submit-member-report-resolution-report-1').textContent).toBe('Resolve report');
+
+    await user.click(screen.getByRole('button', { name: /^Resolve report$/ }));
+
+    expect(state.resolution.mutate).toHaveBeenCalledTimes(2);
+    expect(state.resolution.mutate).toHaveBeenNthCalledWith(
+      1,
+      submittedDecision,
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    expect(state.resolution.mutate).toHaveBeenNthCalledWith(
+      2,
+      submittedDecision,
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+
+  it('keeps a failed dismissal note available until retry or cancel', async () => {
+    state.resolution.mutate.mockImplementation(() => {
+      state.resolution.isError = true;
+      state.resolution.error = new Error('Network issue');
+    });
+    const user = userEvent.setup();
+    const view = renderPage();
+    const submittedDecision = {
+      id: 'report-1',
+      data: { status: 'dismissed', note: 'Reviewed and dismissed.' },
+    };
+
+    await user.click(screen.getByRole('button', { name: 'Dismiss report' }));
+    await user.type(
+      screen.getByTestId('input-member-report-resolution-note-report-1'),
+      submittedDecision.data.note,
+    );
+    await user.click(screen.getByRole('button', { name: /^Dismiss report$/ }));
+
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemberReportsPage />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId('status-member-report-resolution-error-report-1')).toBeTruthy();
+    expect((screen.getByTestId('input-member-report-resolution-note-report-1') as HTMLTextAreaElement).value).toBe(
+      submittedDecision.data.note,
+    );
+    expect(screen.getByTestId('button-submit-member-report-resolution-report-1').textContent).toBe('Dismiss report');
+
+    await user.click(screen.getByRole('button', { name: /^Dismiss report$/ }));
+    expect(state.resolution.mutate).toHaveBeenCalledTimes(2);
+    expect(state.resolution.mutate).toHaveBeenNthCalledWith(
+      1,
+      submittedDecision,
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    expect(state.resolution.mutate).toHaveBeenNthCalledWith(
+      2,
+      submittedDecision,
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByTestId('form-resolve-member-report-report-1')).toBeNull();
   });
 
   it('shows only the signed-in reporter’s report outcome and reviewer note', () => {
