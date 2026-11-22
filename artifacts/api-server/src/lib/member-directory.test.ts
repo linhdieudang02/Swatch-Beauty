@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Request, Response } from 'express';
-import { createMemberDirectoryHandler, createMemberDirectoryPage, nextMemberDirectoryCursor } from './member-directory';
+import {
+  createMemberDirectoryHandler,
+  createMemberDirectoryPage,
+  isInvalidMemberDirectoryCursorError,
+  nextMemberDirectoryCursor,
+} from './member-directory';
 
 function mockRequest(userId: string | null, query: Record<string, string> = {}) {
   return { userId, query } as unknown as Request;
@@ -44,6 +49,62 @@ test('member directory rejects anonymous requests without querying Clerk', async
   assert.equal(response.statusCode, 401);
   assert.deepEqual(response.body, { error: 'Sign in to discover members.' });
   assert.equal(queried, false);
+});
+
+test('member directory identifies a deleted starting-after cursor and returns a restartable conflict', async () => {
+  let logged = false;
+  const handler = createMemberDirectoryHandler({
+    getViewerId: req => (req as Request & { userId: string | null }).userId,
+    getUserList: async () => {
+      throw {
+        status: 404,
+        errors: [{ code: 'resource_not_found' }],
+      };
+    },
+    onError: () => { logged = true; },
+  });
+  const response = mockResponse();
+
+  await handler(mockRequest('viewer', { cursor: 'deleted-member' }), response.response, () => {});
+
+  assert.equal(response.statusCode, 409);
+  assert.deepEqual(response.body, {
+    code: 'INVALID_CURSOR',
+    error: 'This member directory page is no longer available. Restart the directory.',
+  });
+  assert.equal(logged, false);
+});
+
+test('member directory leaves unrelated provider failures as retryable temporary errors', async () => {
+  let logged = false;
+  const handler = createMemberDirectoryHandler({
+    getViewerId: req => (req as Request & { userId: string | null }).userId,
+    getUserList: async () => { throw { status: 500, errors: [{ code: 'api_error' }] }; },
+    onError: () => { logged = true; },
+  });
+  const response = mockResponse();
+
+  await handler(mockRequest('viewer', { cursor: 'existing-member' }), response.response, () => {});
+
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.body, { error: 'The member directory is temporarily unavailable.' });
+  assert.equal(logged, true);
+});
+
+test('member directory only treats cursor-specific Clerk errors as invalid cursors', () => {
+  assert.equal(isInvalidMemberDirectoryCursorError({
+    status: 404,
+    errors: [{ code: 'resource_not_found' }],
+  }), true);
+  assert.equal(isInvalidMemberDirectoryCursorError({
+    status: 404,
+    errors: [{ code: 'user_not_found', meta: { paramName: 'user_id' } }],
+  }), false);
+  assert.equal(isInvalidMemberDirectoryCursorError({
+    status: 400,
+    errors: [{ code: 'form_param_value_invalid', meta: { param_name: 'starting_after' } }],
+  }), true);
+  assert.equal(isInvalidMemberDirectoryCursorError(new Error('provider unavailable')), false);
 });
 
 test('member directory excludes the viewer and banned accounts and returns only public fields', async () => {

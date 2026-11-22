@@ -24,6 +24,28 @@ interface MemberDirectoryHandlerDependencies {
   onError: (req: Request, error: unknown) => void;
 }
 
+export function isInvalidMemberDirectoryCursorError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+
+  const details = error as {
+    code?: unknown;
+    status?: unknown;
+    statusCode?: unknown;
+    errors?: Array<{
+      code?: unknown;
+      meta?: { paramName?: unknown; param_name?: unknown } | null;
+    }>;
+  };
+  if (details.code === 'invalid_cursor' || details.code === 'cursor_not_found') return true;
+  if ((details.status === 404 || details.statusCode === 404)
+    && details.errors?.some(issue => issue.code === 'resource_not_found')) return true;
+
+  return details.errors?.some(issue => {
+    const parameter = issue.meta?.paramName ?? issue.meta?.param_name;
+    return parameter === 'starting_after' || parameter === 'startingAfter';
+  }) ?? false;
+}
+
 export function createMemberDirectoryHandler({
   getViewerId,
   getUserList,
@@ -42,9 +64,9 @@ export function createMemberDirectoryHandler({
       return;
     }
 
+    const search = query.data.q?.trim();
+    const cursor = query.data.cursor;
     try {
-      const search = query.data.q?.trim();
-      const cursor = query.data.cursor;
       const limit = 100;
       const result = await getUserList({
         limit,
@@ -63,6 +85,13 @@ export function createMemberDirectoryHandler({
       const nextCursor = nextMemberDirectoryCursor(result.data.map(user => user.id), limit);
       res.json(createMemberDirectoryPage(members, nextCursor));
     } catch (error) {
+      if (cursor && isInvalidMemberDirectoryCursorError(error)) {
+        res.status(409).json({
+          code: 'INVALID_CURSOR',
+          error: 'This member directory page is no longer available. Restart the directory.',
+        });
+        return;
+      }
       onError(req, error);
       res.status(503).json({ error: 'The member directory is temporarily unavailable.' });
     }

@@ -12,10 +12,10 @@ import { listedSkinTypes, listedHairTypes, listedConcerns, listedNotes } from '@
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact, useUI } from '@/components/kit';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { listMembers, useGetMemberSocial } from '@workspace/api-client-react';
 import { DirectoryMemberCard } from '@/components/directory-member-card';
-import { flattenMemberDirectoryPages, memberDirectoryParams } from '@/lib/member-directory';
+import { flattenMemberDirectoryPages, isInvalidMemberDirectoryCursorError, memberDirectoryParams } from '@/lib/member-directory';
 
 const TABS = ['For You', 'Products', 'Looks', 'Community boards', 'People'] as const;
 type Tab = (typeof TABS)[number];
@@ -77,8 +77,10 @@ export default function DiscoverPage() {
   const [showF, setShowF] = useState(false);
   const [dom, setDom] = useState<DomainFilter>('all');
   const directorySearch = q.trim();
+  const directoryQueryKey = ['member-directory', directorySearch] as const;
+  const queryClient = useQueryClient();
   const directory = useInfiniteQuery({
-    queryKey: ['member-directory', directorySearch],
+    queryKey: directoryQueryKey,
     queryFn: ({ pageParam }) => listMembers(memberDirectoryParams(directorySearch, pageParam)),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -88,6 +90,10 @@ export default function DiscoverPage() {
     refetchOnWindowFocus: true,
   });
   const directoryMembers = flattenMemberDirectoryPages(directory.data?.pages);
+  const invalidDirectoryCursor = isInvalidMemberDirectoryCursorError(directory.error);
+  const restartDirectory = () => {
+    void queryClient.resetQueries({ queryKey: directoryQueryKey, exact: true });
+  };
   const NOTES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedNotes));
   const FAMILIES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => p.listingDetails?.fragranceFamily ?? []));
   const CONCERNS = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedConcerns));
@@ -218,7 +224,11 @@ export default function DiscoverPage() {
               ) : directory.isPending ? (
                 <p className="py-8 text-center text-[13px] text-cocoa" data-testid="status-member-directory-loading">Loading member profiles…</p>
               ) : directory.isError && !directory.data ? (
-                <Empty title="Could not load member profiles." line="The directory is temporarily unavailable." action={<button onClick={() => void directory.refetch()} className="font-semibold underline underline-offset-4" data-testid="button-retry-member-directory">Retry</button>} />
+                <Empty
+                  title="Could not load member profiles."
+                  line={invalidDirectoryCursor ? 'This page is no longer available. Restart the directory to continue; your search will be kept.' : 'The directory is temporarily unavailable.'}
+                  action={<button onClick={invalidDirectoryCursor ? restartDirectory : () => void directory.refetch()} className="font-semibold underline underline-offset-4" data-testid={invalidDirectoryCursor ? 'button-restart-member-directory' : 'button-retry-member-directory'}>{invalidDirectoryCursor ? 'Restart directory' : 'Retry'}</button>}
+                />
               ) : directoryMembers.length || directory.hasNextPage ? (
                 <>
                   <p className="mb-3 text-[12px] text-cocoa" data-testid="text-member-directory-count">Showing {directoryMembers.length} members</p>
@@ -229,7 +239,9 @@ export default function DiscoverPage() {
                     </button>
                   </div>}
                   {directory.isError && <p className="mt-3 text-center text-[12px] text-cocoa" data-testid="status-member-directory-more-error">
-                    Could not load more members. <button onClick={() => void directory.fetchNextPage()} className="font-semibold underline underline-offset-4">Retry</button>
+                    {invalidDirectoryCursor
+                      ? <>This list can’t continue from its previous page. <button onClick={restartDirectory} className="font-semibold underline underline-offset-4" data-testid="button-restart-member-directory">Restart from the first page</button>; your search will be kept.</>
+                      : <>Could not load more members. <button onClick={() => void directory.fetchNextPage()} className="font-semibold underline underline-offset-4">Retry</button></>}
                   </p>}
                 </>
               ) : <Empty title={ql ? 'No members match your search.' : 'No members found yet.'} line="Try another name or handle." />}

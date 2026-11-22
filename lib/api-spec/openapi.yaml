@@ -450,6 +450,7 @@ paths:
               schema: { $ref: "#/components/schemas/MemberDirectoryPage" }
         "400": { description: Invalid search }
         "401": { description: Sign in required }
+        "409": { description: The previous page cursor is no longer valid; restart pagination }
         "503": { description: Member directory unavailable }
   /members/{memberId}/follow:
     put:

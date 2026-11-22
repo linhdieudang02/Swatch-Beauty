@@ -27,7 +27,11 @@ function load(file, stubs = {}) {
   return module.exports;
 }
 
-const { flattenMemberDirectoryPages, memberDirectoryParams } = load(
+const {
+  flattenMemberDirectoryPages,
+  isInvalidMemberDirectoryCursorError,
+  memberDirectoryParams,
+} = load(
   path.join(root, 'artifacts/swatch/src/lib/member-directory.ts'),
 );
 const { DirectoryMemberCard } = load(
@@ -37,16 +41,27 @@ const { DirectoryMemberCard } = load(
   },
 );
 
-test('loading another member page keeps the search and advances the offset', () => {
-  const firstPage = memberDirectoryParams('  rose  ', 0);
-  const secondPage = memberDirectoryParams('  rose  ', 2);
-  const emptySearch = memberDirectoryParams('   ', 4);
+test('loading another member page keeps the search and advances the cursor', () => {
+  const firstPage = memberDirectoryParams('  rose  ', undefined);
+  const secondPage = memberDirectoryParams('  rose  ', 'member-cursor');
+  const emptySearch = memberDirectoryParams('   ', 'another-cursor');
   assert.equal(firstPage.q, 'rose');
-  assert.equal(firstPage.offset, 0);
+  assert.equal(firstPage.cursor, undefined);
   assert.equal(secondPage.q, 'rose');
-  assert.equal(secondPage.offset, 2);
+  assert.equal(secondPage.cursor, 'member-cursor');
   assert.equal(emptySearch.q, undefined);
-  assert.equal(emptySearch.offset, 4);
+  assert.equal(emptySearch.cursor, 'another-cursor');
+});
+
+test('invalid cursor responses are distinguished from retryable provider errors', () => {
+  assert.equal(isInvalidMemberDirectoryCursorError({
+    status: 409,
+    data: { code: 'INVALID_CURSOR', error: 'Restart the directory.' },
+  }), true);
+  assert.equal(isInvalidMemberDirectoryCursorError({
+    status: 503,
+    data: { error: 'Temporarily unavailable.' },
+  }), false);
 });
 
 test('member pages append their profiles in page order', () => {
