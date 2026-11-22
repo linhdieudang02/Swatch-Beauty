@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Product, Review, User } from '@/lib/data';
 import { compact } from '@/components/kit';
 
@@ -93,4 +94,38 @@ export function ProfileListEmpty({
       {message}
     </p>
   );
+}
+
+export function ProfileMemberListContent({
+  list,
+  isPending,
+  isError,
+  hasData,
+  onRetry,
+  children,
+}: {
+  list: Exclude<ProfileList, 'rated'>;
+  isPending: boolean;
+  isError: boolean;
+  hasData?: boolean;
+  onRetry: () => void;
+  children: ReactNode;
+}) {
+  if (isPending) {
+    return <p className="py-8 text-center text-[13px] text-cocoa" data-testid={`status-profile-${list}-loading`}>Loading member list…</p>;
+  }
+
+  if (isError) {
+    return (
+      <>
+        <p role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl bg-blush/70 p-3 text-[12px] text-cocoa" data-testid={`status-profile-${list}-error`}>
+          <span>Member lists could not load.</span>
+          <button onClick={onRetry} className="min-h-10 font-semibold underline underline-offset-4" data-testid={`button-retry-profile-${list}`}>Retry</button>
+        </p>
+        {hasData ? children : null}
+      </>
+    );
+  }
+
+  return <>{children}</>;
 }

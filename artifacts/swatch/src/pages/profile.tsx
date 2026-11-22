@@ -14,7 +14,7 @@ import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
-import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList } from './profile-lists';
+import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberListContent, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList } from './profile-lists';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 
@@ -375,14 +375,13 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
             <ProfileListEmpty list="rated" search={listSearch} followers={followerCount} following={followingCount} />
           )
         ) : (
-          <>
-            {socialMemberId && social.isError && (
-              <p role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl bg-blush/70 p-3 text-[12px] text-cocoa">
-                <span>Member lists could not load.</span>
-                <button onClick={() => void social.refetch()} className="min-h-10 font-semibold underline underline-offset-4">Retry</button>
-              </p>
-            )}
-            {socialMemberId && social.isPending && <p className="py-8 text-center text-[13px] text-cocoa">Loading member list…</p>}
+          <ProfileMemberListContent
+            list={openList === 'following' ? 'following' : 'followers'}
+            isPending={!!socialMemberId && social.isPending}
+            isError={!!socialMemberId && social.isError}
+            hasData={!!social.data}
+            onRetry={() => void social.refetch()}
+          >
             {peopleInOpenList.length ? <div className="divide-y divide-espresso/10">
               {peopleInOpenList.map((person) => (
                 <Link key={person.id} href={person.id === ME_ID ? '/profile' : `/u/${person.id}`} onClick={closeProfileList} className="flex min-h-[68px] items-center gap-3 py-3" data-testid={`link-profile-person-${person.id}`}>
@@ -397,7 +396,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
             </div> : (
               <ProfileListEmpty list={openList ?? 'followers'} search={listSearch} followers={followerCount} following={followingCount} />
             )}
-          </>
+          </ProfileMemberListContent>
         )}
       </Sheet>
     </div>

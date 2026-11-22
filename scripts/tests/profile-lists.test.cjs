@@ -31,11 +31,23 @@ function load(file) {
   return module.exports;
 }
 
+function findElementByTestId(node, testId) {
+  if (!React.isValidElement(node)) return undefined;
+  if (node.props['data-testid'] === testId) return node;
+  const children = Array.isArray(node.props.children) ? node.props.children : [node.props.children];
+  for (const child of children) {
+    const match = findElementByTestId(child, testId);
+    if (match) return match;
+  }
+  return undefined;
+}
+
 const {
   filterProfilePeople,
   filterRatedReviews,
   ProfileCounts,
   ProfileListEmpty,
+  ProfileMemberListContent,
   profileListEmptyMessage,
   profileReviewsForViewer,
   ratedReviewVisibilityLabel,
@@ -105,6 +117,76 @@ test('empty and filtered lists show the appropriate message', () => {
   }));
   assert(html.includes('data-testid="empty-profile-rated"'));
   assert(html.includes('No rated products match your search.'));
+});
+
+test('follower and following lists show their loading state while data is pending', () => {
+  for (const list of ['followers', 'following']) {
+    const html = renderToStaticMarkup(React.createElement(ProfileMemberListContent, {
+      list,
+      isPending: true,
+      isError: false,
+      onRetry: () => {},
+      children: React.createElement('p', null, 'A member row'),
+    }));
+
+    assert(html.includes(`data-testid="status-profile-${list}-loading"`));
+    assert(html.includes('Loading member list…'));
+    assert(!html.includes('A member row'));
+  }
+});
+
+test('failed follower and following lists show an error and retry the refresh', () => {
+  for (const list of ['followers', 'following']) {
+    let refreshCount = 0;
+    const errorView = ProfileMemberListContent({
+      list,
+      isPending: false,
+      isError: true,
+      hasData: false,
+      onRetry: () => { refreshCount += 1; },
+      children: React.createElement('p', null, 'A member row'),
+    });
+    const html = renderToStaticMarkup(errorView);
+    const retryButton = findElementByTestId(errorView, `button-retry-profile-${list}`);
+
+    assert(html.includes(`data-testid="status-profile-${list}-error"`));
+    assert(html.includes('Member lists could not load.'));
+    assert(html.includes(`data-testid="button-retry-profile-${list}"`));
+    assert(retryButton);
+    assert.equal(retryButton.props.children, 'Retry');
+    retryButton.props.onClick();
+    assert.equal(refreshCount, 1);
+    assert(!html.includes('A member row'));
+  }
+});
+
+test('cached member rows stay visible when a background refresh fails', () => {
+  const html = renderToStaticMarkup(React.createElement(ProfileMemberListContent, {
+    list: 'following',
+    isPending: false,
+    isError: true,
+    hasData: true,
+    onRetry: () => {},
+    children: React.createElement('a', { 'data-testid': 'link-profile-person-cached' }, 'Sofia Chen'),
+  }));
+
+  assert(html.includes('Member lists could not load.'));
+  assert(html.includes('data-testid="link-profile-person-cached"'));
+  assert(html.includes('Sofia Chen'));
+});
+
+test('member rows render after a failed list recovers', () => {
+  const html = renderToStaticMarkup(React.createElement(ProfileMemberListContent, {
+    list: 'followers',
+    isPending: false,
+    isError: false,
+    onRetry: () => {},
+    children: React.createElement('a', { 'data-testid': 'link-profile-person-recovered' }, 'Mina Park'),
+  }));
+
+  assert(html.includes('data-testid="link-profile-person-recovered"'));
+  assert(html.includes('Mina Park'));
+  assert(!html.includes('Member lists could not load.'));
 });
 
 test('hidden reviews stay private but remain visible to their owner', () => {
