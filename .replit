@@ -26,3 +26,5 @@ channel = "stable-25_05"
 
 [userenv.shared]
 SWATCH_ADMIN_EMAIL = "linhdieudang.work@gmail.com"
+SWATCH_ADMIN_ROLES = "admin"
+SWATCH_ADMIN_GRANT_ID = "moderation-admin-access"

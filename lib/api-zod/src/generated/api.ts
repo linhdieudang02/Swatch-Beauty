@@ -181,6 +181,69 @@ export const GetAdminOverviewResponse = zod.object({
 
 
 /**
+ * @summary All reviews including hidden reviews, paginated for admins
+ */
+export const listAdminReviewsQueryOffsetDefault = 0;
+export const listAdminReviewsQueryOffsetMin = 0;
+
+
+
+export const ListAdminReviewsQueryParams = zod.object({
+  "offset": zod.coerce.number().int().min(listAdminReviewsQueryOffsetMin).default(listAdminReviewsQueryOffsetDefault)
+})
+
+export const ListAdminReviewsResponseItem = zod.object({
+  "id": zod.string(),
+  "authorId": zod.string(),
+  "authorName": zod.string(),
+  "authorAvatar": zod.string(),
+  "productId": zod.string(),
+  "rating": zod.number(),
+  "shade": zod.string(),
+  "tags": zod.array(zod.string()),
+  "text": zod.string(),
+  "moderationStatus": zod.enum(['visible', 'hidden']),
+  "moderationNote": zod.string().optional(),
+  "createdAt": zod.string()
+}).and(zod.object({
+  "updatedAt": zod.string()
+}))
+export const ListAdminReviewsResponse = zod.array(ListAdminReviewsResponseItem)
+
+
+export const ModerateAdminReviewParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const moderateAdminReviewBodyNoteMax = 2000;
+
+
+
+export const ModerateAdminReviewBody = zod.object({
+  "status": zod.enum(['visible', 'hidden']),
+  "note": zod.string().min(1).max(moderateAdminReviewBodyNoteMax),
+  "updatedAt": zod.string()
+})
+
+export const ModerateAdminReviewResponse = zod.object({
+  "id": zod.string(),
+  "authorId": zod.string(),
+  "authorName": zod.string(),
+  "authorAvatar": zod.string(),
+  "productId": zod.string(),
+  "rating": zod.number(),
+  "shade": zod.string(),
+  "tags": zod.array(zod.string()),
+  "text": zod.string(),
+  "moderationStatus": zod.enum(['visible', 'hidden']),
+  "moderationNote": zod.string().optional(),
+  "createdAt": zod.string()
+}).and(zod.object({
+  "updatedAt": zod.string()
+}))
+
+
+/**
  * @summary Admin/developer-only feedback and help queue, latest 100 per filter
  */
 export const ListAdminFeedbackQueryParams = zod.object({

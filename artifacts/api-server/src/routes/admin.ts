@@ -4,7 +4,10 @@ import {
   GetAppAccessResponse, GetAdminOverviewResponse, ListMyFeedbackResponse,
   SubmitFeedbackBody, SubmitFeedbackResponse, ListAdminFeedbackQueryParams, ListAdminFeedbackResponse,
   UpdateAdminFeedbackBody, UpdateAdminFeedbackParams, UpdateAdminFeedbackResponse,
+  ListAdminReviewsQueryParams, ListAdminReviewsResponse, ModerateAdminReviewParams,
+  ModerateAdminReviewBody, ModerateAdminReviewResponse,
 } from '@workspace/api-zod';
+import { listAdminReviews, moderateAdminReview, ReviewError } from '../lib/review-moderation';
 import { verifiedAppAccess, AppError } from '../lib/app-access';
 import { adminOverview, listAdminFeedback, listMyFeedback, submitFeedback, updateFeedback } from '../lib/feedback';
 
@@ -15,7 +18,7 @@ router.use(['/app-access', '/admin', '/feedback'], (_req, res, next) => { res.se
 const run = (handler: RequestHandler): RequestHandler => async (req, res, next) => {
   try { await handler(req, res, next); }
   catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof AppError || error instanceof ReviewError) {
       if (error.status === 429) res.setHeader('Retry-After', '3600');
       res.status(error.status).json({ error: error.message }); return;
     }
@@ -47,6 +50,17 @@ router.use('/admin', run(async (req, res, next): Promise<void> => {
 }));
 router.get('/admin/overview', run(async (_req, res): Promise<void> => {
   res.json(GetAdminOverviewResponse.parse(await adminOverview()));
+}));
+router.get('/admin/reviews', run(async (req, res): Promise<void> => {
+  const query = ListAdminReviewsQueryParams.safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: 'Choose a valid page.' }); return; }
+  res.json(ListAdminReviewsResponse.parse(await listAdminReviews(query.data.offset ?? 0)));
+}));
+router.patch('/admin/reviews/:id', run(async (req, res): Promise<void> => {
+  const params = ModerateAdminReviewParams.safeParse(req.params);
+  const body = ModerateAdminReviewBody.strict().safeParse(req.body);
+  if (!params.success || !body.success) { res.status(400).json({ error: 'Choose a visibility, add a reason and include the current review version.' }); return; }
+  res.json(ModerateAdminReviewResponse.parse(await moderateAdminReview(params.data.id, res.locals.adminUserId, body.data)));
 }));
 router.get('/admin/feedback', run(async (req, res): Promise<void> => {
   const query = ListAdminFeedbackQueryParams.safeParse(req.query);

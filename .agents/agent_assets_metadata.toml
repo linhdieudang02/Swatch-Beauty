@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "8MnJZ0obDibnwjp-SxX7K"
+uri = "file://artifacts/swatch/public/favicon.png"
+type = "image"
+title = "Swatch S favicon"
+description = "The italic S from the Swatch wordmark, in espresso on ivory. Applied as the site favicon."
+logical_id = "3682fd0d-59b9-444e-bf63-0b8cb38ffa89"
+content_hash = "sha256:311592f3e991618f9ad3874aefba712952570eb4051c1bf39f897df200a4309e"
+size = 4418
+mtime_ms = 1795321533001
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:81f0c7a3-e4a3-4e6c-928b-5f51ecf814e3/3682fd0d-59b9-444e-bf63-0b8cb38ffa89/497113cf-8077-4107-bec9-8b9060d5701f"
+storage_version_token = "1795321568263622"
+content_type = "image/png"

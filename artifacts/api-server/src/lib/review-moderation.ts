@@ -64,6 +64,41 @@ export async function listMemberReviews(viewerId?: string) {
   return rows.map(row => toResponse(row, viewerId));
 }
 
+const adminResponse = (row: typeof reviews.$inferSelect) => ({
+  ...toResponse(row, row.authorId), updatedAt: row.updatedAt.toISOString(),
+});
+
+export async function listAdminReviews(offset: number) {
+  const rows = await db.select().from(reviews).orderBy(desc(reviews.createdAt), desc(reviews.id)).limit(50).offset(offset);
+  return rows.map(adminResponse);
+}
+
+export async function moderateAdminReview(id: string, actorId: string, input: {
+  status: 'visible' | 'hidden'; note: string; updatedAt: string;
+}) {
+  return db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`);
+    const [current] = await tx.select().from(reviews).where(eq(reviews.id, id)).limit(1).for('update');
+    if (!current) throw new ReviewError(404, 'Review not found.');
+    if (current.updatedAt.toISOString() !== input.updatedAt) throw new ReviewError(409, 'This review changed. Reload before moderating.');
+    const note = input.note.trim();
+    if (!note) throw new ReviewError(400, 'Add a moderation reason.');
+    const now = new Date();
+    const [row] = await tx.update(reviews).set({
+      status: input.status, moderationNote: input.status === 'hidden' ? note : '',
+      moderatedBy: actorId, moderatedAt: now, updatedAt: now,
+    }).where(eq(reviews.id, id)).returning();
+    // Store an immutable moderation event using the existing report ledger.
+    await tx.insert(reports).values({
+      id: randomUUID(), reviewId: id, reporterId: actorId,
+      details: 'Direct admin moderation', evidence: { ...toResponse(current, current.authorId) },
+      status: 'resolved', resolvedAt: now, reviewerId: actorId,
+      resolutionNote: `${input.status}: ${note}`,
+    });
+    return adminResponse(row!);
+  });
+}
+
 export async function saveMemberReview(author: ReviewAuthor, input: MemberReviewInput) {
   const clean = cleanInput(input);
   return db.transaction(async tx => {

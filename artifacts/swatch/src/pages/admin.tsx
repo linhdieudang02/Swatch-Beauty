@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowUpRight, CheckCircle2, Lock, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CheckCircle2, Flag, Inbox, Link2, Lock, MessageSquareText, RefreshCw, ShieldAlert } from 'lucide-react';
+import { AdminReviewsSection } from '@/components/admin-reviews';
 import {
   getGetAdminOverviewQueryKey, getGetAppAccessQueryKey, getListAdminFeedbackQueryKey, getListMyFeedbackQueryKey,
   useGetAdminOverview, useGetAppAccess, useListAdminFeedback, useUpdateAdminFeedback,
@@ -35,7 +36,7 @@ function Dashboard({ canDevelop, canReview }: { canDevelop: boolean; canReview: 
     <div className="pb-nav">
       <BackBar title="Admin" />
       <div className="mx-auto max-w-5xl px-4 pt-4 md:px-8">
-        <Eyebrow>Owner desk</Eyebrow>
+        <Eyebrow>Admin workspace</Eyebrow>
         <h1 className="mt-1 text-[34px] leading-none md:text-[44px]">Admin</h1>
         <p className="mt-2 max-w-lg text-[13.5px] text-cocoa">Live counts from the server. Replies you write here show up in the member's My submissions panel, not by email.</p>
 
@@ -58,11 +59,17 @@ function Dashboard({ canDevelop, canReview }: { canDevelop: boolean; canReview: 
           {overview.isError && o && <p className="mt-2 text-[12px] text-cocoa">Showing counts last checked {fmtDate(o.checkedAt)}.</p>}
         </section>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/product-reports" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-espresso/15 px-4 text-[13px] font-semibold" data-testid="link-admin-product-reports">Product reports <ArrowUpRight className="h-4 w-4" /></Link>
-          <Link href="/purchase-link-reviews" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-espresso/15 px-4 text-[13px] font-semibold" data-testid="link-admin-purchase-links">Purchase link reviews <ArrowUpRight className="h-4 w-4" /></Link>
-          {!canReview && <span className="self-center text-[12px] text-cocoa">Moderation queues require reviewer access on the server.</span>}
-        </div>
+        <nav className="mt-5 rounded-2xl border border-espresso/10 bg-card p-3" aria-label="Admin workspace" data-testid="nav-admin-workspace">
+          <Eyebrow className="px-1">Shared workspace</Eyebrow>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <WorkLink href="/product-reports" icon={<Flag className="h-4 w-4" />} label="Product reports" testId="link-admin-product-reports" />
+            <WorkLink href="/purchase-link-reviews" icon={<Link2 className="h-4 w-4" />} label="Purchase link reviews" testId="link-admin-purchase-links" />
+            <WorkLink href="/review-reports" icon={<ShieldAlert className="h-4 w-4" />} label="Spam reports" testId="link-admin-review-reports" />
+            <WorkLink anchor="member-reviews" icon={<MessageSquareText className="h-4 w-4" />} label="All member reviews" testId="link-admin-member-reviews" />
+            <WorkLink anchor="feedback-inbox" icon={<Inbox className="h-4 w-4" />} label="Feedback inbox" testId="link-admin-feedback-inbox" />
+          </div>
+          {!canReview && <p className="mt-2 px-1 text-[12px] text-cocoa">Moderation queues require reviewer access on the server.</p>}
+        </nav>
 
         {canDevelop && (
           <section className="mt-6 rounded-2xl border border-espresso/10 bg-card p-4" aria-label="Service status" data-testid="section-service-status">
@@ -80,6 +87,7 @@ function Dashboard({ canDevelop, canReview }: { canDevelop: boolean; canReview: 
           </section>
         )}
 
+        <AdminReviewsSection />
         <FeedbackQueue />
       </div>
     </div>
@@ -95,6 +103,14 @@ function Count({ label, n, tone, href, testId }: { label: string; n: number; ton
     : <div data-testid={testId} className={cn('rounded-2xl p-4 paper', tone)}>{body}</div>;
 }
 
+function WorkLink({ href, anchor, icon, label, testId }: { href?: string; anchor?: string; icon: ReactNode; label: string; testId: string }) {
+  const { t } = useLanguage();
+  const cls = 'group flex min-h-11 items-center gap-2 rounded-xl bg-ivory px-3 py-2.5 text-left text-[13px] font-semibold transition hover:bg-blush/60';
+  const body = <><span className="text-rosedeep">{icon}</span><span className="min-w-0 flex-1">{t(label)}</span>{href ? <ArrowUpRight className="h-4 w-4 text-cocoa" /> : <span className="text-[11px] text-cocoa">{t('On this page')}</span>}</>;
+  if (href) return <Link href={href} className={cls} data-testid={testId}>{body}</Link>;
+  return <button type="button" className={cls} data-testid={testId} onClick={() => document.getElementById(anchor ?? '')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{body}</button>;
+}
+
 function FeedbackQueue() {
   const [filter, setFilter] = useState<ListAdminFeedbackStatus>('open');
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -104,7 +120,7 @@ function FeedbackQueue() {
 
   return (
     <Localized>
-    <section className="mt-8" aria-label="Feedback queue">
+    <section id="feedback-inbox" className="mt-10 scroll-mt-20" aria-label="Feedback queue">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><Eyebrow>Inbox</Eyebrow><h2 className="mt-1 text-[26px] leading-none">Feedback & help</h2></div>
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">

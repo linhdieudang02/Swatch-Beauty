@@ -7,6 +7,7 @@ import { builtinIdentities } from './builtin-identities';
 import {
   deleteMemberReview, importMemberReviews, listMemberReviewReports, listMemberReviews, reportMemberReview,
   resolveMemberReviewReport, ReviewError, SafeImportMyReviewsBody, saveMemberReview,
+  listAdminReviews, moderateAdminReview,
 } from './review-moderation';
 
 const run = randomUUID();
@@ -25,8 +26,35 @@ async function addReview(owner: string, productId: string, text?: string) {
 
 after(async () => {
   if (reportIds.length) await db.delete(reports).where(inArray(reports.id, reportIds));
+  if (reviewIds.length) await db.delete(reports).where(inArray(reports.reviewId, reviewIds));
   if (reviewIds.length) await db.delete(reviews).where(inArray(reviews.id, reviewIds));
   await pool.end();
+});
+
+test('admins can inspect hidden reviews and hide or restore with audit history and stale-write protection', async () => {
+  const review = await addReview(`admin-review-${run}`, products[0]!);
+  const listed = (await listAdminReviews(0)).find(row => row.id === review.id);
+  assert(listed);
+  await assert.rejects(moderateAdminReview(review.id, 'test-admin', {
+    status: 'hidden', note: ' ', updatedAt: listed.updatedAt,
+  }), { status: 400 });
+  const hidden = await moderateAdminReview(review.id, 'test-admin', {
+    status: 'hidden', note: 'Spam verification', updatedAt: listed.updatedAt,
+  });
+  assert.equal(hidden.moderationStatus, 'hidden');
+  assert(!(await listMemberReviews()).some(row => row.id === review.id));
+  assert((await listAdminReviews(0)).some(row => row.id === review.id && row.moderationStatus === 'hidden'));
+  await assert.rejects(moderateAdminReview(review.id, 'test-admin', {
+    status: 'visible', note: 'Stale edit', updatedAt: listed.updatedAt,
+  }), { status: 409 });
+  const restored = await moderateAdminReview(review.id, 'test-admin', {
+    status: 'visible', note: 'Verified genuine', updatedAt: hidden.updatedAt,
+  });
+  assert.equal(restored.moderationStatus, 'visible');
+  assert((await listMemberReviews()).some(row => row.id === review.id));
+  const history = await db.select().from(reports).where(eq(reports.reviewId, review.id));
+  assert.equal(history.length, 2);
+  assert(history.every(row => row.reviewerId === 'test-admin' && row.status === 'resolved'));
 });
 
 test('import accepts only review content and is idempotent for the authenticated owner', async () => {

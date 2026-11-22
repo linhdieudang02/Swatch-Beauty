@@ -5,7 +5,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { db, pool, authUser, authAccess, feedbackTable as feedback, appRoleBootstrapTable as grants } from '@workspace/db';
 import { SubmitFeedbackBody, UpdateAdminFeedbackBody } from '@workspace/api-zod';
 import { appPermissions } from './app-permissions';
-import { grantConfiguredOwner, verifiedOwnerEmail } from './owner-bootstrap';
+import { canBindLegacyOwner, grantConfiguredOwner, verifiedOwnerEmail } from './owner-bootstrap';
 import { adminOverview, cleanFeedback, listAdminFeedback, listMyFeedback, submitFeedback, updateFeedback } from './feedback';
 
 const run = randomUUID();
@@ -32,6 +32,15 @@ test('only explicit server-owned roles grant admin/developer and catalog capabil
   }
 });
 
+test('legacy owner binding requires the configured verified email and never binds another Clerk account', () => {
+  const account = { email: 'owner@example.com', emailVerified: true };
+  assert(canBindLegacyOwner('legacy-id', account, account.email));
+  assert(!canBindLegacyOwner('legacy-id', { ...account, emailVerified: false }, account.email));
+  assert(!canBindLegacyOwner('legacy-id', account, 'other@example.com'));
+  assert(!canBindLegacyOwner('legacy-id', account, ''));
+  assert(!canBindLegacyOwner('user_another-clerk-account', account, account.email));
+});
+
 test('initial owner grant requires a verified configured email and never re-grants revoked permissions', async () => {
   const email = `owner-${run}@example.com`;
   type User = Parameters<typeof grantConfiguredOwner>[0];
@@ -46,12 +55,21 @@ test('initial owner grant requires a verified configured email and never re-gran
   await Promise.all([grantConfiguredOwner(user, email), grantConfiguredOwner(user, email)]);
   [access] = await db.select().from(authAccess).where(eq(authAccess.userId, ownerId));
   assert(appPermissions(access).canAdmin);
-  assert(appPermissions(access).canDevelop);
+  assert.equal(appPermissions(access).canDevelop, process.env.SWATCH_ADMIN_ROLES !== 'admin');
   assert(appPermissions(access).roles.includes('catalog_reviewer'));
   await db.update(authAccess).set({ roles: [] }).where(eq(authAccess.userId, ownerId));
   await grantConfiguredOwner(user, email);
   [access] = await db.select().from(authAccess).where(eq(authAccess.userId, ownerId));
   assert(!appPermissions(access).canAdmin);
+  await grantConfiguredOwner(user, email, 'explicit-moderation-admin-grant');
+  [access] = await db.select().from(authAccess).where(eq(authAccess.userId, ownerId));
+  assert(appPermissions(access).canAdmin);
+  const ledger = await db.select().from(grants).where(eq(grants.userId, ownerId));
+  assert.equal(ledger.length, 2, 'A new explicit grant must preserve the previous grant ledger');
+  await db.update(authAccess).set({ roles: [] }).where(eq(authAccess.userId, ownerId));
+  await grantConfiguredOwner(user, email, 'explicit-moderation-admin-grant');
+  [access] = await db.select().from(authAccess).where(eq(authAccess.userId, ownerId));
+  assert(!appPermissions(access).canAdmin, 'Revocation must persist even for the new explicit grant');
 });
 
 test('feedback strips URL tokens and rejects blank content, remote page context and client-owned privileges', () => {

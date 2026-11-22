@@ -381,6 +381,24 @@ export interface MemberReviewDeleteResult {
   deleted: boolean;
 }
 
+export type AdminReviewUpdateStatus = typeof AdminReviewUpdateStatus[keyof typeof AdminReviewUpdateStatus];
+
+
+export const AdminReviewUpdateStatus = {
+  visible: 'visible',
+  hidden: 'hidden',
+} as const;
+
+export interface AdminReviewUpdate {
+  status: AdminReviewUpdateStatus;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  note: string;
+  updatedAt: string;
+}
+
 export type MemberReviewModerationStatus = typeof MemberReviewModerationStatus[keyof typeof MemberReviewModerationStatus];
 
 
@@ -403,6 +421,10 @@ export interface MemberReview {
   moderationNote?: string;
   createdAt: string;
 }
+
+export type AdminReview = MemberReview & {
+  updatedAt: string;
+};
 
 /**
  * @minLength 1
@@ -893,6 +915,13 @@ export interface ProductLinkPreview {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListAdminReviewsParams = {
+/**
+ * @minimum 0
+ */
+offset?: number;
+};
 
 export type ListAdminFeedbackParams = {
 status: ListAdminFeedbackStatus;

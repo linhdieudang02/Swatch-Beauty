@@ -95,6 +95,37 @@ paths:
         "401": { description: Sign in required }
         "403": { description: Admin or developer required }
         "503": { description: Overview unavailable }
+  /admin/reviews:
+    get:
+      operationId: listAdminReviews
+      summary: All reviews including hidden reviews, paginated for admins
+      parameters:
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Latest reviews, 50 per page
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AdminReview" } }
+        "403": { description: Admin required }
+  /admin/reviews/{id}:
+    patch:
+      operationId: moderateAdminReview
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminReviewUpdate" }
+      responses:
+        "200":
+          description: Updated review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminReview" }
+        "403": { description: Admin required }
+        "409": { description: "Review changed, reload before moderating" }
   /admin/feedback:
     get:
       operationId: listAdminFeedback
@@ -862,6 +893,21 @@ components:
       required: [deleted]
       properties:
         deleted: { type: boolean }
+    AdminReviewUpdate:
+      type: object
+      additionalProperties: false
+      required: [status, note, updatedAt]
+      properties:
+        status: { type: string, enum: [visible, hidden] }
+        note: { type: string, minLength: 1, maxLength: 2000 }
+        updatedAt: { type: string }
+    AdminReview:
+      allOf:
+        - $ref: "#/components/schemas/MemberReview"
+        - type: object
+          required: [updatedAt]
+          properties:
+            updatedAt: { type: string }
     MemberReview:
       type: object
       required: [id, authorId, authorName, authorAvatar, productId, rating, shade, tags, text, moderationStatus, createdAt]

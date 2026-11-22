@@ -26,6 +26,8 @@ import type {
 
 import type {
   AdminOverview,
+  AdminReview,
+  AdminReviewUpdate,
   ApiError,
   AppAccess,
   ApprovedPurchaseLink,
@@ -44,6 +46,7 @@ import type {
   GetProductReviewAccess200,
   HealthStatus,
   ListAdminFeedbackParams,
+  ListAdminReviewsParams,
   ListMembersParams,
   ListProductReportsParams,
   ListPurchaseLinkReviewsParams,
@@ -691,6 +694,197 @@ export function useGetAdminOverview<TData = Awaited<ReturnType<typeof getAdminOv
 
 
 
+
+export const getListAdminReviewsUrl = (params?: ListAdminReviewsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/reviews?${stringifiedParams}` : `/api/admin/reviews`
+}
+
+/**
+ * @summary All reviews including hidden reviews, paginated for admins
+ */
+export const listAdminReviews = async (params?: ListAdminReviewsParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminReview[]> => {
+
+  return customFetch<AdminReview[]>(getListAdminReviewsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminReviewsQueryKey = (params?: ListAdminReviewsParams,) => {
+    return [
+    `/api/admin/reviews`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminReviewsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminReviews>>, TError = ErrorType<void>>(params?: ListAdminReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminReviewsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminReviews>>> = ({ signal }) => listAdminReviews(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminReviews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminReviewsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminReviews>>>
+export type ListAdminReviewsQueryError = ErrorType<void>
+
+
+export function useListAdminReviews<TData = Awaited<ReturnType<typeof listAdminReviews>>, TError = ErrorType<void>>(
+ params: undefined |  ListAdminReviewsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReviews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminReviews<TData = Awaited<ReturnType<typeof listAdminReviews>>, TError = ErrorType<void>>(
+ params?: ListAdminReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReviews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminReviews<TData = Awaited<ReturnType<typeof listAdminReviews>>, TError = ErrorType<void>>(
+ params?: ListAdminReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary All reviews including hidden reviews, paginated for admins
+ */
+
+export function useListAdminReviews<TData = Awaited<ReturnType<typeof listAdminReviews>>, TError = ErrorType<void>>(
+ params?: ListAdminReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminReviewsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getModerateAdminReviewUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/reviews/${id}`
+}
+
+export const moderateAdminReview = async (id: string,
+    adminReviewUpdate: AdminReviewUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminReview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminReview>(getModerateAdminReviewUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminReviewUpdate)
+  }
+);}
+
+
+
+
+
+export const getModerateAdminReviewMutationKey = () => ['moderateAdminReview'] as const;
+
+export const getModerateAdminReviewMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moderateAdminReview>>, TError,ModerateAdminReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof moderateAdminReview>>, TError,ModerateAdminReviewMutationVariables, TContext> => {
+
+const mutationKey = getModerateAdminReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moderateAdminReview>>, ModerateAdminReviewMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  moderateAdminReview(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ModerateAdminReviewMutationResult = NonNullable<Awaited<ReturnType<typeof moderateAdminReview>>>
+    export type ModerateAdminReviewMutationBody = BodyType<AdminReviewUpdate>
+    export type ModerateAdminReviewMutationError = ErrorType<void>
+    export type ModerateAdminReviewMutationVariables = {id: string;data: BodyType<AdminReviewUpdate>}
+
+    export const useModerateAdminReview = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moderateAdminReview>>, TError,ModerateAdminReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof moderateAdminReview>>,
+        TError,
+        ModerateAdminReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getModerateAdminReviewMutationOptions(options), queryClient);
+    }
 
 export const getListAdminFeedbackUrl = (params: ListAdminFeedbackParams,) => {
   const normalizedParams = new URLSearchParams();

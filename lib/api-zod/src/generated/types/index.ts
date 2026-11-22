@@ -9,6 +9,9 @@
 export * from './adminOverview';
 export * from './adminOverviewApi';
 export * from './adminOverviewDatabase';
+export * from './adminReview';
+export * from './adminReviewUpdate';
+export * from './adminReviewUpdateStatus';
 export * from './apiError';
 export * from './appAccess';
 export * from './appAccessRolesItem';
@@ -46,6 +49,7 @@ export * from './getProductReviewAccess200';
 export * from './healthStatus';
 export * from './listAdminFeedbackParams';
 export * from './listAdminFeedbackStatus';
+export * from './listAdminReviewsParams';
 export * from './listMembersParams';
 export * from './listProductReportsParams';
 export * from './listProductReportsStatus';
