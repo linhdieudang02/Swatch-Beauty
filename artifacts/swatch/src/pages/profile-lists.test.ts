@@ -130,3 +130,28 @@ test('blocking is labeled separately from removing a follower and can be undone'
   assert.equal(unblock.props.children[1], 'Unblock');
   assert.deepEqual(blockedStates, [true]);
 });
+
+test('profile block control keeps the same block and unblock behavior', async () => {
+  const states: boolean[] = [];
+  const renderButton = (isBlocked: boolean) => ProfileMemberBlockButton({
+    person,
+    isBlocked,
+    isPending: false,
+    onToggle: () => { states.push(!isBlocked); },
+    testId: `button-profile-${isBlocked ? 'unblock' : 'block'}-${person.id}`,
+  });
+  const block = renderButton(false);
+
+  assert.equal(block.props['aria-label'], 'Block Avery Member');
+  assert.equal(block.props['data-testid'], 'button-profile-block-member-1');
+  await block.props.onClick({
+    preventDefault: () => {},
+    stopPropagation: () => {},
+  } as unknown as MouseEvent<HTMLButtonElement>);
+
+  const unblock = renderButton(true);
+  assert.equal(unblock.props['aria-label'], 'Unblock Avery Member');
+  assert.equal(unblock.props['data-testid'], 'button-profile-unblock-member-1');
+  assert.equal(unblock.props.disabled, false);
+  assert.deepEqual(states, [true]);
+});

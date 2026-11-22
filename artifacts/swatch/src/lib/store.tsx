@@ -411,6 +411,7 @@ function useStoreValue() {
     ...(memberSocial.data?.following ?? []).map(person => person.id),
   ]);
   const following = memberSocial.data?.following.map(person => person.id) ?? [];
+  const blockedMemberIds = memberSocial.data?.blocked.map(person => person.id) ?? [];
   const discoverUsers = [
     ...s.users,
     ...Object.values(userMap).filter(person => person.id !== ME_ID && !s.users.some(user => user.id === person.id)),
@@ -422,7 +423,7 @@ function useStoreValue() {
     reviewsError: sharedReviews.isError, reviewsLoading: sharedReviews.isPending, refreshReviews: sharedReviews.refetch,
     reviewImportError: importReviewsMutation.isError, retryReviewImport,
     reviewSyncError: saveReviewMutation.isError || deleteReviewMutation.isError,
-    isSharedProduct, me, userMap, productMap, stats, rank, actions, authMemberId, remoteMemberIds,
+    isSharedProduct, me, userMap, productMap, stats, rank, actions, authMemberId, remoteMemberIds, blockedMemberIds,
     myReview: (pid: string) => reviewList.find((r) => r.userId === ME_ID && r.productId === pid),
   };
 }

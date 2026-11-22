@@ -107,7 +107,7 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
 }
 
 function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; socialId?: string }) {
-  const { following, actions, boards, looks, reviews, productMap, userMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews, authMemberId, remoteMemberIds } = useStore();
+  const { following, blockedMemberIds, actions, boards, looks, reviews, productMap, userMap, reviewImportError, retryReviewImport, reviewsError, refreshReviews, authMemberId, remoteMemberIds } = useStore();
   const [, nav] = useLocation();
   const ui = useUI();
   const { t: tr } = useLanguage();
@@ -124,6 +124,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const [pendingBlockIds, setPendingBlockIds] = useState<Set<string>>(() => new Set());
   const pendingBlockIdsRef = useRef(new Set<string>());
   const socialMemberId = isMe ? authMemberId : socialId ?? (remoteMemberIds.has(user.id) ? user.id : undefined);
+  const isBlockedByViewer = blockedMemberIds.includes(user.id);
   const social = useGetMemberSocial(socialMemberId ?? '', {
     query: { enabled: !!socialMemberId, staleTime: 10_000, refetchOnMount: 'always', refetchOnWindowFocus: true },
   });
@@ -272,6 +273,15 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                   style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
                   {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
                 </button>}
+                {authMemberId && socialMemberId && user.id !== authMemberId && (
+                  <ProfileMemberBlockButton
+                    person={user}
+                    isBlocked={isBlockedByViewer}
+                    isPending={pendingBlockIds.has(user.id)}
+                    onToggle={() => toggleMemberBlock(user, isBlockedByViewer)}
+                    testId={`button-profile-${isBlockedByViewer ? 'unblock' : 'block'}-${user.id}`}
+                  />
+                )}
                 <ReportMemberButton memberId={user.id} memberName={profileName} />
               </>
             ) : null}

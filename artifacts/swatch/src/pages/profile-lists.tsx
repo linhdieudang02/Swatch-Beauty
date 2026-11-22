@@ -81,11 +81,13 @@ export function ProfileMemberBlockButton({
   isBlocked,
   isPending,
   onToggle,
+  testId,
 }: {
   person: ProfilePerson;
   isBlocked: boolean;
   isPending: boolean;
   onToggle: () => void | Promise<void>;
+  testId?: string;
 }) {
   const handleClick = async (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -101,7 +103,7 @@ export function ProfileMemberBlockButton({
       aria-busy={isPending}
       aria-label={`${isBlocked ? 'Unblock' : 'Block'} ${person.name}`}
       className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-current/25 px-3 text-[12px] font-semibold transition hover:bg-current/5 disabled:opacity-50"
-      data-testid={`button-profile-list-${isBlocked ? 'unblock' : 'block'}-${person.id}`}
+      data-testid={testId ?? `button-profile-list-${isBlocked ? 'unblock' : 'block'}-${person.id}`}
     >
       {isBlocked ? null : <Ban aria-hidden="true" className="h-3.5 w-3.5" />}
       {isBlocked ? 'Unblock' : 'Block'}
