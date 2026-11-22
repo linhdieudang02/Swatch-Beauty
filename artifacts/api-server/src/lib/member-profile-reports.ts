@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
-import { db, memberProfileReportsTable as reports, memberProfilesTable as profiles } from '@workspace/db';
+import {
+  db,
+  memberProfileReportNotificationsTable as notifications,
+  memberProfileReportsTable as reports,
+  memberProfilesTable as profiles,
+} from '@workspace/db';
 import type { MemberProfileReportInput } from '@workspace/api-zod';
 
 export type MemberProfileReportStatus = 'open' | 'resolved' | 'dismissed';
@@ -32,6 +37,7 @@ export async function submitMemberProfileReport(memberId: string, reporterId: st
     const [row] = await tx.insert(reports).values({
       id: randomUUID(), memberId, reporterId, reason: input.reason, details,
     }).returning();
+    await tx.insert(notifications).values({ reportId: row!.id });
     return { id: row!.id, status: row!.status as MemberProfileReportStatus };
   });
 }

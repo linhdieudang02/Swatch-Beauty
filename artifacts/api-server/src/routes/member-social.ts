@@ -171,7 +171,7 @@ router.post('/members/:memberId/reports', async (req, res): Promise<void> => {
   try {
     await saveMemberProfile(params.data.memberId);
     const receipt = await submitMemberProfileReport(params.data.memberId, reporterId, body.data);
-    await notifyMemberProfileReportReviewers();
+    await notifyMemberProfileReportReviewers(undefined, receipt.id);
     res.status(201).json(ReportMemberProfileResponse.parse(receipt));
   } catch (error) {
     if (error instanceof MemberNotFoundError) { res.status(404).json({ error: 'Member not found.' }); return; }

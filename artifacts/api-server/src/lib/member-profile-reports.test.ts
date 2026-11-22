@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 import {
-  authAccess, authUser, db, memberProfileReportsTable as reports, memberProfilesTable as profiles, pool,
+  authAccess, authUser, db, memberProfileReportNotificationsTable as notifications,
+  memberProfileReportsTable as reports, memberProfilesTable as profiles, pool,
 } from '@workspace/db';
 import {
   ListMemberProfileReportsResponse, ReportMemberProfileBody, ResolveMemberProfileReportBody,
@@ -108,30 +109,85 @@ test('notifications go only to verified reviewers and do not identify the report
     { userId: reviewerIds[3]!, roles: ['catalog_reviewer'] },
   ]);
 
+  const receipt = await submitMemberProfileReport(memberId, reporterId, {
+    reason: 'harassment', details: 'Private details must not be copied into the retry queue.',
+  });
+  reportIds.push(receipt.id);
   const delivered: Array<{ to: string; subject: string; text: string }> = [];
-  let attempts = 0;
+  const failedReviewerEmail = `${reviewerIds[0]}@notifications.example`;
   const fixtureRecipients = new Set([
-    `${reviewerIds[0]}@notifications.example`,
+    failedReviewerEmail,
     `${reviewerIds[1]}@notifications.example`,
   ]);
   const authorizedRecipients = await listMemberProfileReportNotificationRecipients();
-  assert(authorizedRecipients.includes(`${reviewerIds[0]}@notifications.example`));
-  assert(authorizedRecipients.includes(`${reviewerIds[1]}@notifications.example`));
-  assert(!authorizedRecipients.includes(`${reviewerIds[2]}@notifications.example`));
-  assert(!authorizedRecipients.includes(`${reviewerIds[3]}@notifications.example`));
+  assert(authorizedRecipients.some(recipient => recipient.email === failedReviewerEmail));
+  assert(authorizedRecipients.some(recipient => recipient.email === `${reviewerIds[1]}@notifications.example`));
+  assert(!authorizedRecipients.some(recipient => recipient.email === `${reviewerIds[2]}@notifications.example`));
+  assert(!authorizedRecipients.some(recipient => recipient.email === `${reviewerIds[3]}@notifications.example`));
 
   await notifyMemberProfileReportReviewers({
-    getRecipients: async () => authorizedRecipients.filter(email => fixtureRecipients.has(email)),
+    getRecipients: async () => (await listMemberProfileReportNotificationRecipients())
+      .filter(recipient => fixtureRecipients.has(recipient.email)),
     queueUrl: () => 'https://swatch.example/member-reports',
     send: async (to, message) => {
-      attempts += 1;
       delivered.push({ to, ...message });
-      if (attempts === 1) throw new Error('Simulated mail outage');
+      if (to === failedReviewerEmail) throw new Error('Simulated mail outage');
     },
-  });
+  }, receipt.id);
 
   assert.equal(delivered.length, fixtureRecipients.size);
   assert(delivered.every(email => email.text.includes('https://swatch.example/member-reports')));
   assert(delivered.every(email => !email.text.includes(reporterId)));
   assert(delivered.every(email => !email.text.includes('Repeated abusive messages')));
+
+  const [pending] = await db.select().from(notifications).where(eq(notifications.reportId, receipt.id));
+  assert.equal(pending?.status, 'pending');
+  assert.equal(pending?.attempts, 1);
+  assert.equal(pending?.sentReviewerIds.length, 1);
+  assert.equal(pending?.failureCode, 'provider_unavailable');
+
+  // A successful recipient is not emailed twice, and a reviewer who loses
+  // access before a retry is no longer an eligible recipient.
+  const deliveredBeforeRetry = delivered.length;
+  await db.delete(authAccess).where(eq(authAccess.userId, reviewerIds[0]!));
+  await db.update(notifications).set({ nextAttemptAt: new Date(0) })
+    .where(eq(notifications.reportId, receipt.id));
+  await notifyMemberProfileReportReviewers({
+    getRecipients: async () => (await listMemberProfileReportNotificationRecipients())
+      .filter(recipient => fixtureRecipients.has(recipient.email)),
+    queueUrl: () => 'https://swatch.example/member-reports',
+    send: async (to) => { delivered.push({ to, subject: '', text: '' }); },
+  }, receipt.id);
+  assert.equal(delivered.length, deliveredBeforeRetry);
+  const [retried] = await db.select().from(notifications).where(eq(notifications.reportId, receipt.id));
+  assert.equal(retried?.status, 'delivered');
+  assert.equal(retried?.sentReviewerIds.length, 1);
+  assert.equal(retried?.attempts, 1);
+  assert.equal((await db.select().from(reports).where(eq(reports.id, receipt.id))).length, 1);
+  await assert.rejects(
+    submitMemberProfileReport(memberId, reporterId, { reason: 'spam' }),
+    { status: 409 },
+  );
+});
+
+test('permanent alert failures are recorded without addresses or report details', async () => {
+  const receipt = await submitMemberProfileReport(memberId, `${reporterId}-permanent`, {
+    reason: 'other', details: 'Do not persist this detail in notification diagnostics.',
+  });
+  reportIds.push(receipt.id);
+  const address = `${reviewerIds[0]}@notifications.example`;
+  const permanentError = Object.assign(new Error('provider rejected'), { statusCode: 422 });
+
+  await notifyMemberProfileReportReviewers({
+    getRecipients: async () => [{ userId: reviewerIds[0]!, email: address }],
+    queueUrl: () => 'https://swatch.example/member-reports',
+    send: async () => { throw permanentError; },
+  }, receipt.id);
+
+  const [row] = await db.select().from(notifications).where(eq(notifications.reportId, receipt.id));
+  assert.equal(row?.status, 'permanent_failure');
+  assert.equal(row?.failureCode, 'provider_rejected');
+  const persisted = JSON.stringify(row);
+  assert(!persisted.includes(address));
+  assert(!persisted.includes('Do not persist this detail'));
 });

@@ -32,4 +32,5 @@ export * from './auth-verification';
 export * from './auth-access';
 export * from './member-social';
 export * from './member-profile-reports';
+export * from './member-profile-report-notifications';
 export * from './entries';
