@@ -24,10 +24,15 @@ const anonymousBlockerId = `anonymous-blocker-${run}`;
 const anonymousBlockedId = `anonymous-blocked-${run}`;
 const anonymousUnblockerId = `anonymous-unblocker-${run}`;
 const anonymousUnblockedId = `anonymous-unblocked-${run}`;
+const anonymousFollowerId = `anonymous-follower-${run}`;
+const anonymousFollowTargetId = `anonymous-follow-target-${run}`;
+const anonymousUnfollowerId = `anonymous-unfollower-${run}`;
+const anonymousUnfollowTargetId = `anonymous-unfollow-target-${run}`;
 const selfBlockerId = `self-blocker-${run}`;
 const memberIds = [
   blockerId, blockedId, viewerId, mutualCandidateId, mutualCommonId,
   anonymousBlockerId, anonymousBlockedId, anonymousUnblockerId, anonymousUnblockedId,
+  anonymousFollowerId, anonymousFollowTargetId, anonymousUnfollowerId, anonymousUnfollowTargetId,
   selfBlockerId,
 ];
 let server: Server;
@@ -151,6 +156,35 @@ test('anonymous block and unblock requests return 401 without changing block row
   assert.equal((await db.select().from(memberBlocksTable).where(and(
     eq(memberBlocksTable.blockerId, anonymousUnblockerId),
     eq(memberBlocksTable.blockedId, anonymousUnblockedId),
+  ))).length, 1);
+});
+
+test('anonymous follow and unfollow requests return 401 without changing follow rows', async () => {
+  await db.insert(memberFollowsTable).values({
+    followerId: anonymousUnfollowerId,
+    followedId: anonymousUnfollowTargetId,
+  });
+
+  const anonymousFollowResponse = await request(
+    `/members/${anonymousFollowTargetId}/follow`,
+    null,
+    'PUT',
+  );
+  assert.equal(anonymousFollowResponse.status, 401);
+  assert.deepEqual(await db.select().from(memberFollowsTable).where(and(
+    eq(memberFollowsTable.followerId, anonymousFollowerId),
+    eq(memberFollowsTable.followedId, anonymousFollowTargetId),
+  )), []);
+
+  const anonymousUnfollowResponse = await request(
+    `/members/${anonymousUnfollowTargetId}/follow`,
+    null,
+    'DELETE',
+  );
+  assert.equal(anonymousUnfollowResponse.status, 401);
+  assert.equal((await db.select().from(memberFollowsTable).where(and(
+    eq(memberFollowsTable.followerId, anonymousUnfollowerId),
+    eq(memberFollowsTable.followedId, anonymousUnfollowTargetId),
   ))).length, 1);
 });
 
