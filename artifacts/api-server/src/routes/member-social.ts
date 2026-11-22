@@ -2,12 +2,13 @@ import { Router, type IRouter } from 'express';
 import { clerkClient } from '@clerk/express';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
-  FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams, ListMembersResponse,
+  FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams,
   RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
   UnfollowMemberParams, UnfollowMemberResponse,
 } from '@workspace/api-zod';
 import { db, memberFollowsTable, memberProfilesTable } from '@workspace/db';
 import { getAuth } from '../middlewares/clerk-auth';
+import { createMemberDirectoryPage } from '../lib/member-directory';
 
 const router: IRouter = Router();
 
@@ -91,10 +92,7 @@ router.get('/members', async (req, res): Promise<void> => {
         handle: user.username?.trim() || `member${user.id.slice(-8).toLowerCase()}`,
         avatar: user.imageUrl || '',
       }));
-    const nextOffset = offset + result.data.length < result.totalCount
-      ? offset + result.data.length
-      : null;
-    res.json(ListMembersResponse.parse({ members, nextOffset }));
+    res.json(createMemberDirectoryPage(members, offset, result.data.length, result.totalCount));
   } catch (error) {
     req.log.error({ err: error }, 'Member directory could not be loaded');
     res.status(503).json({ error: 'The member directory is temporarily unavailable.' });

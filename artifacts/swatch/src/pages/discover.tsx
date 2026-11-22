@@ -13,7 +13,9 @@ import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components
 import { Localized, useLanguage } from '@/lib/i18n';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact, useUI } from '@/components/kit';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { listMembers, useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
+import { listMembers, useGetMemberSocial } from '@workspace/api-client-react';
+import { DirectoryMemberCard } from '@/components/directory-member-card';
+import { flattenMemberDirectoryPages, memberDirectoryParams } from '@/lib/member-directory';
 
 const TABS = ['For You', 'Products', 'Looks', 'Community boards', 'People'] as const;
 type Tab = (typeof TABS)[number];
@@ -77,7 +79,7 @@ export default function DiscoverPage() {
   const directorySearch = q.trim();
   const directory = useInfiniteQuery({
     queryKey: ['member-directory', directorySearch],
-    queryFn: ({ pageParam }) => listMembers({ q: directorySearch || undefined, offset: pageParam }),
+    queryFn: ({ pageParam }) => listMembers(memberDirectoryParams(directorySearch, pageParam)),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
     enabled: !!authMemberId && tab === 'People',
@@ -85,7 +87,7 @@ export default function DiscoverPage() {
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
   });
-  const directoryMembers = directory.data?.pages.flatMap((page) => page.members) ?? [];
+  const directoryMembers = flattenMemberDirectoryPages(directory.data?.pages);
   const NOTES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedNotes));
   const FAMILIES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => p.listingDetails?.fragranceFamily ?? []));
   const CONCERNS = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedConcerns));
@@ -257,18 +259,6 @@ export default function DiscoverPage() {
       </Sheet>
     </div>
     </Localized>
-  );
-}
-
-function DirectoryMemberCard({ member }: { member: MemberProfile }) {
-  return (
-    <Link href={`/u/${member.id}`} data-testid={`card-directory-member-${member.id}`} className="flex min-h-[88px] items-center gap-3 rounded-[16px] border border-espresso/10 bg-card p-4 transition hover:border-rose/60">
-      <Avatar user={member} size={48} />
-      <span className="min-w-0">
-        <span className="block truncate serif text-[18px] leading-tight" data-testid={`text-directory-member-name-${member.id}`}>{member.name}</span>
-        <span className="mt-1 block truncate text-[12px] text-cocoa" data-testid={`text-directory-member-handle-${member.id}`}>@{member.handle}</span>
-      </span>
-    </Link>
   );
 }
 

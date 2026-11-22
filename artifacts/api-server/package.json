@@ -7,6 +7,7 @@
     "catalog:enrich": "node ../../scripts/catalog-enrich.cjs",
     "test:auth": "node ../../scripts/tests/run-auth-tests.cjs",
     "test:catalog": "node ../../scripts/tests/run-product-catalog-tests.cjs",
+    "test:member-directory": "node ../../scripts/tests/run-member-directory-tests.cjs",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
