@@ -21,6 +21,8 @@ interface MemberDirectoryListOptions {
 interface MemberDirectoryHandlerDependencies {
   getViewerId: (req: Request) => string | null;
   getUserList: (options: MemberDirectoryListOptions) => Promise<{ data: MemberDirectoryUser[] }>;
+  getMutualFollowCounts?: (viewerId: string, memberIds: string[]) => Promise<Record<string, number>>;
+  onMutualFollowError?: (req: Request, error: unknown) => void;
   onError: (req: Request, error: unknown) => void;
 }
 
@@ -49,6 +51,8 @@ export function isInvalidMemberDirectoryCursorError(error: unknown): boolean {
 export function createMemberDirectoryHandler({
   getViewerId,
   getUserList,
+  getMutualFollowCounts,
+  onMutualFollowError,
   onError,
 }: MemberDirectoryHandlerDependencies): RequestHandler {
   return async (req, res): Promise<void> => {
@@ -82,8 +86,20 @@ export function createMemberDirectoryHandler({
           handle: user.username?.trim() || `member${user.id.slice(-8).toLowerCase()}`,
           avatar: user.imageUrl || '',
         }));
+      let mutualFollowCounts: Record<string, number> | null = null;
+      if (getMutualFollowCounts) {
+        try {
+          mutualFollowCounts = await getMutualFollowCounts(viewerId, members.map(member => member.id));
+        } catch (error) {
+          onMutualFollowError?.(req, error);
+        }
+      }
+      const membersWithMutualFollowCounts = members.map(member => ({
+        ...member,
+        mutualFollowCount: mutualFollowCounts ? mutualFollowCounts[member.id] ?? 0 : null,
+      }));
       const nextCursor = nextMemberDirectoryCursor(result.data.map(user => user.id), limit);
-      res.json(createMemberDirectoryPage(members, nextCursor));
+      res.json(createMemberDirectoryPage(membersWithMutualFollowCounts, nextCursor));
     } catch (error) {
       if (cursor && isInvalidMemberDirectoryCursorError(error)) {
         res.status(409).json({
@@ -99,7 +115,7 @@ export function createMemberDirectoryHandler({
 }
 
 export function createMemberDirectoryPage(
-  members: Array<{ id: string; name: string; handle: string; avatar: string }>,
+  members: Array<{ id: string; name: string; handle: string; avatar: string; mutualFollowCount: number | null }>,
   nextCursor: string | null,
 ) {
   return ListMembersResponse.parse({ members, nextCursor });

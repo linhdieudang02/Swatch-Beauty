@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import type { MemberProfile } from '@workspace/api-client-react';
+import type { DirectoryMember } from '@workspace/api-client-react';
 import { Avatar } from '@/components/kit';
 
 export function DirectoryMemberFollowButton({
@@ -9,7 +9,7 @@ export function DirectoryMemberFollowButton({
   isLoadingFollowState,
   onToggle,
 }: {
-  member: MemberProfile;
+  member: DirectoryMember;
   isFollowing: boolean;
   isPending: boolean;
   isLoadingFollowState: boolean;
@@ -39,12 +39,18 @@ export function DirectoryMemberCard({
   isLoadingFollowState,
   onToggleFollow,
 }: {
-  member: MemberProfile;
+  member: DirectoryMember;
   isFollowing: boolean;
   isPending: boolean;
   isLoadingFollowState: boolean;
   onToggleFollow: () => void;
 }) {
+  const mutualFollowLabel = member.mutualFollowCount === null
+    ? 'Shared follows unavailable'
+    : member.mutualFollowCount === 0
+      ? 'No people you both follow yet'
+      : `${member.mutualFollowCount} ${member.mutualFollowCount === 1 ? 'person' : 'people'} you both follow`;
+
   return (
     <div data-testid={`card-directory-member-${member.id}`} className="flex min-h-[88px] items-center gap-3 rounded-[16px] border border-espresso/10 bg-card p-4 transition hover:border-rose/60">
       <Link href={`/u/${member.id}`} data-testid={`link-directory-member-${member.id}`} className="flex min-w-0 flex-1 items-center gap-3">
@@ -52,6 +58,7 @@ export function DirectoryMemberCard({
         <span className="min-w-0">
           <span className="block truncate serif text-[18px] leading-tight" data-testid={`text-directory-member-name-${member.id}`}>{member.name}</span>
           <span className="mt-1 block truncate text-[12px] text-cocoa" data-testid={`text-directory-member-handle-${member.id}`}>@{member.handle}</span>
+          <span className="mt-1 block truncate text-[11px] text-cocoa" data-testid={`text-directory-member-mutual-follows-${member.id}`}>{mutualFollowLabel}</span>
         </span>
       </Link>
       <DirectoryMemberFollowButton

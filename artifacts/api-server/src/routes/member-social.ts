@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from 'express';
 import { clerkClient } from '@clerk/express';
-import { and, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import {
   BlockMemberParams, BlockMemberResponse, FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse,
   ListMemberProfileReportsQueryParams, ListMemberProfileReportsResponse, ReportMemberProfileBody, ReportMemberProfileParams,
@@ -32,6 +33,24 @@ function memberNotFound(error: unknown) {
   if (!error || typeof error !== 'object') return false;
   const details = error as { status?: number; statusCode?: number };
   return details.status === 404 || details.statusCode === 404;
+}
+
+async function getMutualFollowCounts(viewerId: string, memberIds: string[]): Promise<Record<string, number>> {
+  if (!memberIds.length) return {};
+  const viewerFollows = alias(memberFollowsTable, 'viewer_follows');
+  const candidateFollows = alias(memberFollowsTable, 'candidate_follows');
+  const sharedFollowRows = await db.select({
+    memberId: candidateFollows.followerId,
+    count: sql<number>`count(*)::int`,
+  }).from(candidateFollows)
+    .innerJoin(viewerFollows, and(
+      eq(viewerFollows.followerId, viewerId),
+      eq(viewerFollows.followedId, candidateFollows.followedId),
+    ))
+    .where(inArray(candidateFollows.followerId, memberIds))
+    .groupBy(candidateFollows.followerId);
+
+  return Object.fromEntries(sharedFollowRows.map(row => [row.memberId, row.count]));
 }
 
 async function saveMemberProfile(memberId: string) {
@@ -92,6 +111,8 @@ function sendProfileReportError(req: Request, res: Response, error: unknown) {
 router.get('/members', createMemberDirectoryHandler({
   getViewerId: req => getAuth(req).userId,
   getUserList: options => clerkClient.users.getUserList(options),
+  getMutualFollowCounts,
+  onMutualFollowError: (req, error) => req.log.warn({ err: error }, 'Member mutual follow counts could not be loaded'),
   onError: (req, error) => req.log.error({ err: error }, 'Member directory could not be loaded'),
 }));
 

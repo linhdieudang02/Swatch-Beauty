@@ -18,10 +18,13 @@ const run = randomUUID();
 const blockerId = `blocker-${run}`;
 const blockedId = `blocked-${run}`;
 const viewerId = `viewer-${run}`;
-const memberIds = [blockerId, blockedId, viewerId];
+const mutualCandidateId = `mutual-candidate-${run}`;
+const mutualCommonId = `mutual-common-${run}`;
+const memberIds = [blockerId, blockedId, viewerId, mutualCandidateId, mutualCommonId];
 let server: Server;
 let baseUrl: string;
 let originalGetUser: PropertyDescriptor | undefined;
+let originalGetUserList: PropertyDescriptor | undefined;
 
 const app = express();
 app.use(express.json());
@@ -29,6 +32,7 @@ app.use(memberSocialRouter);
 
 before(async () => {
   originalGetUser = Object.getOwnPropertyDescriptor(clerkClient.users, 'getUser');
+  originalGetUserList = Object.getOwnPropertyDescriptor(clerkClient.users, 'getUserList');
   Object.defineProperty(clerkClient.users, 'getUser', {
     configurable: true,
     value: async (id: string) => ({
@@ -63,6 +67,8 @@ after(async () => {
   await db.delete(memberProfilesTable).where(inArray(memberProfilesTable.id, memberIds));
   if (originalGetUser) Object.defineProperty(clerkClient.users, 'getUser', originalGetUser);
   else delete (clerkClient.users as unknown as Record<string, unknown>).getUser;
+  if (originalGetUserList) Object.defineProperty(clerkClient.users, 'getUserList', originalGetUserList);
+  else delete (clerkClient.users as unknown as Record<string, unknown>).getUserList;
   await pool.end();
 });
 
@@ -132,4 +138,42 @@ test('only the profile owner can change their block list, and only they can read
   assert.equal(viewerSocialResponse.status, 200);
   const viewerSocial = await viewerSocialResponse.json() as { blocked: Array<{ id: string }> };
   assert.deepEqual(viewerSocial.blocked, []);
+});
+
+test('directory returns only each signed-in viewer’s mutual-follow count', async () => {
+  await db.insert(memberFollowsTable).values([
+    { followerId: blockerId, followedId: mutualCommonId },
+    { followerId: mutualCandidateId, followedId: mutualCommonId },
+  ]);
+  Object.defineProperty(clerkClient.users, 'getUserList', {
+    configurable: true,
+    value: async () => ({
+      data: memberIds.map(id => ({
+        id,
+        firstName: 'Test',
+        lastName: 'Member',
+        username: `member-${id.slice(-8)}`,
+        imageUrl: '',
+        banned: false,
+      })),
+    }),
+  });
+
+  const viewerResponse = await request('/members', blockerId);
+  assert.equal(viewerResponse.status, 200);
+  const viewerBody = await viewerResponse.json() as {
+    members: Array<{ id: string; mutualFollowCount: number | null; [key: string]: unknown }>;
+  };
+  const viewerCandidate = viewerBody.members.find(member => member.id === mutualCandidateId);
+  assert.equal(viewerCandidate?.mutualFollowCount, 1);
+  assert.deepEqual(Object.keys(viewerCandidate ?? {}).sort(), [
+    'avatar', 'handle', 'id', 'mutualFollowCount', 'name',
+  ]);
+
+  const otherViewerResponse = await request('/members', blockedId);
+  assert.equal(otherViewerResponse.status, 200);
+  const otherViewerBody = await otherViewerResponse.json() as {
+    members: Array<{ id: string; mutualFollowCount: number | null }>;
+  };
+  assert.equal(otherViewerBody.members.find(member => member.id === mutualCandidateId)?.mutualFollowCount, 0);
 });

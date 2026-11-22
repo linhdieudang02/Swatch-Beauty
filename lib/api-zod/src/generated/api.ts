@@ -840,6 +840,8 @@ export const ListMembersQueryParams = zod.object({
   "cursor": zod.coerce.string().min(1).max(listMembersQueryCursorMax).optional().describe('Pass the previous response\'s nextCursor unchanged. The cursor user must still exist.')
 })
 
+export const listMembersResponseMembersItemMutualFollowCountMin = 0;
+
 export const listMembersResponseNextCursorMax = 200;
 
 
@@ -849,7 +851,8 @@ export const ListMembersResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "handle": zod.string(),
-  "avatar": zod.string()
+  "avatar": zod.string(),
+  "mutualFollowCount": zod.number().int().min(listMembersResponseMembersItemMutualFollowCountMin).nullable().describe('Number of accounts followed by both this member and the signed-in viewer, or null when unavailable.')
 })),
   "nextCursor": zod.string().min(1).max(listMembersResponseNextCursorMax).nullable().describe('Cursor for the next provider page, or null when the listing is complete.')
 })

@@ -7,3 +7,4 @@
 - [Clerk member-list cursors](clerk-member-list-cursors.md) — user-list cursors require created-at ordering and an extant cursor user; new signups need a fresh listing.
 - [Admin grant history](admin-grant-history.md) — explicit new grants must preserve older grant records and must not silently restore revoked permissions.
 - [Clerk route-test identity](clerk-route-test-identity.md) — substitute the auth adapter in route tests; Clerk rejects unbranded request auth mocks.
+- [Mutual-follow count semantics](mutual-follow-count-semantics.md) — count shared accounts both members follow; return only the viewer-scoped aggregate.

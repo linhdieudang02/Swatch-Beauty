@@ -110,6 +110,11 @@ test('member directory only treats cursor-specific Clerk errors as invalid curso
 test('member directory excludes the viewer and banned accounts and returns only public fields', async () => {
   const handler = createMemberDirectoryHandler({
     getViewerId: req => (req as Request & { userId: string | null }).userId,
+    getMutualFollowCounts: async (viewerId, memberIds) => {
+      assert.equal(viewerId, 'viewer');
+      assert.deepEqual(memberIds, ['public-1']);
+      return { 'public-1': 2 };
+    },
     getUserList: async () => ({
       data: [
         { id: 'viewer', firstName: 'Current', lastName: 'Member', banned: false },
@@ -139,11 +144,41 @@ test('member directory excludes the viewer and banned accounts and returns only 
       name: 'Avery Member',
       handle: 'avery',
       avatar: 'https://example.com/avatar.png',
+      mutualFollowCount: 2,
     }],
     nextCursor: null,
   });
   const body = response.body as { members: Array<Record<string, unknown>> };
-  assert.deepEqual(Object.keys(body.members[0] ?? {}).sort(), ['avatar', 'handle', 'id', 'name']);
+  assert.deepEqual(Object.keys(body.members[0] ?? {}).sort(), ['avatar', 'handle', 'id', 'mutualFollowCount', 'name']);
+});
+
+test('member directory keeps browsing available and marks mutual counts unavailable when follow data fails', async () => {
+  let logged = false;
+  const handler = createMemberDirectoryHandler({
+    getViewerId: req => (req as Request & { userId: string | null }).userId,
+    getUserList: async () => ({
+      data: [{ id: 'public-1', firstName: 'Avery', username: 'avery', banned: false }],
+    }),
+    getMutualFollowCounts: async () => { throw new Error('follow store unavailable'); },
+    onMutualFollowError: () => { logged = true; },
+    onError: () => assert.fail('directory browsing should remain available'),
+  });
+  const response = mockResponse();
+
+  await handler(mockRequest('viewer'), response.response, () => {});
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.body, {
+    members: [{
+      id: 'public-1',
+      name: 'Avery',
+      handle: 'avery',
+      avatar: '',
+      mutualFollowCount: null,
+    }],
+    nextCursor: null,
+  });
+  assert.equal(logged, true);
 });
 
 test('member directory advances from the last provider result on a full page', () => {
@@ -233,7 +268,7 @@ test('member directory stops when the provider returns fewer results than the pa
 
 test('API directory response includes the provider cursor for the next page', () => {
   const page = createMemberDirectoryPage(
-    [{ id: 'member-1', name: 'Avery Member', handle: 'avery', avatar: '' }],
+    [{ id: 'member-1', name: 'Avery Member', handle: 'avery', avatar: '', mutualFollowCount: 0 }],
     'clerk-user-100',
   );
   assert.equal(page.nextCursor, 'clerk-user-100');
@@ -242,7 +277,7 @@ test('API directory response includes the provider cursor for the next page', ()
 
 test('API directory response returns a null cursor on the final page', () => {
   const page = createMemberDirectoryPage(
-    [{ id: 'member-245', name: 'Last Member', handle: 'last', avatar: '' }],
+    [{ id: 'member-245', name: 'Last Member', handle: 'last', avatar: '', mutualFollowCount: null }],
     null,
   );
   assert.equal(page.nextCursor, null);

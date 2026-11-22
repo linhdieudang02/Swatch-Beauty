@@ -38,6 +38,7 @@ export * from './catalogRetailer';
 export * from './catalogRetailerKind';
 export * from './catalogShade';
 export * from './catalogSkincareDetails';
+export * from './directoryMember';
 export * from './feedbackInput';
 export * from './feedbackInputKind';
 export * from './feedbackItem';

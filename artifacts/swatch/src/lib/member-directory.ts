@@ -1,4 +1,4 @@
-import type { MemberDirectoryPage, MemberProfile } from '@workspace/api-client-react';
+import type { DirectoryMember, MemberDirectoryPage } from '@workspace/api-client-react';
 
 export function isInvalidMemberDirectoryCursorError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -12,7 +12,7 @@ export function memberDirectoryParams(search: string, cursor: string | undefined
   return { ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) };
 }
 
-export function flattenMemberDirectoryPages(pages: MemberDirectoryPage[] | undefined): MemberProfile[] {
+export function flattenMemberDirectoryPages(pages: MemberDirectoryPage[] | undefined): DirectoryMember[] {
   const seen = new Set<string>();
   return pages?.flatMap((page) => page.members).filter((member) => {
     if (seen.has(member.id)) return false;

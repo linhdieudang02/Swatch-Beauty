@@ -1133,12 +1133,25 @@ components:
       properties:
         members:
           type: array
-          items: { $ref: "#/components/schemas/MemberProfile" }
+          items: { $ref: "#/components/schemas/DirectoryMember" }
         nextCursor:
           type: ["string", "null"]
           minLength: 1
           maxLength: 200
           description: Cursor for the next provider page, or null when the listing is complete.
+    DirectoryMember:
+      type: object
+      additionalProperties: false
+      required: [id, name, handle, avatar, mutualFollowCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        handle: { type: string }
+        avatar: { type: string }
+        mutualFollowCount:
+          type: ["integer", "null"]
+          minimum: 0
+          description: Number of accounts followed by both this member and the signed-in viewer, or null when unavailable.
     MemberSocial:
       type: object
       required: [profile, followers, following, blocked, isFollowing]

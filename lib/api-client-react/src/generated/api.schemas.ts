@@ -498,8 +498,21 @@ export interface MemberProfile {
   avatar: string;
 }
 
+export interface DirectoryMember {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  /**
+     * Number of accounts followed by both this member and the signed-in viewer, or null when unavailable.
+     * @minimum 0
+     * @nullable
+     */
+  mutualFollowCount: number | null;
+}
+
 export interface MemberDirectoryPage {
-  members: MemberProfile[];
+  members: DirectoryMember[];
   /**
      * Cursor for the next provider page, or null when the listing is complete.
      * @minLength 1

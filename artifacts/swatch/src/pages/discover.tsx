@@ -79,7 +79,7 @@ export default function DiscoverPage() {
   const [pendingDirectoryFollows, setPendingDirectoryFollows] = useState<Set<string>>(() => new Set());
   const [dom, setDom] = useState<DomainFilter>('all');
   const directorySearch = q.trim();
-  const directoryQueryKey = ['member-directory', directorySearch] as const;
+  const directoryQueryKey = ['member-directory', authMemberId, directorySearch] as const;
   const queryClient = useQueryClient();
   const directory = useInfiniteQuery({
     queryKey: directoryQueryKey,
@@ -100,6 +100,7 @@ export default function DiscoverPage() {
     setPendingDirectoryFollows((current) => new Set(current).add(memberId));
     try {
       await actions.toggleFollow(memberId, isFollowing);
+      await queryClient.invalidateQueries({ queryKey: ['member-directory', authMemberId] });
     } catch {
       ui.toast('Could not update follow', 'Please retry in a moment');
     } finally {

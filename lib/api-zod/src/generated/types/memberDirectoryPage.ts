@@ -5,10 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { MemberProfile } from './memberProfile';
+import type { DirectoryMember } from './directoryMember';
 
 export interface MemberDirectoryPage {
-  members: MemberProfile[];
+  members: DirectoryMember[];
   /**
      * Cursor for the next provider page, or null when the listing is complete.
      * @minLength 1
