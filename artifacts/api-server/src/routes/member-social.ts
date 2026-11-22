@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response } from 'express';
 import { clerkClient } from '@clerk/express';
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import {
-  BlockMemberParams, BlockMemberResponse, FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams,
+  BlockMemberParams, BlockMemberResponse, FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse,
   ListMemberProfileReportsQueryParams, ListMemberProfileReportsResponse, ReportMemberProfileBody, ReportMemberProfileParams,
   ReportMemberProfileResponse, RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
   ResolveMemberProfileReportBody, ResolveMemberProfileReportParams, ResolveMemberProfileReportResponse,
@@ -10,7 +10,7 @@ import {
 } from '@workspace/api-zod';
 import { db, memberBlocksTable, memberFollowsTable, memberProfilesTable } from '@workspace/db';
 import { getAuth } from '../middlewares/clerk-auth';
-import { createMemberDirectoryPage, nextMemberDirectoryCursor } from '../lib/member-directory';
+import { createMemberDirectoryHandler } from '../lib/member-directory';
 import { listMemberProfileReports, MemberProfileReportError, resolveMemberProfileReport, submitMemberProfileReport } from '../lib/member-profile-reports';
 import { requireCatalogReviewer } from './product-reports';
 
@@ -88,36 +88,11 @@ function sendProfileReportError(req: Request, res: Response, error: unknown) {
   res.status(503).json({ error: 'The report service is temporarily unavailable. Please retry.' });
 }
 
-router.get('/members', async (req, res): Promise<void> => {
-  const viewerId = getAuth(req).userId;
-  if (!viewerId) { res.status(401).json({ error: 'Sign in to discover members.' }); return; }
-  const query = ListMembersQueryParams.safeParse(req.query);
-  if (!query.success) { res.status(400).json({ error: 'Enter a shorter search.' }); return; }
-  try {
-    const search = query.data.q?.trim();
-    const cursor = query.data.cursor;
-    const limit = 100;
-    const result = await clerkClient.users.getUserList({
-      limit,
-      orderBy: '-created_at',
-      ...(cursor ? { startingAfter: cursor } : {}),
-      ...(search ? { query: search } : {}),
-    });
-    const members = result.data
-      .filter(user => user.id !== viewerId && !user.banned)
-      .map(user => ({
-        id: user.id,
-        name: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.username || 'Swatch member',
-        handle: user.username?.trim() || `member${user.id.slice(-8).toLowerCase()}`,
-        avatar: user.imageUrl || '',
-      }));
-    const nextCursor = nextMemberDirectoryCursor(result.data.map(user => user.id), limit);
-    res.json(createMemberDirectoryPage(members, nextCursor));
-  } catch (error) {
-    req.log.error({ err: error }, 'Member directory could not be loaded');
-    res.status(503).json({ error: 'The member directory is temporarily unavailable.' });
-  }
-});
+router.get('/members', createMemberDirectoryHandler({
+  getViewerId: req => getAuth(req).userId,
+  getUserList: options => clerkClient.users.getUserList(options),
+  onError: (req, error) => req.log.error({ err: error }, 'Member directory could not be loaded'),
+}));
 
 router.get('/members/:memberId/social', async (req, res): Promise<void> => {
   const params = GetMemberSocialParams.safeParse(req.params);

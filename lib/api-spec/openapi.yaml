@@ -1026,6 +1026,7 @@ components:
       maxLength: 200
     MemberProfile:
       type: object
+      additionalProperties: false
       required: [id, name, handle, avatar]
       properties:
         id: { type: string }
