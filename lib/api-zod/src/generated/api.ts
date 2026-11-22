@@ -535,6 +535,25 @@ export const GetMemberSocialResponse = zod.object({
 
 
 /**
+ * @summary Remove a follower from the signed-in member's followers
+ */
+export const removeMemberFollowerPathMemberIdMax = 200;
+
+export const removeMemberFollowerPathFollowerIdMax = 200;
+
+
+
+export const RemoveMemberFollowerParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(removeMemberFollowerPathMemberIdMax),
+  "followerId": zod.coerce.string().min(1).max(removeMemberFollowerPathFollowerIdMax)
+})
+
+export const RemoveMemberFollowerResponse = zod.object({
+  "removed": zod.boolean()
+})
+
+
+/**
  * @summary Search public member profiles as a signed-in member
  */
 export const listMembersQueryQMax = 100;

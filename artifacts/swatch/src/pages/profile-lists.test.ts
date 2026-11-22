@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MouseEvent } from 'react';
-import { ProfileMemberFollowButton, type ProfilePerson } from './profile-lists.tsx';
+import { ProfileMemberFollowButton, ProfileMemberRemoveFollowerButton, type ProfilePerson } from './profile-lists.tsx';
 
 const person: ProfilePerson = {
   id: 'member-1',
@@ -49,3 +49,27 @@ for (const list of ['followers', 'following'] as const) {
     });
   }
 }
+
+test('remove follower is a separate action that stays on the current list', async () => {
+  let removals = 0;
+  let preventedDefault = false;
+  let stoppedPropagation = false;
+  const button = ProfileMemberRemoveFollowerButton({
+    person,
+    isPending: false,
+    onRemove: () => { removals += 1; },
+  });
+
+  assert.equal(button.props['aria-label'], 'Remove Avery Member as a follower');
+  assert.equal(button.props['data-testid'], 'button-profile-list-remove-follower-member-1');
+  assert.equal(button.props.children[1], 'Remove');
+
+  await button.props.onClick({
+    preventDefault: () => { preventedDefault = true; },
+    stopPropagation: () => { stoppedPropagation = true; },
+  } as unknown as MouseEvent<HTMLButtonElement>);
+
+  assert.equal(removals, 1);
+  assert.equal(preventedDefault, true);
+  assert.equal(stoppedPropagation, true);
+});

@@ -1,4 +1,5 @@
 import React, { type MouseEvent, type ReactNode } from 'react';
+import { UserMinus } from 'lucide-react';
 import type { Product, Review, User } from '@/lib/data';
 
 export type ProfileList = 'followers' | 'following' | 'rated';
@@ -40,6 +41,36 @@ export function ProfileMemberFollowButton({
       data-profile-list={list}
     >
       {isFollowing ? 'Following' : 'Follow'}
+    </button>
+  );
+}
+
+export function ProfileMemberRemoveFollowerButton({
+  person,
+  isPending,
+  onRemove,
+}: {
+  person: ProfilePerson;
+  isPending: boolean;
+  onRemove: () => void | Promise<void>;
+}) {
+  const handleClick = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    await onRemove();
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => void handleClick(event)}
+      disabled={isPending}
+      aria-label={`Remove ${person.name} as a follower`}
+      className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-current/25 px-3 text-[12px] font-semibold transition hover:bg-current/5 disabled:opacity-50"
+      data-testid={`button-profile-list-remove-follower-${person.id}`}
+    >
+      <UserMinus aria-hidden="true" className="h-3.5 w-3.5" />
+      Remove
     </button>
   );
 }

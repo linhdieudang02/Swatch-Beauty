@@ -8,7 +8,7 @@ import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
-import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useSaveReview, useUnfollowMember, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
+import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useRemoveMemberFollower, useSaveReview, useUnfollowMember, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
 
@@ -106,6 +106,7 @@ function useStoreValue() {
   });
   const followMember = useFollowMember();
   const unfollowMember = useUnfollowMember();
+  const removeMemberFollower = useRemoveMemberFollower();
   const sharedReviews = useListReviews({ query: { staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true, retry: 1 } });
   const saveReviewMutation = useSaveReview();
   const deleteReviewMutation = useDeleteMyReview();
@@ -323,6 +324,15 @@ function useStoreValue() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(authMemberId) }),
         queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(id) }),
+      ]);
+    },
+    async removeFollower(followerId: string) {
+      if (!isSignedIn || !authMemberId) { navigate('/sign-in'); throw new Error('Sign in before removing followers.'); }
+      if (followerId === authMemberId) return;
+      await removeMemberFollower.mutateAsync({ memberId: authMemberId, followerId });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(authMemberId) }),
+        queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(followerId) }),
       ]);
     },
     updateMe(patch: Partial<User>) { patchMe((u) => ({ ...u, ...patch })); },

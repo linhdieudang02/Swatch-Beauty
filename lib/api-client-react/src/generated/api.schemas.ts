@@ -437,6 +437,10 @@ export interface MemberFollowResult {
   following: boolean;
 }
 
+export interface MemberFollowerRemovalResult {
+  removed: boolean;
+}
+
 export interface MemberReviewReportInput {
   /** @maxLength 1000 */
   details?: string;

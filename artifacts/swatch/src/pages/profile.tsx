@@ -14,7 +14,7 @@ import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
-import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberFollowButton, ProfileMemberListContent, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
+import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberFollowButton, ProfileMemberListContent, ProfileMemberRemoveFollowerButton, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 
@@ -116,6 +116,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const [openList, setOpenList] = useState<ProfileList | null>(null);
   const [listSearch, setListSearch] = useState('');
   const [pendingListFollowIds, setPendingListFollowIds] = useState<Set<string>>(() => new Set());
+  const [pendingRemoveFollowerIds, setPendingRemoveFollowerIds] = useState<Set<string>>(() => new Set());
   const socialMemberId = isMe ? authMemberId : socialId ?? (remoteMemberIds.has(user.id) ? user.id : undefined);
   const social = useGetMemberSocial(socialMemberId ?? '', {
     query: { enabled: !!socialMemberId, staleTime: 10_000, refetchOnMount: 'always', refetchOnWindowFocus: true },
@@ -166,6 +167,22 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
       ui.toast('Could not update follow', 'Please retry in a moment');
     } finally {
       setPendingListFollowIds((pending) => {
+        const next = new Set(pending);
+        next.delete(person.id);
+        return next;
+      });
+    }
+  };
+  const removeFollower = async (person: ProfilePerson) => {
+    if (pendingRemoveFollowerIds.has(person.id)) return;
+    setPendingRemoveFollowerIds((pending) => new Set(pending).add(person.id));
+    try {
+      await actions.removeFollower(person.id);
+      ui.toast(`Removed ${person.name.split(' ')[0]} as a follower`);
+    } catch {
+      ui.toast('Could not remove follower', 'Please retry in a moment');
+    } finally {
+      setPendingRemoveFollowerIds((pending) => {
         const next = new Set(pending);
         next.delete(person.id);
         return next;
@@ -412,13 +429,22 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                     <span aria-hidden className="text-lg opacity-40">›</span>
                   </Link>
                   {socialMemberId && social.data && person.id !== ME_ID && person.id !== authMemberId && (
-                    <ProfileMemberFollowButton
-                      list={openList === 'following' ? 'following' : 'followers'}
-                      person={person}
-                      isFollowing={following.includes(person.id)}
-                      isPending={pendingListFollowIds.has(person.id)}
-                      onToggle={() => toggleListFollow(person)}
-                    />
+                    <>
+                      <ProfileMemberFollowButton
+                        list={openList === 'following' ? 'following' : 'followers'}
+                        person={person}
+                        isFollowing={following.includes(person.id)}
+                        isPending={pendingListFollowIds.has(person.id)}
+                        onToggle={() => toggleListFollow(person)}
+                      />
+                      {isMe && openList === 'followers' && socialMemberId === authMemberId && (
+                        <ProfileMemberRemoveFollowerButton
+                          person={person}
+                          isPending={pendingRemoveFollowerIds.has(person.id)}
+                          onRemove={() => removeFollower(person)}
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               ))}

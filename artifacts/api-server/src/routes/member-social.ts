@@ -3,6 +3,7 @@ import { clerkClient } from '@clerk/express';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
   FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams, ListMembersResponse,
+  RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
   UnfollowMemberParams, UnfollowMemberResponse,
 } from '@workspace/api-zod';
 import { db, memberFollowsTable, memberProfilesTable } from '@workspace/db';
@@ -172,6 +173,27 @@ router.delete('/members/:memberId/follow', async (req, res): Promise<void> => {
   } catch (error) {
     req.log.error({ err: error }, 'Member follow could not be removed');
     res.status(503).json({ error: 'The follow could not be removed. Please retry.' });
+  }
+});
+
+router.delete('/members/:memberId/followers/:followerId', async (req, res): Promise<void> => {
+  const ownerId = getAuth(req).userId;
+  if (!ownerId) { res.status(401).json({ error: 'Sign in to remove followers.' }); return; }
+  const params = RemoveMemberFollowerParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: 'Choose valid member accounts.' }); return; }
+  if (params.data.memberId !== ownerId) {
+    res.status(403).json({ error: 'You can only remove followers from your own profile.' });
+    return;
+  }
+  try {
+    await db.delete(memberFollowsTable).where(and(
+      eq(memberFollowsTable.followerId, params.data.followerId),
+      eq(memberFollowsTable.followedId, ownerId),
+    ));
+    res.json(RemoveMemberFollowerResponse.parse({ removed: true }));
+  } catch (error) {
+    req.log.error({ err: error }, 'Member follower could not be removed');
+    res.status(503).json({ error: 'The follower could not be removed. Please retry.' });
   }
 });
 

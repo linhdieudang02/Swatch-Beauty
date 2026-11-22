@@ -286,6 +286,23 @@ paths:
               schema: { $ref: "#/components/schemas/MemberSocial" }
         "404": { description: Member not found }
         "503": { description: Social data unavailable }
+  /members/{memberId}/followers/{followerId}:
+    delete:
+      operationId: removeMemberFollower
+      summary: Remove a follower from the signed-in member's followers
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+        - { name: followerId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+      responses:
+        "200":
+          description: Follower relationship removed when it existed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberFollowerRemovalResult" }
+        "400": { description: Invalid member identifiers }
+        "401": { description: Sign in required }
+        "403": { description: Can only remove followers from your own profile }
+        "503": { description: Social data unavailable }
   /members:
     get:
       operationId: listMembers
@@ -893,6 +910,11 @@ components:
       required: [following]
       properties:
         following: { type: boolean }
+    MemberFollowerRemovalResult:
+      type: object
+      required: [removed]
+      properties:
+        removed: { type: boolean }
     MemberReviewReportInput:
       type: object
       additionalProperties: false

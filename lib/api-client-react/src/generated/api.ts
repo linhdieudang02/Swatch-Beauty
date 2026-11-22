@@ -50,6 +50,7 @@ import type {
   ListReviewReportsParams,
   MemberDirectoryPage,
   MemberFollowResult,
+  MemberFollowerRemovalResult,
   MemberId,
   MemberReview,
   MemberReviewDeleteResult,
@@ -1753,6 +1754,82 @@ export function useGetMemberSocial<TData = Awaited<ReturnType<typeof getMemberSo
 
 
 
+
+export const getRemoveMemberFollowerUrl = (memberId: MemberId,
+    followerId: MemberId,) => {
+
+
+
+
+  return `/api/members/${memberId}/followers/${followerId}`
+}
+
+/**
+ * @summary Remove a follower from the signed-in member's followers
+ */
+export const removeMemberFollower = async (memberId: MemberId,
+    followerId: MemberId, options?: Parameters<typeof customFetch>[1]): Promise<MemberFollowerRemovalResult> => {
+
+  return customFetch<MemberFollowerRemovalResult>(getRemoveMemberFollowerUrl(memberId,followerId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveMemberFollowerMutationKey = () => ['removeMemberFollower'] as const;
+
+export const getRemoveMemberFollowerMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMemberFollower>>, TError,RemoveMemberFollowerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeMemberFollower>>, TError,RemoveMemberFollowerMutationVariables, TContext> => {
+
+const mutationKey = getRemoveMemberFollowerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeMemberFollower>>, RemoveMemberFollowerMutationVariables> = (props) => {
+          const {memberId,followerId} = props ?? {};
+
+          return  removeMemberFollower(memberId,followerId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveMemberFollowerMutationResult = NonNullable<Awaited<ReturnType<typeof removeMemberFollower>>>
+
+    export type RemoveMemberFollowerMutationError = ErrorType<void>
+    export type RemoveMemberFollowerMutationVariables = {memberId: MemberId;followerId: MemberId}
+
+    /**
+ * @summary Remove a follower from the signed-in member's followers
+ */
+export const useRemoveMemberFollower = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMemberFollower>>, TError,RemoveMemberFollowerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeMemberFollower>>,
+        TError,
+        RemoveMemberFollowerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveMemberFollowerMutationOptions(options), queryClient);
+    }
 
 export const getListMembersUrl = (params?: ListMembersParams,) => {
   const normalizedParams = new URLSearchParams();
