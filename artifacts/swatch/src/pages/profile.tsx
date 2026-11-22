@@ -14,7 +14,7 @@ import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
-import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberBlockButton, ProfileMemberFollowButton, ProfileMemberListContent, ProfileMemberRemoveFollowerButton, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
+import { canShowProfileMemberBlockButton, filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberBlockButton, ProfileMemberFollowButton, ProfileMemberListContent, ProfileMemberRemoveFollowerButton, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
 import { ReportMemberButton } from '@/components/report-member';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
@@ -127,6 +127,11 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const isBlockedByViewer = blockedMemberIds.includes(user.id);
   const social = useGetMemberSocial(socialMemberId ?? '', {
     query: { enabled: !!socialMemberId, staleTime: 10_000, refetchOnMount: 'always', refetchOnWindowFocus: true },
+  });
+  const canBlockProfile = canShowProfileMemberBlockButton({
+    viewerMemberId: authMemberId,
+    targetMemberId: user.id,
+    confirmedMemberId: social.data?.profile.id,
   });
   const profileName = social.data?.profile.name ?? user.name;
   const profileHandle = social.data?.profile.handle ?? user.handle;
@@ -273,7 +278,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                   style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
                   {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
                 </button>}
-                {authMemberId && socialMemberId && user.id !== authMemberId && (
+                {canBlockProfile && (
                   <ProfileMemberBlockButton
                     person={user}
                     isBlocked={isBlockedByViewer}

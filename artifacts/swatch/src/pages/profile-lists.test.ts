@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MouseEvent } from 'react';
-import { ProfileMemberBlockButton, ProfileMemberFollowButton, ProfileMemberRemoveFollowerButton, type ProfilePerson } from './profile-lists.tsx';
+import { canShowProfileMemberBlockButton, ProfileMemberBlockButton, ProfileMemberFollowButton, ProfileMemberRemoveFollowerButton, type ProfilePerson } from './profile-lists.tsx';
 
 const person: ProfilePerson = {
   id: 'member-1',
@@ -9,6 +9,17 @@ const person: ProfilePerson = {
   handle: 'avery',
   avatar: '',
 };
+
+test('profile block visibility requires a signed-in viewer and a confirmed different member', () => {
+  const visible = (viewerMemberId?: string, targetMemberId = 'member-1', confirmedMemberId?: string) =>
+    canShowProfileMemberBlockButton({ viewerMemberId, targetMemberId, confirmedMemberId });
+
+  assert.equal(visible('viewer-1', 'member-1', 'member-1'), true, 'signed-in viewers can block another real member');
+  assert.equal(visible(undefined, 'member-1', 'member-1'), false, 'signed-out visitors cannot block');
+  assert.equal(visible('member-1', 'member-1', 'member-1'), false, 'members cannot block their own profile');
+  assert.equal(visible('viewer-1', 'sample-1', undefined), false, 'sample profiles are not confirmed members');
+  assert.equal(visible('viewer-1', 'member-1', 'different-member'), false, 'a different social profile cannot confirm the target');
+});
 
 for (const list of ['followers', 'following'] as const) {
   for (const initiallyFollowing of [false, true]) {
