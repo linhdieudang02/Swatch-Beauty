@@ -64,8 +64,9 @@ export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }
 }
 
 export default function DiscoverPage() {
-  const { users, looks, boards, stats, products: catalog, me, authMemberId } = useStore();
+  const { users, looks, boards, stats, products: catalog, me, authMemberId, following, memberSocialLoading, actions } = useStore();
   const { t } = useLanguage();
+  const ui = useUI();
   const BRANDS = uniq(catalog.map(p => p.brand).filter(Boolean));
   const SKIN_TYPES = uniq(catalog.flatMap(listedSkinTypes));
   const HAIR_TYPES = uniq(catalog.flatMap(listedHairTypes));
@@ -75,6 +76,7 @@ export default function DiscoverPage() {
   const [tab, setTab] = useState<Tab>(initialQ ? 'Products' : 'For You');
   const [f, setF] = useState<Filters>(EMPTY);
   const [showF, setShowF] = useState(false);
+  const [pendingDirectoryFollows, setPendingDirectoryFollows] = useState<Set<string>>(() => new Set());
   const [dom, setDom] = useState<DomainFilter>('all');
   const directorySearch = q.trim();
   const directoryQueryKey = ['member-directory', directorySearch] as const;
@@ -93,6 +95,20 @@ export default function DiscoverPage() {
   const invalidDirectoryCursor = isInvalidMemberDirectoryCursorError(directory.error);
   const restartDirectory = () => {
     void queryClient.resetQueries({ queryKey: directoryQueryKey, exact: true });
+  };
+  const toggleDirectoryFollow = async (memberId: string, isFollowing: boolean) => {
+    setPendingDirectoryFollows((current) => new Set(current).add(memberId));
+    try {
+      await actions.toggleFollow(memberId, isFollowing);
+    } catch {
+      ui.toast('Could not update follow', 'Please retry in a moment');
+    } finally {
+      setPendingDirectoryFollows((current) => {
+        const next = new Set(current);
+        next.delete(memberId);
+        return next;
+      });
+    }
   };
   const NOTES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedNotes));
   const FAMILIES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => p.listingDetails?.fragranceFamily ?? []));
@@ -232,7 +248,19 @@ export default function DiscoverPage() {
               ) : directoryMembers.length || directory.hasNextPage ? (
                 <>
                   <p className="mb-3 text-[12px] text-cocoa" data-testid="text-member-directory-count">Showing {directoryMembers.length} members</p>
-                  {directoryMembers.length > 0 && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{directoryMembers.map((member) => <DirectoryMemberCard key={member.id} member={member} />)}</div>}
+                  {directoryMembers.length > 0 && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{directoryMembers.map((member) => {
+                    const isFollowing = following.includes(member.id);
+                    return (
+                      <DirectoryMemberCard
+                        key={member.id}
+                        member={member}
+                        isFollowing={isFollowing}
+                        isPending={pendingDirectoryFollows.has(member.id)}
+                        isLoadingFollowState={memberSocialLoading}
+                        onToggleFollow={() => void toggleDirectoryFollow(member.id, isFollowing)}
+                      />
+                    );
+                  })}</div>}
                   {directory.hasNextPage && <div className="mt-5 text-center">
                     <button onClick={() => void directory.fetchNextPage()} disabled={directory.isFetchingNextPage} className="min-h-10 rounded-full border border-espresso/15 bg-card px-5 text-[13px] font-semibold disabled:opacity-60" data-testid="button-load-more-members">
                       {directory.isFetchingNextPage ? 'Loading members…' : 'Load more members'}

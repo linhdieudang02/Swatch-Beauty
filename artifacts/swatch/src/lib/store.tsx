@@ -417,7 +417,7 @@ function useStoreValue() {
     ...Object.values(userMap).filter(person => person.id !== ME_ID && !s.users.some(user => user.id === person.id)),
   ];
   return {
-    ...s, users: discoverUsers, following, reviews: reviewList, activity, products,
+    ...s, users: discoverUsers, following, memberSocialLoading: memberSocial.isPending, reviews: reviewList, activity, products,
     catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch,
     overridesError: overrides.isError, overridesLoading: overrides.isPending, refreshOverrides: overrides.refetch,
     reviewsError: sharedReviews.isError, reviewsLoading: sharedReviews.isPending, refreshReviews: sharedReviews.refetch,

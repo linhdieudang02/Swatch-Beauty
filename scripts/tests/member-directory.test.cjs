@@ -34,7 +34,7 @@ const {
 } = load(
   path.join(root, 'artifacts/swatch/src/lib/member-directory.ts'),
 );
-const { DirectoryMemberCard } = load(
+const { DirectoryMemberCard, DirectoryMemberFollowButton } = load(
   path.join(root, 'artifacts/swatch/src/components/directory-member-card.tsx'),
   {
     '@/components/kit': { Avatar: () => React.createElement('span', { 'data-testid': 'avatar' }) },
@@ -73,12 +73,63 @@ test('member pages append their profiles in page order', () => {
   assert.equal(flattenMemberDirectoryPages(undefined).length, 0);
 });
 
-test('each directory member name and handle are inside their profile link', () => {
+test('directory card keeps profile navigation separate from follow controls', () => {
   const member = { id: 'member-42', name: 'Avery Member', handle: 'avery', avatar: '' };
-  const card = DirectoryMemberCard({ member });
-  assert.equal(card.props.href, '/u/member-42');
+  let toggles = 0;
+  const card = DirectoryMemberCard({
+    member,
+    isFollowing: false,
+    isPending: false,
+    isLoadingFollowState: false,
+    onToggleFollow: () => { toggles += 1; },
+  });
   assert.equal(card.props['data-testid'], 'card-directory-member-member-42');
-  const [avatar, text] = card.props.children;
+  const [profileLink, followButtonElement] = card.props.children;
+  const followButton = DirectoryMemberFollowButton(followButtonElement.props);
+  assert.equal(profileLink.props.href, '/u/member-42');
+  assert.equal(profileLink.props['data-testid'], 'link-directory-member-member-42');
+  assert.equal(profileLink.props.className.includes('flex-1'), true);
+  assert.equal(followButton.props['aria-pressed'], false);
+  assert.equal(followButton.props['aria-label'], 'Follow Avery Member');
+  assert.equal(followButton.props.children, 'Follow');
+  followButton.props.onClick();
+  assert.equal(toggles, 1);
+
+  const followedCard = DirectoryMemberCard({
+    member,
+    isFollowing: true,
+    isPending: false,
+    isLoadingFollowState: false,
+    onToggleFollow: () => {},
+  });
+  const followed = DirectoryMemberFollowButton(followedCard.props.children[1].props);
+  assert.equal(followed.props['aria-pressed'], true);
+  assert.equal(followed.props['aria-label'], 'Unfollow Avery Member');
+  assert.equal(followed.props.children, 'Following');
+
+  const pendingCard = DirectoryMemberCard({
+    member,
+    isFollowing: false,
+    isPending: true,
+    isLoadingFollowState: false,
+    onToggleFollow: () => {},
+  });
+  const pending = DirectoryMemberFollowButton(pendingCard.props.children[1].props);
+  assert.equal(pending.props.disabled, true);
+  assert.equal(pending.props.children, 'Saving…');
+
+  const loadingCard = DirectoryMemberCard({
+    member,
+    isFollowing: false,
+    isPending: false,
+    isLoadingFollowState: true,
+    onToggleFollow: () => {},
+  });
+  const loading = DirectoryMemberFollowButton(loadingCard.props.children[1].props);
+  assert.equal(loading.props.disabled, true);
+  assert.equal(loading.props.children, 'Checking…');
+
+  const [avatar, text] = profileLink.props.children;
   assert.equal(avatar.props.user.id, member.id);
   assert.equal(text.props.children[0].props.children, member.name);
   assert.equal(text.props.children[1].props.children.join(''), `@${member.handle}`);
