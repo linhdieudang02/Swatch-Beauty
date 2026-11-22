@@ -24,9 +24,11 @@ const anonymousBlockerId = `anonymous-blocker-${run}`;
 const anonymousBlockedId = `anonymous-blocked-${run}`;
 const anonymousUnblockerId = `anonymous-unblocker-${run}`;
 const anonymousUnblockedId = `anonymous-unblocked-${run}`;
+const selfBlockerId = `self-blocker-${run}`;
 const memberIds = [
   blockerId, blockedId, viewerId, mutualCandidateId, mutualCommonId,
   anonymousBlockerId, anonymousBlockedId, anonymousUnblockerId, anonymousUnblockedId,
+  selfBlockerId,
 ];
 let server: Server;
 let baseUrl: string;
@@ -150,6 +152,20 @@ test('anonymous block and unblock requests return 401 without changing block row
     eq(memberBlocksTable.blockerId, anonymousUnblockerId),
     eq(memberBlocksTable.blockedId, anonymousUnblockedId),
   ))).length, 1);
+});
+
+test('members cannot block their own profile', async () => {
+  const response = await request(
+    `/members/${selfBlockerId}/blocks/${selfBlockerId}`,
+    selfBlockerId,
+    'PUT',
+  );
+
+  assert.equal(response.status, 400);
+  assert.deepEqual(await db.select().from(memberBlocksTable).where(and(
+    eq(memberBlocksTable.blockerId, selfBlockerId),
+    eq(memberBlocksTable.blockedId, selfBlockerId),
+  )), []);
 });
 
 test('only the profile owner can change their block list, and only they can read it', async () => {
