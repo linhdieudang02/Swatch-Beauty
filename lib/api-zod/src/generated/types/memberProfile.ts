@@ -11,4 +11,5 @@ export interface MemberProfile {
   name: string;
   handle: string;
   avatar: string;
+  isDemo?: boolean;
 }

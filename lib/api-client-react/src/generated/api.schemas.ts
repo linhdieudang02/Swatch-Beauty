@@ -496,6 +496,50 @@ export interface MemberProfile {
   name: string;
   handle: string;
   avatar: string;
+  isDemo?: boolean;
+}
+
+export interface DemoMemberInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minLength 2
+     * @maxLength 50
+     * @pattern ^[a-zA-Z0-9_.-]+$
+     */
+  handle: string;
+  /** @maxLength 2000 */
+  avatar: string;
+}
+
+export type ManagedMemberUpdate = DemoMemberInput & {
+  listed: boolean;
+  updatedAt: string;
+};
+
+export type ManagedMemberKind = typeof ManagedMemberKind[keyof typeof ManagedMemberKind];
+
+
+export const ManagedMemberKind = {
+  real: 'real',
+  demo: 'demo',
+} as const;
+
+export type ManagedMember = MemberProfile & {
+  kind: ManagedMemberKind;
+  listed: boolean;
+  sourceActive: boolean;
+  updatedAt: string;
+};
+
+export interface ManagedMemberPage {
+  members: ManagedMember[];
+  total: number;
+  /** @nullable */
+  nextOffset: number | null;
 }
 
 export interface DirectoryMember {
@@ -503,6 +547,7 @@ export interface DirectoryMember {
   name: string;
   handle: string;
   avatar: string;
+  isDemo?: boolean;
   /**
      * Number of accounts followed by both this member and the signed-in viewer, or null when unavailable.
      * @minimum 0
@@ -1140,11 +1185,55 @@ export type ListMembersParams = {
  */
 q?: string;
 /**
- * Pass the previous response's nextCursor unchanged. The cursor user must still exist.
+ * Pass the previous response's nextCursor unchanged.
  * @minLength 1
  * @maxLength 200
  */
 cursor?: string;
+};
+
+export type ListMemberProfilesParams = {
+/**
+ * @minLength 1
+ * @maxLength 20000
+ */
+ids: string;
+};
+
+export type ListManagedMembersParams = {
+/**
+ * @maxLength 100
+ */
+q?: string;
+kind?: ListManagedMembersKind;
+visibility?: ListManagedMembersVisibility;
+/**
+ * @minimum 0
+ * @maximum 1000000
+ */
+offset?: number;
+};
+
+export type ListManagedMembersKind = typeof ListManagedMembersKind[keyof typeof ListManagedMembersKind];
+
+
+export const ListManagedMembersKind = {
+  all: 'all',
+  real: 'real',
+  demo: 'demo',
+} as const;
+
+export type ListManagedMembersVisibility = typeof ListManagedMembersVisibility[keyof typeof ListManagedMembersVisibility];
+
+
+export const ListManagedMembersVisibility = {
+  all: 'all',
+  listed: 'listed',
+  hidden: 'hidden',
+} as const;
+
+export type RefreshManagedMembers200 = {
+  synced: number;
 };
 
 export type ListReviewReportsParams = {

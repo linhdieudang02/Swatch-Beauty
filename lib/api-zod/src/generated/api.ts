@@ -666,25 +666,29 @@ export const GetMemberSocialResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "handle": zod.string(),
-  "avatar": zod.string()
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
 }),
   "followers": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "handle": zod.string(),
-  "avatar": zod.string()
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
 })),
   "following": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "handle": zod.string(),
-  "avatar": zod.string()
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
 })),
   "blocked": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "handle": zod.string(),
-  "avatar": zod.string()
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
 })).describe('Accounts blocked by the profile owner; only populated for that owner.'),
   "isFollowing": zod.boolean()
 })
@@ -826,7 +830,7 @@ export const UnblockMemberResponse = zod.object({
 
 
 /**
- * Uses Clerk's created_at cursor pagination. Restart the listing to include accounts created after the first page; a cursor is invalid if its user is deleted.
+ * Searches the central member registry, including labeled demo profiles. Sign-in accounts are synchronized from Clerk. Pagination uses stable profile identifiers.
  * @summary Search public member profiles as a signed-in member
  */
 export const listMembersQueryQMax = 100;
@@ -837,7 +841,7 @@ export const listMembersQueryCursorMax = 200;
 
 export const ListMembersQueryParams = zod.object({
   "q": zod.coerce.string().max(listMembersQueryQMax).optional(),
-  "cursor": zod.coerce.string().min(1).max(listMembersQueryCursorMax).optional().describe('Pass the previous response\'s nextCursor unchanged. The cursor user must still exist.')
+  "cursor": zod.coerce.string().min(1).max(listMembersQueryCursorMax).optional().describe('Pass the previous response\'s nextCursor unchanged.')
 })
 
 export const listMembersResponseMembersItemMutualFollowCountMin = 0;
@@ -852,10 +856,177 @@ export const ListMembersResponse = zod.object({
   "name": zod.string(),
   "handle": zod.string(),
   "avatar": zod.string(),
+  "isDemo": zod.boolean().optional(),
   "mutualFollowCount": zod.number().int().min(listMembersResponseMembersItemMutualFollowCountMin).nullable().describe('Number of accounts followed by both this member and the signed-in viewer, or null when unavailable.')
 })),
   "nextCursor": zod.string().min(1).max(listMembersResponseNextCursorMax).nullable().describe('Cursor for the next provider page, or null when the listing is complete.')
 })
+
+
+/**
+ * @summary Resolve public profile identities from the central member registry
+ */
+export const listMemberProfilesQueryIdsMax = 20000;
+
+
+
+export const ListMemberProfilesQueryParams = zod.object({
+  "ids": zod.coerce.string().min(1).max(listMemberProfilesQueryIdsMax)
+})
+
+export const ListMemberProfilesResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
+})
+export const ListMemberProfilesResponse = zod.array(ListMemberProfilesResponseItem)
+
+
+/**
+ * @summary Read one public profile from the central member registry
+ */
+export const getMemberProfilePathMemberIdMax = 200;
+
+
+
+export const GetMemberProfileParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(getMemberProfilePathMemberIdMax)
+})
+
+export const GetMemberProfileResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Manage real and demo profiles in one place
+ */
+export const listManagedMembersQueryQMax = 100;
+
+export const listManagedMembersQueryKindDefault = `all`;
+export const listManagedMembersQueryVisibilityDefault = `all`;
+export const listManagedMembersQueryOffsetDefault = 0;
+export const listManagedMembersQueryOffsetMin = 0;
+export const listManagedMembersQueryOffsetMax = 1000000;
+
+
+
+export const ListManagedMembersQueryParams = zod.object({
+  "q": zod.coerce.string().max(listManagedMembersQueryQMax).optional(),
+  "kind": zod.enum(['all', 'real', 'demo']).default(listManagedMembersQueryKindDefault),
+  "visibility": zod.enum(['all', 'listed', 'hidden']).default(listManagedMembersQueryVisibilityDefault),
+  "offset": zod.coerce.number().int().min(listManagedMembersQueryOffsetMin).max(listManagedMembersQueryOffsetMax).default(listManagedMembersQueryOffsetDefault)
+})
+
+export const ListManagedMembersResponse = zod.object({
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
+}).and(zod.object({
+  "kind": zod.enum(['real', 'demo']),
+  "listed": zod.boolean(),
+  "sourceActive": zod.boolean(),
+  "updatedAt": zod.string()
+}))),
+  "total": zod.number().int(),
+  "nextOffset": zod.number().int().nullable()
+})
+
+
+/**
+ * @summary Create a clearly labeled demo profile without a sign-in account
+ */
+export const createDemoMemberBodyNameMax = 100;
+
+export const createDemoMemberBodyHandleMin = 2;
+export const createDemoMemberBodyHandleMax = 50;
+
+
+export const createDemoMemberBodyHandleRegExp = new RegExp('^[a-zA-Z0-9_.-]+$');
+export const createDemoMemberBodyAvatarMax = 2000;
+
+
+
+export const CreateDemoMemberBody = zod.object({
+  "name": zod.string().min(1).max(createDemoMemberBodyNameMax),
+  "handle": zod.string().min(createDemoMemberBodyHandleMin).max(createDemoMemberBodyHandleMax).regex(createDemoMemberBodyHandleRegExp),
+  "avatar": zod.string().max(createDemoMemberBodyAvatarMax)
+})
+
+export const CreateDemoMemberResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
+}).and(zod.object({
+  "kind": zod.enum(['real', 'demo']),
+  "listed": zod.boolean(),
+  "sourceActive": zod.boolean(),
+  "updatedAt": zod.string()
+}))
+
+
+/**
+ * @summary Refresh registered accounts from Clerk without overwriting managed profile details
+ */
+export const RefreshManagedMembersResponse = zod.object({
+  "synced": zod.number().int()
+})
+
+
+/**
+ * @summary Edit profile identity or discovery visibility without changing sign-in or roles
+ */
+export const updateManagedMemberPathIdMax = 200;
+
+
+
+export const UpdateManagedMemberParams = zod.object({
+  "id": zod.coerce.string().min(1).max(updateManagedMemberPathIdMax)
+})
+
+export const updateManagedMemberBodyOneNameMax = 100;
+
+export const updateManagedMemberBodyOneHandleMin = 2;
+export const updateManagedMemberBodyOneHandleMax = 50;
+
+
+export const updateManagedMemberBodyOneHandleRegExp = new RegExp('^[a-zA-Z0-9_.-]+$');
+export const updateManagedMemberBodyOneAvatarMax = 2000;
+
+
+
+export const UpdateManagedMemberBody = zod.object({
+  "name": zod.string().min(1).max(updateManagedMemberBodyOneNameMax),
+  "handle": zod.string().min(updateManagedMemberBodyOneHandleMin).max(updateManagedMemberBodyOneHandleMax).regex(updateManagedMemberBodyOneHandleRegExp),
+  "avatar": zod.string().max(updateManagedMemberBodyOneAvatarMax)
+}).and(zod.object({
+  "listed": zod.boolean(),
+  "updatedAt": zod.string()
+}))
+
+export const UpdateManagedMemberResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string(),
+  "isDemo": zod.boolean().optional()
+}).and(zod.object({
+  "kind": zod.enum(['real', 'demo']),
+  "listed": zod.boolean(),
+  "sourceActive": zod.boolean(),
+  "updatedAt": zod.string()
+}))
 
 
 /**

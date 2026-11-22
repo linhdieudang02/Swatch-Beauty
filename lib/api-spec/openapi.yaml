@@ -488,13 +488,13 @@ paths:
     get:
       operationId: listMembers
       summary: Search public member profiles as a signed-in member
-      description: Uses Clerk's created_at cursor pagination. Restart the listing to include accounts created after the first page; a cursor is invalid if its user is deleted.
+      description: Searches the central member registry, including labeled demo profiles. Sign-in accounts are synchronized from Clerk. Pagination uses stable profile identifiers.
       parameters:
         - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
         - name: cursor
           in: query
           required: false
-          description: Pass the previous response's nextCursor unchanged. The cursor user must still exist.
+          description: Pass the previous response's nextCursor unchanged.
           schema: { type: string, minLength: 1, maxLength: 200 }
       responses:
         "200":
@@ -506,6 +506,114 @@ paths:
         "401": { description: Sign in required }
         "409": { description: The previous page cursor is no longer valid; restart pagination }
         "503": { description: Member directory unavailable }
+  /member-profiles:
+    get:
+      operationId: listMemberProfiles
+      summary: Resolve public profile identities from the central member registry
+      parameters:
+        - { name: ids, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 20000 } }
+      responses:
+        "200":
+          description: Public identities for up to 100 comma-separated profile IDs
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MemberProfile" } }
+        "400": { description: Invalid profile IDs }
+        "401": { description: Sign in required }
+        "503": { description: Profile service unavailable }
+  /members/{memberId}/profile:
+    get:
+      operationId: getMemberProfile
+      summary: Read one public profile from the central member registry
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Public member profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberProfile" }
+        "401": { description: Sign in required }
+        "404": { description: Member not found }
+        "503": { description: Profile service unavailable }
+  /admin/members:
+    get:
+      operationId: listManagedMembers
+      summary: Manage real and demo profiles in one place
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: kind, in: query, schema: { type: string, enum: [all, real, demo], default: all } }
+        - { name: visibility, in: query, schema: { type: string, enum: [all, listed, hidden], default: all } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 } }
+      responses:
+        "200":
+          description: Central member records including profiles hidden from discovery
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagedMemberPage" }
+        "400": { description: Invalid filters }
+        "401": { description: Sign in required }
+        "403": { description: Admin required }
+        "503": { description: Member service unavailable }
+    post:
+      operationId: createDemoMember
+      summary: Create a clearly labeled demo profile without a sign-in account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DemoMemberInput" }
+      responses:
+        "201":
+          description: Demo profile created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagedMember" }
+        "400": { description: Invalid profile }
+        "401": { description: Sign in required }
+        "403": { description: Admin required }
+        "409": { description: Handle already used }
+        "503": { description: Member service unavailable }
+  /admin/members/refresh:
+    post:
+      operationId: refreshManagedMembers
+      summary: Refresh registered accounts from Clerk without overwriting managed profile details
+      responses:
+        "200":
+          description: Synchronization completed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [synced]
+                properties:
+                  synced: { type: integer }
+        "401": { description: Sign in required }
+        "403": { description: Admin required }
+        "503": { description: Synchronization failed }
+  /admin/members/{id}:
+    patch:
+      operationId: updateManagedMember
+      summary: Edit profile identity or discovery visibility without changing sign-in or roles
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedMemberUpdate" }
+      responses:
+        "200":
+          description: Updated central profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagedMember" }
+        "400": { description: Invalid profile }
+        "401": { description: Sign in required }
+        "403": { description: Admin required }
+        "404": { description: Member not found }
+        "409": { description: Profile changed or handle already used }
+        "503": { description: Member service unavailable }
   /members/{memberId}/follow:
     put:
       operationId: followMember
@@ -1127,6 +1235,42 @@ components:
         name: { type: string }
         handle: { type: string }
         avatar: { type: string }
+        isDemo: { type: boolean }
+    DemoMemberInput:
+      type: object
+      additionalProperties: false
+      required: [name, handle, avatar]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        handle: { type: string, minLength: 2, maxLength: 50, pattern: "^[a-zA-Z0-9_.-]+$" }
+        avatar: { type: string, maxLength: 2000 }
+    ManagedMemberUpdate:
+      type: object
+      additionalProperties: false
+      required: [name, handle, avatar, listed, updatedAt]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        handle: { type: string, minLength: 2, maxLength: 50, pattern: "^[a-zA-Z0-9_.-]+$" }
+        avatar: { type: string, maxLength: 2000 }
+        listed: { type: boolean }
+        updatedAt: { type: string }
+    ManagedMember:
+      allOf:
+        - { $ref: "#/components/schemas/MemberProfile" }
+        - type: object
+          required: [kind, listed, sourceActive, updatedAt]
+          properties:
+            kind: { type: string, enum: [real, demo] }
+            listed: { type: boolean }
+            sourceActive: { type: boolean }
+            updatedAt: { type: string }
+    ManagedMemberPage:
+      type: object
+      required: [members, total, nextOffset]
+      properties:
+        members: { type: array, items: { $ref: "#/components/schemas/ManagedMember" } }
+        total: { type: integer }
+        nextOffset: { type: [integer, "null"] }
     MemberDirectoryPage:
       type: object
       required: [members, nextCursor]
@@ -1148,6 +1292,7 @@ components:
         name: { type: string }
         handle: { type: string }
         avatar: { type: string }
+        isDemo: { type: boolean }
         mutualFollowCount:
           type: ["integer", "null"]
           minimum: 0

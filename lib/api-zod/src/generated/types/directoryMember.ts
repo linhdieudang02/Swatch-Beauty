@@ -11,6 +11,7 @@ export interface DirectoryMember {
   name: string;
   handle: string;
   avatar: string;
+  isDemo?: boolean;
   /**
      * Number of accounts followed by both this member and the signed-in viewer, or null when unavailable.
      * @minimum 0

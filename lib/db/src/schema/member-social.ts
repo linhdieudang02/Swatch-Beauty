@@ -1,11 +1,24 @@
-import { primaryKey, pgTable, text, timestamp, index } from 'drizzle-orm/pg-core';
+import { primaryKey, pgTable, text, timestamp, index, boolean, jsonb } from 'drizzle-orm/pg-core';
 
 export const memberProfilesTable = pgTable('member_profiles', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   handle: text('handle').notNull(),
   avatar: text('avatar').notNull().default(''),
+  kind: text('kind', { enum: ['real', 'demo'] }).notNull().default('real'),
+  listed: boolean('listed').notNull().default(true),
+  sourceActive: boolean('source_active').notNull().default(true),
+  identityManaged: boolean('identity_managed').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const memberProfileAuditTable = pgTable('member_profile_audit', {
+  id: text('id').primaryKey(),
+  memberId: text('member_id').notNull().references(() => memberProfilesTable.id),
+  actorId: text('actor_id').notNull(),
+  action: text('action').notNull(),
+  changes: jsonb('changes').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const memberFollowsTable = pgTable('member_follows', {

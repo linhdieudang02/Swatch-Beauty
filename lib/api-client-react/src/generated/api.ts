@@ -40,6 +40,7 @@ import type {
   CatalogProduct,
   CatalogRegistration,
   CatalogRegistrationInput,
+  DemoMemberInput,
   FeedbackInput,
   FeedbackItem,
   FeedbackUpdate,
@@ -49,16 +50,22 @@ import type {
   ListAdminReviewsParams,
   ListAdminRoleHistoryParams,
   ListAdminRoleMembersParams,
+  ListManagedMembersParams,
   ListMemberProfileReportsParams,
+  ListMemberProfilesParams,
   ListMembersParams,
   ListProductReportsParams,
   ListPurchaseLinkReviewsParams,
   ListReviewReportsParams,
+  ManagedMember,
+  ManagedMemberPage,
+  ManagedMemberUpdate,
   MemberBlockResult,
   MemberDirectoryPage,
   MemberFollowResult,
   MemberFollowerRemovalResult,
   MemberId,
+  MemberProfile,
   MemberProfileReport,
   MemberProfileReportInput,
   MemberProfileReportReceipt,
@@ -87,6 +94,7 @@ import type {
   PurchaseLinkReceipt,
   PurchaseLinkResolution,
   PurchaseLinkReview,
+  RefreshManagedMembers200,
   ReportReceipt,
   RoleAuditEntry,
   RoleMember,
@@ -2784,7 +2792,7 @@ export const getListMembersUrl = (params?: ListMembersParams,) => {
 }
 
 /**
- * Uses Clerk's created_at cursor pagination. Restart the listing to include accounts created after the first page; a cursor is invalid if its user is deleted.
+ * Searches the central member registry, including labeled demo profiles. Sign-in accounts are synchronized from Clerk. Pagination uses stable profile identifiers.
  * @summary Search public member profiles as a signed-in member
  */
 export const listMembers = async (params?: ListMembersParams, options?: Parameters<typeof customFetch>[1]): Promise<MemberDirectoryPage> => {
@@ -2876,6 +2884,574 @@ export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, 
 
 
 
+
+export const getListMemberProfilesUrl = (params: ListMemberProfilesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/member-profiles?${stringifiedParams}` : `/api/member-profiles`
+}
+
+/**
+ * @summary Resolve public profile identities from the central member registry
+ */
+export const listMemberProfiles = async (params: ListMemberProfilesParams, options?: Parameters<typeof customFetch>[1]): Promise<MemberProfile[]> => {
+
+  return customFetch<MemberProfile[]>(getListMemberProfilesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMemberProfilesQueryKey = (params?: ListMemberProfilesParams,) => {
+    return [
+    `/api/member-profiles`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListMemberProfilesQueryOptions = <TData = Awaited<ReturnType<typeof listMemberProfiles>>, TError = ErrorType<void>>(params: ListMemberProfilesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfiles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMemberProfilesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMemberProfiles>>> = ({ signal }) => listMemberProfiles(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMemberProfiles>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMemberProfilesQueryResult = NonNullable<Awaited<ReturnType<typeof listMemberProfiles>>>
+export type ListMemberProfilesQueryError = ErrorType<void>
+
+
+export function useListMemberProfiles<TData = Awaited<ReturnType<typeof listMemberProfiles>>, TError = ErrorType<void>>(
+ params: ListMemberProfilesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfiles>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMemberProfiles>>,
+          TError,
+          Awaited<ReturnType<typeof listMemberProfiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMemberProfiles<TData = Awaited<ReturnType<typeof listMemberProfiles>>, TError = ErrorType<void>>(
+ params: ListMemberProfilesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfiles>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMemberProfiles>>,
+          TError,
+          Awaited<ReturnType<typeof listMemberProfiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMemberProfiles<TData = Awaited<ReturnType<typeof listMemberProfiles>>, TError = ErrorType<void>>(
+ params: ListMemberProfilesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfiles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Resolve public profile identities from the central member registry
+ */
+
+export function useListMemberProfiles<TData = Awaited<ReturnType<typeof listMemberProfiles>>, TError = ErrorType<void>>(
+ params: ListMemberProfilesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfiles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMemberProfilesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMemberProfileUrl = (memberId: string,) => {
+
+
+
+
+  return `/api/members/${memberId}/profile`
+}
+
+/**
+ * @summary Read one public profile from the central member registry
+ */
+export const getMemberProfile = async (memberId: string, options?: Parameters<typeof customFetch>[1]): Promise<MemberProfile> => {
+
+  return customFetch<MemberProfile>(getGetMemberProfileUrl(memberId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemberProfileQueryKey = (memberId: string,) => {
+    return [
+    `/api/members/${memberId}/profile`
+    ] as const;
+    }
+
+
+export const getGetMemberProfileQueryOptions = <TData = Awaited<ReturnType<typeof getMemberProfile>>, TError = ErrorType<void>>(memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemberProfileQueryKey(memberId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemberProfile>>> = ({ signal }) => getMemberProfile(memberId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: memberId !== null && memberId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemberProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemberProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getMemberProfile>>>
+export type GetMemberProfileQueryError = ErrorType<void>
+
+
+export function useGetMemberProfile<TData = Awaited<ReturnType<typeof getMemberProfile>>, TError = ErrorType<void>>(
+ memberId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberProfile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberProfile<TData = Awaited<ReturnType<typeof getMemberProfile>>, TError = ErrorType<void>>(
+ memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberProfile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberProfile<TData = Awaited<ReturnType<typeof getMemberProfile>>, TError = ErrorType<void>>(
+ memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read one public profile from the central member registry
+ */
+
+export function useGetMemberProfile<TData = Awaited<ReturnType<typeof getMemberProfile>>, TError = ErrorType<void>>(
+ memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemberProfileQueryOptions(memberId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListManagedMembersUrl = (params?: ListManagedMembersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/members?${stringifiedParams}` : `/api/admin/members`
+}
+
+/**
+ * @summary Manage real and demo profiles in one place
+ */
+export const listManagedMembers = async (params?: ListManagedMembersParams, options?: Parameters<typeof customFetch>[1]): Promise<ManagedMemberPage> => {
+
+  return customFetch<ManagedMemberPage>(getListManagedMembersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListManagedMembersQueryKey = (params?: ListManagedMembersParams,) => {
+    return [
+    `/api/admin/members`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListManagedMembersQueryOptions = <TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = ErrorType<void>>(params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListManagedMembersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManagedMembers>>> = ({ signal }) => listManagedMembers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListManagedMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listManagedMembers>>>
+export type ListManagedMembersQueryError = ErrorType<void>
+
+
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = ErrorType<void>>(
+ params: undefined |  ListManagedMembersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = ErrorType<void>>(
+ params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = ErrorType<void>>(
+ params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Manage real and demo profiles in one place
+ */
+
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = ErrorType<void>>(
+ params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListManagedMembersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDemoMemberUrl = () => {
+
+
+
+
+  return `/api/admin/members`
+}
+
+/**
+ * @summary Create a clearly labeled demo profile without a sign-in account
+ */
+export const createDemoMember = async (demoMemberInput: DemoMemberInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedMember>(getCreateDemoMemberUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(demoMemberInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDemoMemberMutationKey = () => ['createDemoMember'] as const;
+
+export const getCreateDemoMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemoMember>>, TError,CreateDemoMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDemoMember>>, TError,CreateDemoMemberMutationVariables, TContext> => {
+
+const mutationKey = getCreateDemoMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDemoMember>>, CreateDemoMemberMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDemoMember(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDemoMemberMutationResult = NonNullable<Awaited<ReturnType<typeof createDemoMember>>>
+    export type CreateDemoMemberMutationBody = BodyType<DemoMemberInput>
+    export type CreateDemoMemberMutationError = ErrorType<void>
+    export type CreateDemoMemberMutationVariables = {data: BodyType<DemoMemberInput>}
+
+    /**
+ * @summary Create a clearly labeled demo profile without a sign-in account
+ */
+export const useCreateDemoMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemoMember>>, TError,CreateDemoMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createDemoMember>>,
+        TError,
+        CreateDemoMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDemoMemberMutationOptions(options), queryClient);
+    }
+
+export const getRefreshManagedMembersUrl = () => {
+
+
+
+
+  return `/api/admin/members/refresh`
+}
+
+/**
+ * @summary Refresh registered accounts from Clerk without overwriting managed profile details
+ */
+export const refreshManagedMembers = async ( options?: Parameters<typeof customFetch>[1]): Promise<RefreshManagedMembers200> => {
+
+  return customFetch<RefreshManagedMembers200>(getRefreshManagedMembersUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRefreshManagedMembersMutationKey = () => ['refreshManagedMembers'] as const;
+
+export const getRefreshManagedMembersMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshManagedMembers>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refreshManagedMembers>>, TError,void, TContext> => {
+
+const mutationKey = getRefreshManagedMembersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refreshManagedMembers>>, void> = () => {
+
+
+          return  refreshManagedMembers(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshManagedMembersMutationResult = NonNullable<Awaited<ReturnType<typeof refreshManagedMembers>>>
+
+    export type RefreshManagedMembersMutationError = ErrorType<void>
+
+
+    /**
+ * @summary Refresh registered accounts from Clerk without overwriting managed profile details
+ */
+export const useRefreshManagedMembers = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshManagedMembers>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refreshManagedMembers>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRefreshManagedMembersMutationOptions(options), queryClient);
+    }
+
+export const getUpdateManagedMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/members/${id}`
+}
+
+/**
+ * @summary Edit profile identity or discovery visibility without changing sign-in or roles
+ */
+export const updateManagedMember = async (id: string,
+    managedMemberUpdate: ManagedMemberUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ManagedMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedMember>(getUpdateManagedMemberUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(managedMemberUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateManagedMemberMutationKey = () => ['updateManagedMember'] as const;
+
+export const getUpdateManagedMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateManagedMember>>, TError,UpdateManagedMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateManagedMember>>, TError,UpdateManagedMemberMutationVariables, TContext> => {
+
+const mutationKey = getUpdateManagedMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateManagedMember>>, UpdateManagedMemberMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateManagedMember(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateManagedMemberMutationResult = NonNullable<Awaited<ReturnType<typeof updateManagedMember>>>
+    export type UpdateManagedMemberMutationBody = BodyType<ManagedMemberUpdate>
+    export type UpdateManagedMemberMutationError = ErrorType<void>
+    export type UpdateManagedMemberMutationVariables = {id: string;data: BodyType<ManagedMemberUpdate>}
+
+    /**
+ * @summary Edit profile identity or discovery visibility without changing sign-in or roles
+ */
+export const useUpdateManagedMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateManagedMember>>, TError,UpdateManagedMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateManagedMember>>,
+        TError,
+        UpdateManagedMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateManagedMemberMutationOptions(options), queryClient);
+    }
 
 export const getFollowMemberUrl = (memberId: string,) => {
 

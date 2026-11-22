@@ -12,7 +12,7 @@ export type ListMembersParams = {
  */
 q?: string;
 /**
- * Pass the previous response's nextCursor unchanged. The cursor user must still exist.
+ * Pass the previous response's nextCursor unchanged.
  * @minLength 1
  * @maxLength 200
  */
