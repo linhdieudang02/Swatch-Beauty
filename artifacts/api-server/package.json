@@ -9,6 +9,7 @@
     "test:catalog": "node ../../scripts/tests/run-product-catalog-tests.cjs",
     "test:member-directory": "node ../../scripts/tests/run-member-directory-tests.cjs",
     "test:member-profile-reports": "node ../../scripts/tests/run-member-profile-report-tests.cjs",
+    "test:member-profile-report-routes": "node ../../scripts/tests/run-member-profile-report-route-tests.cjs",
     "test:member-social": "node ../../scripts/tests/run-member-social-tests.cjs",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
