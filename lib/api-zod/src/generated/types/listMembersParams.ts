@@ -11,4 +11,8 @@ export type ListMembersParams = {
  * @maxLength 100
  */
 q?: string;
+/**
+ * @minimum 0
+ */
+offset?: number;
 };

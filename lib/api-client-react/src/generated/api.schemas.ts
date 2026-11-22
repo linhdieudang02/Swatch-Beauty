@@ -417,6 +417,15 @@ export interface MemberProfile {
   avatar: string;
 }
 
+export interface MemberDirectoryPage {
+  members: MemberProfile[];
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  nextOffset: number | null;
+}
+
 export interface MemberSocial {
   profile: MemberProfile;
   followers: MemberProfile[];
@@ -911,6 +920,10 @@ export type ListMembersParams = {
  * @maxLength 100
  */
 q?: string;
+/**
+ * @minimum 0
+ */
+offset?: number;
 };
 
 export type ListReviewReportsParams = {

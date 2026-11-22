@@ -53,6 +53,7 @@ export * from './listPurchaseLinkReviewsParams';
 export * from './listPurchaseLinkReviewsStatus';
 export * from './listReviewReportsParams';
 export * from './listReviewReportsStatus';
+export * from './memberDirectoryPage';
 export * from './memberFollowResult';
 export * from './memberId';
 export * from './memberProfile';

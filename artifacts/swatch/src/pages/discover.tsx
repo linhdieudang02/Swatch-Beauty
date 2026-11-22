@@ -12,7 +12,8 @@ import { listedSkinTypes, listedHairTypes, listedConcerns, listedNotes } from '@
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact, useUI } from '@/components/kit';
-import { getListMembersQueryKey, useGetMemberSocial, useListMembers, type MemberProfile } from '@workspace/api-client-react';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { listMembers, useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
 
 const TABS = ['For You', 'Products', 'Looks', 'Community boards', 'People'] as const;
 type Tab = (typeof TABS)[number];
@@ -73,16 +74,18 @@ export default function DiscoverPage() {
   const [f, setF] = useState<Filters>(EMPTY);
   const [showF, setShowF] = useState(false);
   const [dom, setDom] = useState<DomainFilter>('all');
-  const directoryParams = { q: q.trim() };
-  const directory = useListMembers(directoryParams, {
-    query: {
-      queryKey: getListMembersQueryKey(directoryParams),
-      enabled: !!authMemberId && tab === 'People',
-      staleTime: 15_000,
-      refetchOnMount: 'always',
-      refetchOnWindowFocus: true,
-    },
+  const directorySearch = q.trim();
+  const directory = useInfiniteQuery({
+    queryKey: ['member-directory', directorySearch],
+    queryFn: ({ pageParam }) => listMembers({ q: directorySearch || undefined, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
+    enabled: !!authMemberId && tab === 'People',
+    staleTime: 15_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
+  const directoryMembers = directory.data?.pages.flatMap((page) => page.members) ?? [];
   const NOTES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedNotes));
   const FAMILIES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => p.listingDetails?.fragranceFamily ?? []));
   const CONCERNS = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedConcerns));
@@ -212,12 +215,20 @@ export default function DiscoverPage() {
                 <Empty title="Sign in to discover members." line="Member profiles are available to signed-in members." action={<Link href="/sign-in" className="font-semibold underline underline-offset-4" data-testid="link-sign-in-directory">Sign in</Link>} />
               ) : directory.isPending ? (
                 <p className="py-8 text-center text-[13px] text-cocoa" data-testid="status-member-directory-loading">Loading member profiles…</p>
-              ) : directory.isError ? (
+              ) : directory.isError && !directory.data ? (
                 <Empty title="Could not load member profiles." line="The directory is temporarily unavailable." action={<button onClick={() => void directory.refetch()} className="font-semibold underline underline-offset-4" data-testid="button-retry-member-directory">Retry</button>} />
-              ) : directory.data?.length ? (
+              ) : directoryMembers.length || directory.hasNextPage ? (
                 <>
-                  <p className="mb-3 text-[12px] text-cocoa" data-testid="text-member-directory-count">{directory.data.length} members</p>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{directory.data.map((member) => <DirectoryMemberCard key={member.id} member={member} />)}</div>
+                  <p className="mb-3 text-[12px] text-cocoa" data-testid="text-member-directory-count">Showing {directoryMembers.length} members</p>
+                  {directoryMembers.length > 0 && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{directoryMembers.map((member) => <DirectoryMemberCard key={member.id} member={member} />)}</div>}
+                  {directory.hasNextPage && <div className="mt-5 text-center">
+                    <button onClick={() => void directory.fetchNextPage()} disabled={directory.isFetchingNextPage} className="min-h-10 rounded-full border border-espresso/15 bg-card px-5 text-[13px] font-semibold disabled:opacity-60" data-testid="button-load-more-members">
+                      {directory.isFetchingNextPage ? 'Loading members…' : 'Load more members'}
+                    </button>
+                  </div>}
+                  {directory.isError && <p className="mt-3 text-center text-[12px] text-cocoa" data-testid="status-member-directory-more-error">
+                    Could not load more members. <button onClick={() => void directory.fetchNextPage()} className="font-semibold underline underline-offset-4">Retry</button>
+                  </p>}
                 </>
               ) : <Empty title={ql ? 'No members match your search.' : 'No members found yet.'} line="Try another name or handle." />}
             </section>

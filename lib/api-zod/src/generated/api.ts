@@ -539,19 +539,29 @@ export const GetMemberSocialResponse = zod.object({
  */
 export const listMembersQueryQMax = 100;
 
+export const listMembersQueryOffsetDefault = 0;
+export const listMembersQueryOffsetMin = 0;
+
 
 
 export const ListMembersQueryParams = zod.object({
-  "q": zod.coerce.string().max(listMembersQueryQMax).optional()
+  "q": zod.coerce.string().max(listMembersQueryQMax).optional(),
+  "offset": zod.coerce.number().int().min(listMembersQueryOffsetMin).default(listMembersQueryOffsetDefault)
 })
 
-export const ListMembersResponseItem = zod.object({
+export const listMembersResponseNextOffsetMin = 0;
+
+
+
+export const ListMembersResponse = zod.object({
+  "members": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "handle": zod.string(),
   "avatar": zod.string()
+})),
+  "nextOffset": zod.number().int().min(listMembersResponseNextOffsetMin).nullable()
 })
-export const ListMembersResponse = zod.array(ListMembersResponseItem)
 
 
 /**

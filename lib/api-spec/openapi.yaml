@@ -292,12 +292,13 @@ paths:
       summary: Search public member profiles as a signed-in member
       parameters:
         - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         "200":
           description: Public profile fields only, excluding the signed-in member
           content:
             application/json:
-              schema: { type: array, items: { $ref: "#/components/schemas/MemberProfile" } }
+              schema: { $ref: "#/components/schemas/MemberDirectoryPage" }
         "400": { description: Invalid search }
         "401": { description: Sign in required }
         "503": { description: Member directory unavailable }
@@ -867,6 +868,14 @@ components:
         name: { type: string }
         handle: { type: string }
         avatar: { type: string }
+    MemberDirectoryPage:
+      type: object
+      required: [members, nextOffset]
+      properties:
+        members:
+          type: array
+          items: { $ref: "#/components/schemas/MemberProfile" }
+        nextOffset: { type: ["integer", "null"], minimum: 0 }
     MemberSocial:
       type: object
       required: [profile, followers, following, isFollowing]

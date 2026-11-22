@@ -48,9 +48,9 @@ import type {
   ListProductReportsParams,
   ListPurchaseLinkReviewsParams,
   ListReviewReportsParams,
+  MemberDirectoryPage,
   MemberFollowResult,
   MemberId,
-  MemberProfile,
   MemberReview,
   MemberReviewDeleteResult,
   MemberReviewImportInput,
@@ -1772,9 +1772,9 @@ export const getListMembersUrl = (params?: ListMembersParams,) => {
 /**
  * @summary Search public member profiles as a signed-in member
  */
-export const listMembers = async (params?: ListMembersParams, options?: Parameters<typeof customFetch>[1]): Promise<MemberProfile[]> => {
+export const listMembers = async (params?: ListMembersParams, options?: Parameters<typeof customFetch>[1]): Promise<MemberDirectoryPage> => {
 
-  return customFetch<MemberProfile[]>(getListMembersUrl(params),
+  return customFetch<MemberDirectoryPage>(getListMembersUrl(params),
   {
     ...options,
     method: 'GET'
