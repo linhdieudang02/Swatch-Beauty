@@ -6,3 +6,4 @@
 - [Node UI test imports](node-ui-test-imports.md) — keep Node-tested React helpers independent of runtime modules that initialize Vite environment values.
 - [Clerk member-list cursors](clerk-member-list-cursors.md) — user-list cursors require created-at ordering and an extant cursor user; new signups need a fresh listing.
 - [Admin grant history](admin-grant-history.md) — explicit new grants must preserve older grant records and must not silently restore revoked permissions.
+- [Clerk route-test identity](clerk-route-test-identity.md) — substitute the auth adapter in route tests; Clerk rejects unbranded request auth mocks.
