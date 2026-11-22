@@ -506,6 +506,99 @@ paths:
         "401": { description: Sign in required }
         "409": { description: The previous page cursor is no longer valid; restart pagination }
         "503": { description: Member directory unavailable }
+  /entries:
+    get:
+      operationId: listEntries
+      summary: Read only entries the current viewer is allowed to see
+      responses:
+        "200":
+          description: Viewable entries
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MemberEntry" } }
+        "503": { description: Entry service unavailable }
+    post:
+      operationId: saveEntry
+      summary: Create or update an entry owned by the signed-in member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberEntryInput" }
+      responses:
+        "200":
+          description: Saved entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberEntry" }
+        "400": { description: Invalid entry }
+        "401": { description: Sign in required }
+        "403": { description: Not the entry owner }
+        "409": { description: Entry changed }
+        "503": { description: Entry service unavailable }
+  /entries/{id}:
+    get:
+      operationId: getEntry
+      summary: Read an entry with the same privacy check as listings
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Viewable entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberEntry" }
+        "404": { description: Entry not found or not visible }
+        "503": { description: Entry service unavailable }
+    delete:
+      operationId: deleteEntry
+      summary: Delete an entry owned by the signed-in member
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "204": { description: Entry deleted }
+        "401": { description: Sign in required }
+        "403": { description: Not the entry owner }
+        "404": { description: Entry not found }
+        "503": { description: Entry service unavailable }
+  /entry-uploads:
+    post:
+      operationId: requestEntryUpload
+      summary: Request a protected direct-to-storage image or tutorial video upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EntryUploadInput" }
+      responses:
+        "200":
+          description: Temporary direct upload URL and private object path
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EntryUpload" }
+        "400": { description: Invalid file type or size }
+        "401": { description: Sign in required }
+        "429": { description: Too many uploads }
+        "503": { description: Upload service unavailable }
+  /entry-uploads/{id}/complete:
+    post:
+      operationId: completeEntryUpload
+      summary: Verify a completed upload belongs to the active account
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        "200":
+          description: Upload verified
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [objectPath]
+                properties: { objectPath: { type: string } }
+        "400": { description: File missing or metadata did not match }
+        "401": { description: Sign in required }
+        "404": { description: Upload not found }
+        "503": { description: Upload service unavailable }
   /member-profiles:
     get:
       operationId: listMemberProfiles
@@ -1167,6 +1260,7 @@ components:
       additionalProperties: false
       required: [productId, rating, tags, text]
       properties:
+        visibility: { $ref: "#/components/schemas/EntryVisibility" }
         productId: { type: string, minLength: 1, maxLength: 200 }
         rating: { type: number, minimum: 1, maximum: 5, multipleOf: 0.5 }
         shade: { type: string, maxLength: 100 }
@@ -1210,6 +1304,7 @@ components:
       type: object
       required: [id, authorId, authorName, authorAvatar, productId, rating, shade, tags, text, moderationStatus, createdAt]
       properties:
+        visibility: { $ref: "#/components/schemas/EntryVisibility" }
         id: { type: string }
         authorId: { type: string }
         authorName: { type: string }
@@ -1236,6 +1331,46 @@ components:
         handle: { type: string }
         avatar: { type: string }
         isDemo: { type: boolean }
+    EntryVisibility:
+      type: string
+      enum: [public, friends, private]
+    MemberEntryInput:
+      type: object
+      additionalProperties: false
+      required: [id, kind, visibility, content]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 200 }
+        kind: { type: string, enum: [look, board, pin, shelf] }
+        visibility: { $ref: "#/components/schemas/EntryVisibility" }
+        content: { type: object, additionalProperties: true }
+        version: { type: integer, minimum: 1 }
+    MemberEntry:
+      type: object
+      required: [id, ownerId, kind, visibility, content, version, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        ownerId: { type: string }
+        kind: { type: string, enum: [look, board, pin, shelf] }
+        visibility: { $ref: "#/components/schemas/EntryVisibility" }
+        content: { type: object, additionalProperties: true }
+        version: { type: integer }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    EntryUploadInput:
+      type: object
+      additionalProperties: false
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        size: { type: integer, minimum: 1, maximum: 104857600 }
+        contentType: { type: string, enum: [video/mp4, video/webm, video/quicktime, image/jpeg, image/png, image/webp] }
+    EntryUpload:
+      type: object
+      required: [id, uploadURL, objectPath]
+      properties:
+        id: { type: string }
+        uploadURL: { type: string }
+        objectPath: { type: string }
     DemoMemberInput:
       type: object
       additionalProperties: false

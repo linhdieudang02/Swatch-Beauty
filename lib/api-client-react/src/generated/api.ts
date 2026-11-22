@@ -40,7 +40,10 @@ import type {
   CatalogProduct,
   CatalogRegistration,
   CatalogRegistrationInput,
+  CompleteEntryUpload200,
   DemoMemberInput,
+  EntryUpload,
+  EntryUploadInput,
   FeedbackInput,
   FeedbackItem,
   FeedbackUpdate,
@@ -62,6 +65,8 @@ import type {
   ManagedMemberUpdate,
   MemberBlockResult,
   MemberDirectoryPage,
+  MemberEntry,
+  MemberEntryInput,
   MemberFollowResult,
   MemberFollowerRemovalResult,
   MemberId,
@@ -2884,6 +2889,532 @@ export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, 
 
 
 
+
+export const getListEntriesUrl = () => {
+
+
+
+
+  return `/api/entries`
+}
+
+/**
+ * @summary Read only entries the current viewer is allowed to see
+ */
+export const listEntries = async ( options?: Parameters<typeof customFetch>[1]): Promise<MemberEntry[]> => {
+
+  return customFetch<MemberEntry[]>(getListEntriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListEntriesQueryKey = () => {
+    return [
+    `/api/entries`
+    ] as const;
+    }
+
+
+export const getListEntriesQueryOptions = <TData = Awaited<ReturnType<typeof listEntries>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listEntries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListEntriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listEntries>>> = ({ signal }) => listEntries({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listEntries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof listEntries>>>
+export type ListEntriesQueryError = ErrorType<void>
+
+
+export function useListEntries<TData = Awaited<ReturnType<typeof listEntries>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listEntries>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEntries>>,
+          TError,
+          Awaited<ReturnType<typeof listEntries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListEntries<TData = Awaited<ReturnType<typeof listEntries>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listEntries>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEntries>>,
+          TError,
+          Awaited<ReturnType<typeof listEntries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListEntries<TData = Awaited<ReturnType<typeof listEntries>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listEntries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read only entries the current viewer is allowed to see
+ */
+
+export function useListEntries<TData = Awaited<ReturnType<typeof listEntries>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listEntries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListEntriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveEntryUrl = () => {
+
+
+
+
+  return `/api/entries`
+}
+
+/**
+ * @summary Create or update an entry owned by the signed-in member
+ */
+export const saveEntry = async (memberEntryInput: MemberEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberEntry>(getSaveEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberEntryInput)
+  }
+);}
+
+
+
+
+
+export const getSaveEntryMutationKey = () => ['saveEntry'] as const;
+
+export const getSaveEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveEntry>>, TError,SaveEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveEntry>>, TError,SaveEntryMutationVariables, TContext> => {
+
+const mutationKey = getSaveEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveEntry>>, SaveEntryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveEntry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveEntryMutationResult = NonNullable<Awaited<ReturnType<typeof saveEntry>>>
+    export type SaveEntryMutationBody = BodyType<MemberEntryInput>
+    export type SaveEntryMutationError = ErrorType<void>
+    export type SaveEntryMutationVariables = {data: BodyType<MemberEntryInput>}
+
+    /**
+ * @summary Create or update an entry owned by the signed-in member
+ */
+export const useSaveEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveEntry>>, TError,SaveEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveEntry>>,
+        TError,
+        SaveEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveEntryMutationOptions(options), queryClient);
+    }
+
+export const getGetEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/entries/${id}`
+}
+
+/**
+ * @summary Read an entry with the same privacy check as listings
+ */
+export const getEntry = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MemberEntry> => {
+
+  return customFetch<MemberEntry>(getGetEntryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEntryQueryKey = (id: string,) => {
+    return [
+    `/api/entries/${id}`
+    ] as const;
+    }
+
+
+export const getGetEntryQueryOptions = <TData = Awaited<ReturnType<typeof getEntry>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEntry>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEntryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEntry>>> = ({ signal }) => getEntry(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEntry>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetEntryQueryResult = NonNullable<Awaited<ReturnType<typeof getEntry>>>
+export type GetEntryQueryError = ErrorType<void>
+
+
+export function useGetEntry<TData = Awaited<ReturnType<typeof getEntry>>, TError = ErrorType<void>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEntry>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEntry>>,
+          TError,
+          Awaited<ReturnType<typeof getEntry>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetEntry<TData = Awaited<ReturnType<typeof getEntry>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEntry>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEntry>>,
+          TError,
+          Awaited<ReturnType<typeof getEntry>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetEntry<TData = Awaited<ReturnType<typeof getEntry>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEntry>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read an entry with the same privacy check as listings
+ */
+
+export function useGetEntry<TData = Awaited<ReturnType<typeof getEntry>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEntry>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetEntryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDeleteEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/entries/${id}`
+}
+
+/**
+ * @summary Delete an entry owned by the signed-in member
+ */
+export const deleteEntry = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteEntryMutationKey = () => ['deleteEntry'] as const;
+
+export const getDeleteEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEntry>>, TError,DeleteEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteEntry>>, TError,DeleteEntryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteEntry>>, DeleteEntryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteEntry(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteEntry>>>
+
+    export type DeleteEntryMutationError = ErrorType<void>
+    export type DeleteEntryMutationVariables = {id: string}
+
+    /**
+ * @summary Delete an entry owned by the signed-in member
+ */
+export const useDeleteEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEntry>>, TError,DeleteEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteEntry>>,
+        TError,
+        DeleteEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteEntryMutationOptions(options), queryClient);
+    }
+
+export const getRequestEntryUploadUrl = () => {
+
+
+
+
+  return `/api/entry-uploads`
+}
+
+/**
+ * @summary Request a protected direct-to-storage image or tutorial video upload
+ */
+export const requestEntryUpload = async (entryUploadInput: EntryUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<EntryUpload> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EntryUpload>(getRequestEntryUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(entryUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestEntryUploadMutationKey = () => ['requestEntryUpload'] as const;
+
+export const getRequestEntryUploadMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestEntryUpload>>, TError,RequestEntryUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestEntryUpload>>, TError,RequestEntryUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestEntryUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestEntryUpload>>, RequestEntryUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestEntryUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestEntryUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestEntryUpload>>>
+    export type RequestEntryUploadMutationBody = BodyType<EntryUploadInput>
+    export type RequestEntryUploadMutationError = ErrorType<void>
+    export type RequestEntryUploadMutationVariables = {data: BodyType<EntryUploadInput>}
+
+    /**
+ * @summary Request a protected direct-to-storage image or tutorial video upload
+ */
+export const useRequestEntryUpload = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestEntryUpload>>, TError,RequestEntryUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestEntryUpload>>,
+        TError,
+        RequestEntryUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestEntryUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteEntryUploadUrl = (id: string,) => {
+
+
+
+
+  return `/api/entry-uploads/${id}/complete`
+}
+
+/**
+ * @summary Verify a completed upload belongs to the active account
+ */
+export const completeEntryUpload = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<CompleteEntryUpload200> => {
+
+  return customFetch<CompleteEntryUpload200>(getCompleteEntryUploadUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteEntryUploadMutationKey = () => ['completeEntryUpload'] as const;
+
+export const getCompleteEntryUploadMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeEntryUpload>>, TError,CompleteEntryUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeEntryUpload>>, TError,CompleteEntryUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteEntryUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeEntryUpload>>, CompleteEntryUploadMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  completeEntryUpload(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteEntryUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeEntryUpload>>>
+
+    export type CompleteEntryUploadMutationError = ErrorType<void>
+    export type CompleteEntryUploadMutationVariables = {id: string}
+
+    /**
+ * @summary Verify a completed upload belongs to the active account
+ */
+export const useCompleteEntryUpload = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeEntryUpload>>, TError,CompleteEntryUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeEntryUpload>>,
+        TError,
+        CompleteEntryUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteEntryUploadMutationOptions(options), queryClient);
+    }
 
 export const getListMemberProfilesUrl = (params: ListMemberProfilesParams,) => {
   const normalizedParams = new URLSearchParams();

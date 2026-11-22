@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   img, ME_ID, PRODUCTS, SEED_ACTIVITY, SEED_BOARDS, SEED_LOOKS, SEED_REVIEWS, SEED_USERS,
-  type Activity, type Board, type Look, type Pin, type Product, type Review, type ShelfStatus, type User,
+  type Activity, type Board, type Look, type Pin, type Product, type Review, type ShelfStatus, type User, type Visibility,
 } from './data';
 import { SKINCARE_DEMO_ACTIVITY, SKINCARE_DEMO_BOARDS, SKINCARE_DEMO_REVIEWS, SKINCARE_DEMO_SHELVES } from './skincare-demo';
 import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
-import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useBlockMember, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useRemoveMemberFollower, useSaveReview, useUnblockMember, useUnfollowMember, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
+import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useBlockMember, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useRemoveMemberFollower, useSaveReview, useUnblockMember, useUnfollowMember, useListEntries, getListEntriesQueryKey, getGetEntryQueryKey, useSaveEntry, useDeleteEntry, type CatalogProduct, type MemberReview, type MemberEntry, type MemberEntryInputKind } from '@workspace/api-client-react';
+import { DEFAULT_VISIBILITY, boardContent, entryErrorMessage, entryToBoard, entryToLook, entryToPin, entryToShelf, lookContent, mapOwner, pinContent, shelfEntryId, useEntryUploader } from './entries';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
 import { refreshMemberFollowSocial } from './follow-social';
@@ -24,10 +25,18 @@ interface State {
   looks: Look[];
   activity: Activity[];
   savedLooks: string[];
+  profilePinOrder?: string[];
+  migratedEntryIds?: string[];
 }
 
 const KEY = 'swatch:v1';
 const bundledReviewIds = new Set([...SEED_REVIEWS, ...SKINCARE_DEMO_REVIEWS].map(review => review.id));
+// Bundled demo content (including the sample "me" profile) is never published for real accounts.
+const bundledEntryIds = new Set([
+  ...SEED_LOOKS.map(l => l.id), ...SEED_BOARDS.map(b => b.id), ...SKINCARE_DEMO_BOARDS.map(b => b.id),
+  ...SEED_USERS.flatMap(u => u.profilePins.map(p => p.id)),
+]);
+let entriesAccount: string | null | undefined;
 function includeSkincareDemo(state: State): State {
   if (state.skincareDemoAdded) return state;
   const merge = <T extends { id: string }>(existing: T[], additions: T[]) => [
@@ -86,7 +95,7 @@ function load(key: string, identity?: { name: string; avatar: string; handle: st
 
 export const uid = (p = 'id') => `${p}-${Math.random().toString(36).slice(2, 9)}`;
 
-export type RatingInput = { rating: number; shade?: string; tags: string[]; text: string };
+export type RatingInput = { rating: number; shade?: string; tags: string[]; text: string; visibility?: Visibility };
 
 function useStoreValue() {
   const { user, isSignedIn } = useUser();
@@ -102,6 +111,20 @@ function useStoreValue() {
   const latestState = useRef(s);
   latestState.current = s;
   const queryClient = useQueryClient();
+  // Never show entries cached for a previous account: drop them before the first listing render.
+  if (entriesAccount !== (authMemberId ?? null)) {
+    entriesAccount = authMemberId ?? null;
+    queryClient.removeQueries({ predicate: (q) => {
+      const path = String(q.queryKey[0] ?? '');
+      return path.startsWith('/api/entries') || path.startsWith('/api/reviews');
+    } });
+  }
+  const entriesQuery = useListEntries({ query: { queryKey: getListEntriesQueryKey(), staleTime: 10_000, refetchInterval: 30_000, refetchOnWindowFocus: true, refetchOnMount: 'always', retry: 1 } });
+  const saveEntryMutation = useSaveEntry();
+  const deleteEntryMutation = useDeleteEntry();
+  const saveEntryRef = useRef(saveEntryMutation.mutateAsync); saveEntryRef.current = saveEntryMutation.mutateAsync;
+  const deleteEntryRef = useRef(deleteEntryMutation.mutateAsync); deleteEntryRef.current = deleteEntryMutation.mutateAsync;
+  const { persistImage } = useEntryUploader();
   const memberSocial = useGetMemberSocial(authMemberId ?? '', {
     query: { enabled: !!authMemberId, staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true },
   });
@@ -133,7 +156,7 @@ function useStoreValue() {
     if (!isSignedIn || !user) return;
     const localReviews = latestState.current.reviews
       .filter((review) => review.userId === ME_ID && !review.sample && !bundledReviewIds.has(review.id))
-      .map(({ productId, rating, shade, tags, text }) => ({ productId, rating, ...(shade ? { shade } : {}), tags, text }));
+      .map(({ productId, rating, shade, tags, text, visibility }) => ({ productId, rating, ...(shade ? { shade } : {}), tags, text, visibility: visibility ?? 'private' as const }));
     importAttemptedFor.current = user.id;
     if (!localReviews.length) return;
     importReviewsMutation.mutate({ data: { reviews: localReviews } }, {
@@ -145,7 +168,50 @@ function useStoreValue() {
     importLocalReviews();
   }, [isSignedIn, user, importLocalReviews]);
 
-  const me = s.users.find((u) => u.id === ME_ID)!;
+  // ---- Server entries (privacy is enforced server-side; we only render what the API returns) ----
+  const server = useMemo(() => {
+    const looks: Look[] = []; const boards: Board[] = [];
+    const pins: Record<string, Pin[]> = {};
+    const shelf: Record<string, Record<string, { status: ShelfStatus; visibility: Visibility; version: number }>> = {};
+    const owners = new Set<string>();
+    const ids = new Set<string>();
+    const list = [...(entriesQuery.data ?? [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    for (const e of list) {
+      const owner = mapOwner(e.ownerId, authMemberId);
+      ids.add(e.id);
+      if (owner !== ME_ID) owners.add(owner);
+      if (e.kind === 'look') looks.push(entryToLook(e, owner));
+      else if (e.kind === 'board') boards.push(entryToBoard(e, owner));
+      else if (e.kind === 'pin') (pins[owner] ??= []).push(entryToPin(e));
+      else if (e.kind === 'shelf') {
+        const item = entryToShelf(e);
+        if (item) (shelf[owner] ??= {})[item.productId] = { status: item.status, visibility: e.visibility, version: e.version };
+      }
+    }
+    return { looks, boards, pins, shelf, owners, ids };
+  }, [entriesQuery.data, authMemberId]);
+  const migrated = useMemo(() => new Set(s.migratedEntryIds ?? []), [s.migratedEntryIds]);
+  const isPendingLocal = useCallback((id: string) => !!isSignedIn && !bundledEntryIds.has(id) && !migrated.has(id) && !server.ids.has(id), [isSignedIn, migrated, server.ids]);
+  const localMe = s.users.find((u) => u.id === ME_ID)!;
+  const me = useMemo((): User => {
+    if (!isSignedIn) return localMe;
+    const serverShelf = server.shelf[ME_ID] ?? {};
+    const shelf: Record<string, ShelfStatus> = {};
+    const shelfVisibility: Record<string, Visibility> = {};
+    for (const [pid, st] of Object.entries(localMe.shelf)) {
+      if (!isPendingLocal(shelfEntryId(authMemberId ?? 'local', pid))) continue;
+      shelf[pid] = st; shelfVisibility[pid] = 'private';
+    }
+    for (const [pid, v] of Object.entries(serverShelf)) { shelf[pid] = v.status; shelfVisibility[pid] = v.visibility; }
+    const localPins = localMe.profilePins.filter(p => isPendingLocal(p.id)).map(p => ({ ...p, visibility: p.visibility ?? 'private' as const }));
+    const order = s.profilePinOrder ?? [];
+    const pins = [...localPins, ...(server.pins[ME_ID] ?? [])];
+    pins.sort((a, b) => {
+      const ia = order.indexOf(a.id); const ib = order.indexOf(b.id);
+      return (ia < 0 ? -1 : ia) - (ib < 0 ? -1 : ib);
+    });
+    return { ...localMe, shelf, shelfVisibility, profilePins: pins };
+  }, [isSignedIn, localMe, server, isPendingLocal, s.profilePinOrder]);
   const remoteReviews = useMemo(() => (sharedReviews.data ?? []).map((review): Review => ({
     id: review.id,
     userId: review.authorId === user?.id ? ME_ID : review.authorId,
@@ -160,6 +226,7 @@ function useStoreValue() {
     createdAt: Date.parse(review.createdAt),
     moderationStatus: review.moderationStatus,
     moderationNote: review.moderationNote,
+    visibility: review.visibility ?? 'public',
   })), [sharedReviews.data, user?.id]);
   const reviewList = useMemo(() => {
     const samples = s.reviews.filter((review) => review.sample);
@@ -169,7 +236,7 @@ function useStoreValue() {
     return [...byId.values()];
   }, [s.reviews, remoteReviews]);
   const userMap = useMemo(() => {
-    const mapped = Object.fromEntries(s.users.map((u) => [u.id, u]));
+    const mapped: Record<string, User> = Object.fromEntries(s.users.map((u) => [u.id, u.id === ME_ID ? me : u]));
     for (const review of remoteReviews) {
       if (review.userId === ME_ID || mapped[review.userId]) continue;
       mapped[review.userId] = {
@@ -191,8 +258,42 @@ function useStoreValue() {
         profilePins: [], banner: [img('m-flatlay')],
       };
     }
+    for (const owner of server.owners) {
+      if (mapped[owner]) continue;
+      mapped[owner] = {
+        ...me, id: owner, handle: `member${owner.slice(-8).toLowerCase()}`, name: 'Swatch member', avatar: '',
+        bio: '', vibe: '', tags: [], followers: 0, following: 0, topShelf: [], shelf: {}, shelfVisibility: {},
+        profilePins: [], banner: [img('m-flatlay')], featuredBoard: undefined,
+      };
+    }
+    for (const owner of server.owners) {
+      const u = mapped[owner];
+      const sh = server.shelf[owner];
+      const pins = server.pins[owner];
+      if (!sh && !pins) continue;
+      mapped[owner] = {
+        ...u,
+        shelf: sh ? { ...u.shelf, ...Object.fromEntries(Object.entries(sh).map(([k, v]) => [k, v.status])) } : u.shelf,
+        shelfVisibility: sh ? Object.fromEntries(Object.entries(sh).map(([k, v]) => [k, v.visibility])) : u.shelfVisibility,
+        profilePins: pins ? [...pins, ...u.profilePins.filter(p => !pins.some(x => x.id === p.id))] : u.profilePins,
+      };
+    }
     return mapped;
-  }, [s.users, remoteReviews, me, memberSocial.data]);
+  }, [s.users, remoteReviews, me, memberSocial.data, server]);
+  const looks = useMemo(() => {
+    const local = s.looks.filter(l => l.ownerId !== ME_ID || !isSignedIn || isPendingLocal(l.id))
+      .map(l => (l.ownerId === ME_ID && isSignedIn ? { ...l, visibility: l.visibility ?? 'private' as const } : l));
+    const byId = new Map<string, Look>([...local, ...server.looks].map(l => [l.id, l]));
+    return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt);
+  }, [s.looks, server.looks, isSignedIn, isPendingLocal]);
+  const boards = useMemo(() => {
+    const local = s.boards.filter(b => b.ownerId !== ME_ID || !isSignedIn || isPendingLocal(b.id))
+      .map(b => (b.ownerId === ME_ID && isSignedIn ? { ...b, visibility: b.visibility ?? 'private' as const } : b));
+    const byId = new Map<string, Board>([...local, ...server.boards].map(b => [b.id, b]));
+    return [...byId.values()];
+  }, [s.boards, server.boards, isSignedIn, isPendingLocal]);
+  const latestMerged = useRef({ looks, boards, me });
+  latestMerged.current = { looks, boards, me };
   const products = useMemo(() => {
     const merged = new Map([...PRODUCTS, ...(s.customProducts ?? []), ...(catalog.data ?? [])].map(p => [p.id, p as Product]));
     // Sparse public corrections apply last; shallow merge keeps all other fields intact.
@@ -243,7 +344,71 @@ function useStoreValue() {
     return { pos: peers.findIndex((x) => x.id === pid) + 1, of: peers.length };
   }, [productMap, stats, products]);
 
-  const rememberProduct = (product: Product, status: ShelfStatus | null = null) => {
+  const serverRef = useRef(server); serverRef.current = server;
+  const putEntryInCache = useCallback((e: MemberEntry) => {
+    queryClient.setQueryData<MemberEntry[]>(getListEntriesQueryKey(), old => [e, ...(old ?? []).filter(x => x.id !== e.id)]);
+    queryClient.setQueryData(getGetEntryQueryKey(e.id), e);
+  }, [queryClient]);
+  const writeEntry = async (id: string, kind: MemberEntryInputKind, visibility: Visibility, content: Record<string, unknown>, version?: number) => {
+    if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in to save your entries.'); }
+    // Images must be uploaded first; inline data URLs are never sent to the database.
+    if (JSON.stringify(content).includes('"data:')) throw new Error('An image is still uploading. Try saving again.');
+    try {
+      const saved = await saveEntryRef.current({ data: { id, kind, visibility, content, ...(version ? { version } : {}) } });
+      putEntryInCache(saved);
+      return saved;
+    } catch (err) {
+      if ((err as { status?: number })?.status === 409) void queryClient.invalidateQueries({ queryKey: getListEntriesQueryKey() });
+      throw new Error(entryErrorMessage(err));
+    }
+  };
+  const removeEntry = async (id: string) => {
+    if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in to change your entries.'); }
+    try { await deleteEntryRef.current({ id }); }
+    catch (err) { if ((err as { status?: number })?.status !== 404) throw new Error(entryErrorMessage(err, 'Could not delete. Nothing was removed, try again.')); }
+    queryClient.setQueryData<MemberEntry[]>(getListEntriesQueryKey(), old => (old ?? []).filter(x => x.id !== id));
+    queryClient.removeQueries({ queryKey: getGetEntryQueryKey(id) });
+  };
+  /** Local legacy copy is now on the server (or deleted): stop rendering it. */
+  const retireLocal = (id: string, shelfPid?: string) => {
+    rawSetS(st => ({
+      ...st,
+      migratedEntryIds: [...new Set([...(st.migratedEntryIds ?? []), id])],
+      looks: st.looks.filter(l => !(l.id === id && l.ownerId === ME_ID)),
+      boards: st.boards.filter(b => !(b.id === id && b.ownerId === ME_ID)),
+      users: st.users.map(u => {
+        if (u.id !== ME_ID) return u;
+        const shelf = { ...u.shelf };
+        if (shelfPid) delete shelf[shelfPid];
+        return { ...u, shelf, profilePins: u.profilePins.filter(p => p.id !== id) };
+      }),
+    }));
+  };
+  const persistPins = async (pins: Pin[]) => Promise.all(pins.map(async p => (p.img?.startsWith('data:') ? { ...p, img: await persistImage(p.img) } : p)));
+  const myBoard = (id: string) => {
+    const b = latestMerged.current.boards.find(x => x.id === id && x.ownerId === ME_ID);
+    if (!b) throw new Error('This board is not yours or has not loaded yet. Refresh and try again.');
+    return b;
+  };
+  const myLook = (id: string) => {
+    const l = latestMerged.current.looks.find(x => x.id === id && x.ownerId === ME_ID);
+    if (!l) throw new Error('This look is not yours or has not loaded yet. Refresh and try again.');
+    return l;
+  };
+
+  const setShelfEntry = async (pid: string, status: ShelfStatus | null, visibility?: Visibility) => {
+    if (!authMemberId) { navigate('/sign-in'); throw new Error('Sign in to update your shelf.'); }
+    const id = shelfEntryId(authMemberId ?? 'local', pid);
+    const cur = serverRef.current.shelf[ME_ID]?.[pid];
+    if (!status) {
+      if (cur) await removeEntry(id);
+    } else {
+      await writeEntry(id, 'shelf', visibility ?? cur?.visibility ?? DEFAULT_VISIBILITY, { productId: pid, status }, cur?.version);
+    }
+    retireLocal(id, pid);
+  };
+
+  const rememberProduct = async (product: Product, status: ShelfStatus | null = null, visibility?: Visibility) => {
     if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before adding a product.'); }
     const current = latestState.current;
     const next: State = {
@@ -251,18 +416,81 @@ function useStoreValue() {
       customProducts: PRODUCTS.some(p => p.id === product.id) ? current.customProducts : [
         ...(current.customProducts ?? []).filter(p => p.id !== product.id), product,
       ],
-      users: status ? current.users.map(u => u.id === ME_ID ? { ...u, shelf: { ...u.shelf, [product.id]: status } } : u) : current.users,
     };
     try { localStorage.setItem(key, JSON.stringify(next)); }
     catch { throw new Error('The product exists in the catalog, but this browser could not save your selection. Free some storage and retry.'); }
     latestState.current = next;
     setS(next);
+    if (status) await setShelfEntry(product.id, status, visibility);
     return product;
+  };
+
+  // ---- One-time, idempotent migration of real local-only content to private server entries ----
+  const [migrationError, setMigrationError] = useState('');
+  const migratedFor = useRef<string | null>(null);
+  const runMigration = useCallback(async () => {
+    if (!isSignedIn || !user) return;
+    migratedFor.current = user.id;
+    const st = latestState.current;
+    const srv = serverRef.current;
+    const done = new Set(st.migratedEntryIds ?? []);
+    const pending = (id: string) => !bundledEntryIds.has(id) && !done.has(id);
+    const localMe0 = st.users.find(u => u.id === ME_ID);
+    const finished: string[] = [];
+    const finishedShelf: string[] = [];
+    let failed = 0;
+    const attempt = async (id: string, fn: () => Promise<unknown>, shelfPid?: string) => {
+      if (srv.ids.has(id)) { finished.push(id); if (shelfPid) finishedShelf.push(shelfPid); return; }
+      try { await fn(); finished.push(id); if (shelfPid) finishedShelf.push(shelfPid); } catch { failed++; }
+    };
+    for (const l of st.looks.filter(x => x.ownerId === ME_ID && pending(x.id))) {
+      await attempt(l.id, async () => writeEntry(l.id, 'look', l.visibility ?? 'private', lookContent({ ...l, img: (await persistImage(l.img)) ?? '' })));
+    }
+    for (const b of st.boards.filter(x => x.ownerId === ME_ID && pending(x.id))) {
+      await attempt(b.id, async () => writeEntry(b.id, 'board', b.visibility ?? 'private', boardContent({ ...b, cover: (await persistImage(b.cover)) ?? '', pins: await persistPins(b.pins) })));
+    }
+    for (const p of (localMe0?.profilePins ?? []).filter(x => pending(x.id))) {
+      await attempt(p.id, async () => writeEntry(p.id, 'pin', p.visibility ?? 'private', pinContent({ ...p, img: await persistImage(p.img) })));
+    }
+    for (const [pid, status] of Object.entries(localMe0?.shelf ?? {})) {
+      const id = shelfEntryId(authMemberId ?? 'local', pid);
+      if (!pending(id)) continue;
+      await attempt(id, () => writeEntry(id, 'shelf', 'private', { productId: pid, status }), pid);
+    }
+    if (finished.length) {
+      rawSetS(cur => ({
+        ...cur,
+        migratedEntryIds: [...new Set([...(cur.migratedEntryIds ?? []), ...finished])],
+        looks: cur.looks.filter(l => !(l.ownerId === ME_ID && finished.includes(l.id))),
+        boards: cur.boards.filter(b => !(b.ownerId === ME_ID && finished.includes(b.id))),
+        users: cur.users.map(u => u.id !== ME_ID ? u : {
+          ...u,
+          profilePins: u.profilePins.filter(p => !finished.includes(p.id)),
+          shelf: Object.fromEntries(Object.entries(u.shelf).filter(([pid]) => !finishedShelf.includes(pid))),
+        }),
+      }));
+    }
+    setMigrationError(failed ? `${failed} saved ${failed === 1 ? 'item' : 'items'} from this browser could not sync yet. They stay private on this device until synced.` : '');
+    // writeEntry/persistImage are recreated per render; the ref guard keeps this to one run per account.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn, user]);
+  useEffect(() => {
+    if (!isSignedIn || !user || !entriesQuery.isSuccess || migratedFor.current === user.id) return;
+    void runMigration();
+  }, [isSignedIn, user, entriesQuery.isSuccess, runMigration]);
+
+  const updateBoard = async (id: string, patch: Partial<Board>) => {
+    const b = myBoard(id);
+    const next = { ...b, ...patch };
+    const content = boardContent({ ...next, cover: (await persistImage(next.cover)) ?? '', pins: await persistPins(next.pins) });
+    const saved = await writeEntry(id, 'board', next.visibility ?? DEFAULT_VISIBILITY, content, b.serverVersion);
+    retireLocal(id);
+    return entryToBoard(saved, ME_ID);
   };
 
   const actions = {
     rememberProduct,
-    async addProduct(input: NewProductInput, status: ShelfStatus | null = 'wishlist', options?: { sourceUrls?: string[]; confirmDistinct?: boolean }): Promise<Product> {
+    async addProduct(input: NewProductInput, status: ShelfStatus | null = 'wishlist', options?: { sourceUrls?: string[]; confirmDistinct?: boolean }, visibility?: Visibility): Promise<Product> {
       if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before adding a product.'); }
       const result = await register.mutateAsync({ data: { product: { ...input, domain: input.domain ?? 'makeup' }, ...options } });
       const product: Product | undefined = result.product ?? products.find(p => p.id === result.id);
@@ -271,8 +499,8 @@ function useStoreValue() {
       if (result.product) queryClient.setQueryData<CatalogProduct[]>(getListProductCatalogQueryKey(), old => [
         ...(old ?? []).filter(p => p.id !== result.id), result.product!,
       ]);
-      const currentStatus = latestState.current.users.find(u => u.id === ME_ID)?.shelf[product.id];
-      return rememberProduct(product, result.duplicate ? currentStatus ?? status : status);
+      const currentStatus = latestMerged.current.me.shelf[product.id];
+      return rememberProduct(product, result.duplicate ? currentStatus ?? status : status, visibility);
     },
     async rate(pid: string, input: RatingInput) {
       if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before writing a review.'); }
@@ -280,16 +508,14 @@ function useStoreValue() {
       queryClient.setQueryData<MemberReview[]>(getListReviewsQueryKey(), old => [
         saved, ...(old ?? []).filter(review => !(review.authorId === user?.id && review.productId === pid)),
       ]);
-      setS((st) => {
-        const users = st.users.map((u) => {
-          if (u.id !== ME_ID) return u;
-          const cur = u.shelf[pid];
-          let next: ShelfStatus = cur && cur !== 'wishlist' ? cur : 'owned';
-          if (input.tags.includes('Holy Grail')) next = 'holygrail';
-          return { ...u, shelf: { ...u.shelf, [pid]: next } };
-        });
-        return { ...st, users, activity: [log({ kind: 'rated', productId: pid, rating: input.rating, text: input.text }), ...st.activity] };
-      });
+      setS((st) => ({ ...st, activity: [log({ kind: 'rated', productId: pid, rating: input.rating, text: input.text }), ...st.activity] }));
+      const cur = latestMerged.current.me.shelf[pid];
+      let next: ShelfStatus = cur && cur !== 'wishlist' ? cur : 'owned';
+      if (input.tags.includes('Holy Grail')) next = 'holygrail';
+      if (next !== cur) {
+        try { await setShelfEntry(pid, next, latestMerged.current.me.shelfVisibility?.[pid] ?? input.visibility); }
+        catch (err) { throw new Error(`Review saved, but the shelf update failed: ${err instanceof Error ? err.message : 'try again.'}`); }
+      }
     },
     async deleteReview(pid: string) {
       if (!isSignedIn) { navigate('/sign-in'); throw new Error('Sign in before deleting a review.'); }
@@ -306,15 +532,11 @@ function useStoreValue() {
           : [...st.helpfulReviewIds, reviewId],
       }));
     },
-    setShelf(pid: string, status: ShelfStatus | null) {
+    async setShelf(pid: string, status: ShelfStatus | null, visibility?: Visibility) {
+      await setShelfEntry(pid, status, visibility);
       setS((st) => ({
         ...st,
-        users: st.users.map((u) => {
-          if (u.id !== ME_ID) return u;
-          const shelf = { ...u.shelf };
-          if (status) shelf[pid] = status; else delete shelf[pid];
-          return { ...u, shelf, topShelf: status && status !== 'wishlist' ? u.topShelf : u.topShelf.filter((x) => x !== pid) };
-        }),
+        users: st.users.map((u) => (u.id !== ME_ID || status && status !== 'wishlist' ? u : { ...u, topShelf: u.topShelf.filter((x) => x !== pid) })),
         activity: status ? [log({ kind: status === 'wishlist' ? 'wishlist' : status === 'holygrail' ? 'holygrail' : 'shelf', productId: pid }), ...st.activity] : st.activity,
       }));
     },
@@ -349,33 +571,70 @@ function useStoreValue() {
     },
     updateMe(patch: Partial<User>) { patchMe((u) => ({ ...u, ...patch })); },
     setTopShelf(ids: string[]) { patchMe((u) => ({ ...u, topShelf: ids.slice(0, 5) })); },
-    setProfilePins(pins: Pin[]) { patchMe((u) => ({ ...u, profilePins: pins })); },
-    addProfilePin(pin: Pin) { patchMe((u) => ({ ...u, profilePins: [pin, ...u.profilePins] })); },
-    removeProfilePin(id: string) { patchMe((u) => ({ ...u, profilePins: u.profilePins.filter((p) => p.id !== id) })); },
-    createBoard(b: Omit<Board, 'id' | 'ownerId' | 'createdAt' | 'pins'> & { pins?: Pin[] }) {
-      const board: Board = { pins: [], ...b, id: uid('b'), ownerId: ME_ID, createdAt: Date.now() };
-      setS((st) => ({ ...st, boards: [board, ...st.boards], activity: [log({ kind: 'board', boardId: board.id }), ...st.activity] }));
-      return board;
+    setProfilePins(pins: Pin[]) { setS((st) => ({ ...st, profilePinOrder: pins.map((p) => p.id) })); },
+    async addProfilePin(pin: Pin | Omit<Pin, 'id'>, visibility: Visibility = DEFAULT_VISIBILITY) {
+      const id = uid('pp');
+      const img = await persistImage(pin.img);
+      const saved = await writeEntry(id, 'pin', visibility, pinContent({ ...pin, img, visibility }));
+      setS((st) => ({ ...st, profilePinOrder: [id, ...(st.profilePinOrder ?? latestMerged.current.me.profilePins.map((p) => p.id))], activity: [log({ kind: 'pinned' }), ...st.activity] }));
+      return entryToPin(saved);
     },
-    updateBoard(id: string, patch: Partial<Board>) {
-      setS((st) => ({ ...st, boards: st.boards.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+    async updateProfilePin(id: string, patch: Partial<Pin>) {
+      const pin = latestMerged.current.me.profilePins.find((p) => p.id === id);
+      if (!pin) throw new Error('This pin has not loaded yet. Refresh and try again.');
+      const next = { ...pin, ...patch };
+      const visibility = next.visibility ?? DEFAULT_VISIBILITY;
+      await writeEntry(id, 'pin', visibility, pinContent({ ...next, img: await persistImage(next.img), visibility }), pin.serverVersion);
+      retireLocal(id);
     },
-    deleteBoard(id: string) {
-      setS((st) => ({ ...st, boards: st.boards.filter((b) => b.id !== id) }));
+    async removeProfilePin(id: string) {
+      if (serverRef.current.ids.has(id)) await removeEntry(id);
+      retireLocal(id);
+    },
+    async createBoard(b: Omit<Board, 'id' | 'ownerId' | 'createdAt' | 'pins'> & { pins?: Pin[] }) {
+      const id = uid('b');
+      const draft = { pins: [] as Pin[], ...b };
+      const visibility = b.visibility ?? DEFAULT_VISIBILITY;
+      const saved = await writeEntry(id, 'board', visibility, boardContent({ ...draft, cover: (await persistImage(draft.cover)) ?? '', pins: await persistPins(draft.pins) }));
+      setS((st) => ({ ...st, activity: [log({ kind: 'board', boardId: id }), ...st.activity] }));
+      return entryToBoard(saved, ME_ID);
+    },
+    updateBoard,
+    async deleteBoard(id: string) {
+      if (serverRef.current.ids.has(id)) await removeEntry(id);
+      retireLocal(id);
       patchMe((u) => (u.featuredBoard === id ? { ...u, featuredBoard: undefined } : u));
     },
-    addPin(boardId: string, pin: Omit<Pin, 'id'>) {
-      setS((st) => ({ ...st, boards: st.boards.map((b) => (b.id === boardId ? { ...b, pins: [{ ...pin, id: uid('p') }, ...b.pins] } : b)) }));
+    async addPin(boardId: string, pin: Omit<Pin, 'id'>, visibility?: Visibility) {
+      const b = myBoard(boardId);
+      const next: Pin = { ...pin, id: uid('p'), visibility: visibility ?? pin.visibility ?? b.visibility ?? DEFAULT_VISIBILITY };
+      await updateBoard(boardId, { pins: [next, ...b.pins] });
     },
-    removePin(boardId: string, pinId: string) {
-      setS((st) => ({ ...st, boards: st.boards.map((b) => (b.id === boardId ? { ...b, pins: b.pins.filter((p) => p.id !== pinId) } : b)) }));
+    async updateBoardPin(boardId: string, pinId: string, patch: Partial<Pin>) {
+      const b = myBoard(boardId);
+      await updateBoard(boardId, { pins: b.pins.map((p) => (p.id === pinId ? { ...p, ...patch } : p)) });
     },
-    createLook(l: Omit<Look, 'id' | 'ownerId' | 'createdAt'>) {
-      const look: Look = { ...l, id: uid('l'), ownerId: ME_ID, createdAt: Date.now() };
-      setS((st) => ({ ...st, looks: [look, ...st.looks], activity: [log({ kind: 'look', lookId: look.id }), ...st.activity] }));
-      return look;
+    async removePin(boardId: string, pinId: string) {
+      const b = myBoard(boardId);
+      await updateBoard(boardId, { pins: b.pins.filter((p) => p.id !== pinId) });
     },
-    deleteLook(id: string) { setS((st) => ({ ...st, looks: st.looks.filter((l) => l.id !== id) })); },
+    async createLook(l: Omit<Look, 'id' | 'ownerId' | 'createdAt'>) {
+      const id = uid('l');
+      const saved = await writeEntry(id, 'look', l.visibility ?? DEFAULT_VISIBILITY, lookContent({ ...l, img: (await persistImage(l.img)) ?? '' }));
+      setS((st) => ({ ...st, activity: [log({ kind: 'look', lookId: id }), ...st.activity] }));
+      return entryToLook(saved, ME_ID);
+    },
+    async updateLook(id: string, patch: Partial<Look>) {
+      const l = myLook(id);
+      const next = { ...l, ...patch };
+      const saved = await writeEntry(id, 'look', next.visibility ?? DEFAULT_VISIBILITY, lookContent({ ...next, img: (await persistImage(next.img)) ?? '' }), l.serverVersion);
+      retireLocal(id);
+      return entryToLook(saved, ME_ID);
+    },
+    async deleteLook(id: string) {
+      if (serverRef.current.ids.has(id)) await removeEntry(id);
+      retireLocal(id);
+    },
     toggleSaveLook(id: string) {
       setS((st) => ({ ...st, savedLooks: st.savedLooks.includes(id) ? st.savedLooks.filter((x) => x !== id) : [...st.savedLooks, id] }));
     },
@@ -413,11 +672,18 @@ function useStoreValue() {
   const following = memberSocial.data?.following.map(person => person.id) ?? [];
   const blockedMemberIds = memberSocial.data?.blocked.map(person => person.id) ?? [];
   const discoverUsers = [
-    ...s.users,
+    ...s.users.map(u => (u.id === ME_ID ? me : userMap[u.id] ?? u)),
     ...Object.values(userMap).filter(person => person.id !== ME_ID && !s.users.some(user => user.id === person.id)),
   ];
   return {
-    ...s, users: discoverUsers, following, memberSocialLoading: memberSocial.isPending, reviews: reviewList, activity, products,
+    ...s, looks, boards, users: discoverUsers,
+    entriesLoading: entriesQuery.isPending, entriesError: entriesQuery.isError, refreshEntries: entriesQuery.refetch,
+    migrationError, retryMigration: runMigration, isLocalEntry: (id: string) =>
+      bundledEntryIds.has(id) || (!!isSignedIn && (
+        s.looks.some(l => l.id === id && l.ownerId === ME_ID && isPendingLocal(id))
+        || s.boards.some(b => b.id === id && b.ownerId === ME_ID && isPendingLocal(id))
+      )),
+    fromEntry: { look: (e: MemberEntry) => entryToLook(e, mapOwner(e.ownerId, authMemberId)), board: (e: MemberEntry) => entryToBoard(e, mapOwner(e.ownerId, authMemberId)) }, following, memberSocialLoading: memberSocial.isPending, reviews: reviewList, activity, products,
     catalogError: catalog.isError, catalogLoading: catalog.isPending, refreshCatalog: catalog.refetch,
     overridesError: overrides.isError, overridesLoading: overrides.isPending, refreshOverrides: overrides.refetch,
     reviewsError: sharedReviews.isError, reviewsLoading: sharedReviews.isPending, refreshReviews: sharedReviews.refetch,

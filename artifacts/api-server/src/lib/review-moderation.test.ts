@@ -16,7 +16,7 @@ const reportIds: string[] = [];
 const products = builtinIdentities.map(product => product.id);
 const author = (id: string) => ({ id, name: 'Test member', avatar: '' });
 const reviewInput = (productId: string, text = 'A temporary review for moderation verification.') => ({
-  productId, rating: 4.5, shade: 'Rose', tags: ['Long Lasting'], text,
+  productId, rating: 4.5, shade: 'Rose', tags: ['Long Lasting'], text, visibility: 'public' as const,
 });
 async function addReview(owner: string, productId: string, text?: string) {
   const review = await saveMemberReview(author(owner), reviewInput(productId, text));

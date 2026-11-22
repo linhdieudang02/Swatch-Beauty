@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Search, Settings2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { img, ME_ID, type Pin, type User } from '@/lib/data';
+import { img, ME_ID, type Pin, type User, type Visibility } from '@/lib/data';
+import { PrivacySelector, SaveError } from '@/components/privacy';
+import { DEFAULT_VISIBILITY, entryErrorMessage } from '@/lib/entries';
 import { profileTraitTags } from '@/lib/profile-traits';
 import { ProfileLinks } from '@/components/profile-links';
 import { LinkPinPreview } from '@/components/link-pin-preview';
@@ -56,15 +58,21 @@ function memberAsUser(member: MemberProfile, template: User): User {
   };
 }
 
-export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose: () => void; onRemove?: () => void }) {
+export function PinDetail({ pin, onClose, onRemove, onVisibility }: { pin: Pin | null; onClose: () => void; onRemove?: () => Promise<unknown> | void; onVisibility?: (v: Visibility) => Promise<unknown> }) {
   const { productMap, looks, stats } = useStore();
   const ui = useUI();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [vis, setVis] = useState<Visibility | undefined>(pin?.visibility);
+  const pinId = pin?.id;
+  useEffect(() => { setVis(pin?.visibility); setError(''); /* reset per pin */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinId]);
   if (!pin) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
   const p = pin.productId ? productMap[pin.productId] : undefined;
   const l = pin.lookId ? looks.find((x) => x.id === pin.lookId) : undefined;
   const sourceLink = publicPinUrl(pin.link ?? '');
-  const { id: _omit, ...rest } = pin;
-  void _omit;
+  const { id: _omit, visibility: _v, serverVersion: _sv, ...rest } = pin;
+  void _omit; void _v; void _sv;
   return (
     <Localized>
     <Sheet open onClose={onClose}>
@@ -96,8 +104,19 @@ export function PinDetail({ pin, onClose, onRemove }: { pin: Pin | null; onClose
             <ExternalLink className="h-3.5 w-3.5 shrink-0" /> {pin.kind === 'link' ? `Open on ${pin.siteName || new URL(sourceLink).hostname}` : sourceLink}
           </a>
         )}
+        {onVisibility && <>
+          <Eyebrow className="mb-2 mt-5">Who can see this pin</Eyebrow>
+          <PrivacySelector value={vis ?? DEFAULT_VISIBILITY} compact disabled={busy} testId="pin-privacy" onChange={async (v) => {
+            const prev = vis; setVis(v); setBusy(true); setError('');
+            try { await onVisibility(v); ui.toast('Pin privacy updated'); } catch (err) { setVis(prev); setError(entryErrorMessage(err)); } finally { setBusy(false); }
+          }} />
+        </>}
+        <SaveError message={error} />
         <div className="mt-5 flex flex-wrap gap-2">
-          {onRemove && <Btn variant="line" onClick={() => { onRemove(); onClose(); }} data-testid="button-remove-pin"><Trash2 className="h-4 w-4" /> Remove</Btn>}
+          {onRemove && <Btn variant="line" disabled={busy} onClick={async () => {
+            setBusy(true); setError('');
+            try { await onRemove(); onClose(); } catch (err) { setError(entryErrorMessage(err, 'Could not remove that pin. Try again.')); } finally { setBusy(false); }
+          }} data-testid="button-remove-pin"><Trash2 className="h-4 w-4" /> Remove</Btn>}
           <Btn className="flex-1" onClick={() => { onClose(); ui.open({ t: 'saveToBoard', pin: rest }); }} data-testid="button-save-pin">Save to my board</Btn>
         </div>
       </div>
@@ -388,7 +407,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                       <div className="absolute inset-0 flex items-start justify-end gap-1 rounded-[14px] bg-espresso/25 p-2">
                         <button onClick={() => move(i, -1)} disabled={i === 0} className="flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-up-${pin.id}`}><ArrowUp className="h-4 w-4" /></button>
                         <button onClick={() => move(i, 1)} disabled={i === pins.length - 1} className="flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-espresso disabled:opacity-30" data-testid={`button-pin-down-${pin.id}`}><ArrowDown className="h-4 w-4" /></button>
-                        <button onClick={() => actions.removeProfilePin(pin.id)} className="flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-destructive" data-testid={`button-pin-remove-${pin.id}`}><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={() => { actions.removeProfilePin(pin.id).then(() => ui.toast('Pin removed'), (err) => ui.toast('Could not remove pin', entryErrorMessage(err))); }} className="flex h-10 w-10 items-center justify-center rounded-full bg-ivory text-destructive" data-testid={`button-pin-remove-${pin.id}`}><Trash2 className="h-4 w-4" /></button>
                         <span className="serif absolute bottom-2 left-3 text-[28px] italic text-ivory drop-shadow">{i + 1}</span>
                       </div>
                     ) : undefined} />
@@ -443,7 +462,8 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
           )}
         </motion.div>
       </AnimatePresence>
-      <PinDetail pin={openPin} onClose={() => setOpenPin(null)} onRemove={isMe && openPin ? () => actions.removeProfilePin(openPin.id) : undefined} />
+      <PinDetail pin={openPin} onClose={() => setOpenPin(null)} onRemove={isMe && openPin ? () => actions.removeProfilePin(openPin.id) : undefined}
+        onVisibility={isMe && openPin ? (v) => actions.updateProfilePin(openPin.id, { visibility: v }) : undefined} />
       <Sheet open={openList !== null} onClose={closeProfileList} kicker={`@${profileHandle}`} title={listTitle}>
         <label className="relative my-3 block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-45" />

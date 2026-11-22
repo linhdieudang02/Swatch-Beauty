@@ -5,9 +5,21 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { DemoMemberInput } from './demoMemberInput';
 
-export type ManagedMemberUpdate = DemoMemberInput & {
+export interface ManagedMemberUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minLength 2
+     * @maxLength 50
+     * @pattern ^[a-zA-Z0-9_.-]+$
+     */
+  handle: string;
+  /** @maxLength 2000 */
+  avatar: string;
   listed: boolean;
   updatedAt: string;
-};
+}

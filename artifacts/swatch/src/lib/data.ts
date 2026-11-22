@@ -9,6 +9,7 @@ export type Category = 'Lips' | 'Cheeks' | 'Eyes' | 'Face' | 'Brows' | 'Setting'
 export type BeautyDomain = 'makeup' | 'skincare' | 'haircare' | 'fragrance';
 export type Finish = 'matte' | 'satin' | 'dewy' | 'shimmer' | 'unspecified';
 export type ShelfStatus = 'owned' | 'wishlist' | 'holygrail' | 'empty';
+export type Visibility = 'public' | 'friends' | 'private';
 
 export interface Product {
   id: string;
@@ -53,6 +54,8 @@ export interface Pin {
   link?: string;
   tone?: 'blush' | 'butter' | 'sage' | 'espresso' | 'ivory';
   tall?: number; // aspect ratio h/w
+  visibility?: Visibility;
+  serverVersion?: number;
 }
 
 export interface Board {
@@ -64,6 +67,8 @@ export interface Board {
   tags: string[];
   pins: Pin[];
   createdAt: number;
+  visibility?: Visibility;
+  serverVersion?: number;
 }
 
 export interface Look {
@@ -76,6 +81,9 @@ export interface Look {
   tags: string[];
   productIds: string[];
   createdAt: number;
+  tutorialPath?: string;
+  visibility?: Visibility;
+  serverVersion?: number;
 }
 
 export interface Review {
@@ -93,6 +101,7 @@ export interface Review {
   sample?: boolean;
   moderationStatus?: 'visible' | 'hidden';
   moderationNote?: string;
+  visibility?: Visibility;
 }
 
 export interface Theme {
@@ -118,6 +127,7 @@ export interface User {
   following: number;
   topShelf: string[];
   shelf: Record<string, ShelfStatus>;
+  shelfVisibility?: Record<string, Visibility>;
   profilePins: Pin[];
   featuredBoard?: string;
   vibe: string;

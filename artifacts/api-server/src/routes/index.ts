@@ -1,5 +1,6 @@
 import productListingRouter from './product-listing';
 import { Router, type IRouter } from "express";
+import entriesRouter from './entries';
 import healthRouter from "./health";
 import productLinksRouter from "./product-links";
 import productCatalogRouter from "./product-catalog";
@@ -11,6 +12,7 @@ import adminRouter from "./admin";
 import memberSocialRouter from "./member-social";
 
 const router: IRouter = Router();
+router.use(entriesRouter);
 
 router.use(productListingRouter);
 router.use(healthRouter);

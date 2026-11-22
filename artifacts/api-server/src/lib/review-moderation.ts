@@ -6,6 +6,7 @@ import {
 import type { MemberReviewInput, MemberReviewReportResolution } from '@workspace/api-zod';
 import { ImportMyReviewsBody, SaveReviewBody } from '@workspace/api-zod';
 import { builtinIdentities } from './builtin-identities';
+import { canReadEntry, entryAudience } from './entry-privacy';
 
 type Reader = Pick<typeof db, 'select'>;
 
@@ -50,6 +51,7 @@ function toResponse(row: typeof reviews.$inferSelect, viewerId?: string) {
     shade: row.shade,
     tags: row.tags,
     text: row.text,
+    visibility: row.visibility,
     moderationStatus: isAuthor ? row.status : 'visible',
     ...(isAuthor && row.status === 'hidden' ? { moderationNote: row.moderationNote } : {}),
     createdAt: row.createdAt.toISOString(),
@@ -61,7 +63,8 @@ export async function listMemberReviews(viewerId?: string) {
     ? or(eq(reviews.status, 'visible'), eq(reviews.authorId, viewerId))
     : eq(reviews.status, 'visible');
   const rows = await db.select().from(reviews).where(visibility).orderBy(desc(reviews.createdAt)).limit(1000);
-  return rows.map(row => toResponse(row, viewerId));
+  const audience = await entryAudience(viewerId);
+  return rows.filter(row => canReadEntry(row.authorId, row.visibility, audience)).map(row => toResponse(row, viewerId));
 }
 
 const adminResponse = (row: typeof reviews.$inferSelect) => ({
@@ -115,6 +118,7 @@ export async function saveMemberReview(author: ReviewAuthor, input: MemberReview
       shade: clean.shade,
       tags: clean.tags,
       text: clean.text,
+      visibility: input.visibility ?? 'private',
       createdAt: now,
       updatedAt: now,
     }).onConflictDoUpdate({
@@ -126,6 +130,7 @@ export async function saveMemberReview(author: ReviewAuthor, input: MemberReview
         shade: clean.shade,
         tags: clean.tags,
         text: clean.text,
+        visibility: input.visibility ?? sql`${reviews.visibility}`,
         createdAt: now,
         updatedAt: now,
       },
@@ -150,7 +155,7 @@ export async function importMemberReviews(author: ReviewAuthor, inputs: MemberRe
     }
     if (!clean.length) return { imported: 0 };
     const now = new Date();
-    const rows = clean.map(review => ({
+    const rows = clean.map((review, index) => ({
       id: randomUUID(),
       authorId: author.id,
       authorName: author.name,
@@ -160,6 +165,7 @@ export async function importMemberReviews(author: ReviewAuthor, inputs: MemberRe
       shade: review.shade,
       tags: review.tags,
       text: review.text,
+      visibility: inputs[index]?.visibility ?? 'private',
       createdAt: now,
       updatedAt: now,
     }));
@@ -180,6 +186,7 @@ export async function deleteMemberReview(authorId: string, productId: string) {
 export async function reportMemberReview(reviewId: string, reporterId: string, details = '') {
   const cleanedDetails = details.trim();
   if (cleanedDetails.length > 1000) throw new ReviewError(400, 'Report details are too long.');
+  const audience = await entryAudience(reporterId);
   return db.transaction(async tx => {
     // The account lock makes hourly abuse limits durable across server instances.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${reporterId}))`);
@@ -187,6 +194,7 @@ export async function reportMemberReview(reviewId: string, reporterId: string, d
       eq(reviews.id, reviewId), eq(reviews.status, 'visible'),
     )).limit(1);
     if (!review) throw new ReviewError(404, 'Visible member review not found.');
+    if (!canReadEntry(review.authorId, review.visibility, audience)) throw new ReviewError(404, 'Visible member review not found.');
     if (review.authorId === reporterId) throw new ReviewError(400, 'You cannot report your own review.');
     const recent = await tx.select({ id: reports.id }).from(reports).where(and(
       eq(reports.reporterId, reporterId), gte(reports.createdAt, new Date(Date.now() - 3_600_000)),

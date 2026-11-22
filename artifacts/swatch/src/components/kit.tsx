@@ -163,9 +163,9 @@ export function HeartSave({ productId, className, dark }: { productId: string; c
       aria-label={t('Save to wishlist')}
       onClick={(e) => {
         e.preventDefault(); e.stopPropagation();
-        if (on) { actions.setShelf(productId, null); toast('Removed from wishlist'); }
+        if (on) { actions.setShelf(productId, null).then(() => toast('Removed from wishlist'), (e: unknown) => toast('Could not update wishlist', e instanceof Error ? e.message : undefined)); }
         else if (me.shelf[productId]) { toast('Already on your shelf', 'Find it under My Shelf'); }
-        else { actions.setShelf(productId, 'wishlist'); setBurst((b) => b + 1); toast('Saved to wishlist', 'Pretty things you are dreaming about'); }
+        else { actions.setShelf(productId, 'wishlist').then(() => { setBurst((b) => b + 1); toast('Saved to wishlist', 'Only you can see it until you change its privacy'); }, (e: unknown) => toast('Could not save to wishlist', e instanceof Error ? e.message : undefined)); }
       }}
       className={cn('relative flex h-8 w-8 items-center justify-center rounded-full backdrop-blur transition active:scale-90', dark ? 'bg-espresso/40' : 'bg-ivory/85', className)}
     >

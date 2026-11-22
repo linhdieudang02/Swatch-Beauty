@@ -1,3 +1,6 @@
+import { PrivacySelector } from '@/components/privacy';
+import { DEFAULT_VISIBILITY } from '@/lib/entries';
+import type { Visibility } from '@/lib/data';
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -109,9 +112,10 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
     if (onComplete) onComplete(product);
     else nav(`/product/${product.id}`);
   };
-  const useExisting = (product: Product) => {
+  const [visibility, setVisibility] = useState<Visibility>(DEFAULT_VISIBILITY);
+  const useExisting = async (product: Product) => {
     try {
-      const saved = actions.rememberProduct(product, embedded ? null : me.shelf[product.id] ?? draft.status);
+      const saved = await actions.rememberProduct(product, embedded ? null : me.shelf[product.id] ?? draft.status, me.shelfVisibility?.[product.id] ?? visibility);
       ui.toast('Existing product selected', 'No duplicate was created');
       finish(saved);
     } catch (error) { setSaveError(error instanceof Error ? error.message : 'Could not save the selection.'); }
@@ -201,7 +205,7 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
         name: retailer, url: source, checkedAt: today, priceLabel,
         ...(retailer === 'Olive Young' || parsed?.hostname === 'global.oliveyoung.com' ? { regionNote: 'Olive Young Global does not ship to the U.S. (50 states and D.C.); check destination availability.' } : {}),
       }] : undefined,
-    }, embedded ? null : draft.status, { sourceUrls: parsed ? [parsed.href] : undefined, confirmDistinct });
+    }, embedded ? null : draft.status, { sourceUrls: parsed ? [parsed.href] : undefined, confirmDistinct }, visibility);
     ui.toast(embedded ? 'Product selected' : 'Saved to your shelf', embedded ? 'Continue where you left off' : STATUS_LABEL[draft.status]);
     finish(p);
     } catch (error) {
@@ -339,9 +343,12 @@ export function ProductImportForm({ onComplete, onCancel, initialUrl = '' }: { o
                 {!embedded && <Field label="Put it on my shelf as">
                   <div className="flex flex-wrap gap-2">{STATUSES.map((s) => <Chip key={s} active={draft.status === s} onClick={() => set('status', s)} testId={`chip-status-${s}`}>{STATUS_LABEL[s]}</Chip>)}</div>
                 </Field>}
+                {!embedded && <Field label="Who can see it on your shelf" hint="Product details are shared; this only controls your shelf entry">
+                  <PrivacySelector value={visibility} onChange={setVisibility} compact testId="product-shelf-privacy" />
+                </Field>}
               </div>
 
-              <p className="mt-6 rounded-[14px] bg-cream p-3 text-[12px] leading-relaxed text-cocoa">Product details and purchase links will be shared in Swatch’s catalog so everyone can reuse one entry. Your shelf and drafts stay in this browser; member reviews sync across devices. Prices are snapshots, not live. No rating is added until you rate it.</p>
+              <p className="mt-6 rounded-[14px] bg-cream p-3 text-[12px] leading-relaxed text-cocoa">Product details and purchase links will be shared in Swatch’s catalog so everyone can reuse one entry. Your shelf entry syncs to your account with the privacy you pick above. Prices are snapshots, not live. No rating is added until you rate it.</p>
               {touched && !valid && <p className="mt-3 text-[12.5px] font-semibold text-destructive" data-testid="text-form-invalid">{errors.url || 'A few fields need you before saving.'}</p>}
               {saveError && <p role="alert" className="mt-3 text-sm text-destructive">{saveError}</p>}
               <div className={cn('sticky mt-4 flex gap-2 bg-ivory/95 py-3 backdrop-blur md:bottom-0', embedded ? 'bottom-0' : 'phone-save-bar bottom-[calc(80px+env(safe-area-inset-bottom))]')}>

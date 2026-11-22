@@ -404,7 +404,17 @@ export interface ProductReportResolution {
   removeMatchingLinks?: string[];
 }
 
+export type EntryVisibility = typeof EntryVisibility[keyof typeof EntryVisibility];
+
+
+export const EntryVisibility = {
+  public: 'public',
+  friends: 'friends',
+  private: 'private',
+} as const;
+
 export interface MemberReviewInput {
+  visibility?: EntryVisibility;
   /**
      * @minLength 1
      * @maxLength 200
@@ -467,6 +477,7 @@ export const MemberReviewModerationStatus = {
 } as const;
 
 export interface MemberReview {
+  visibility?: EntryVisibility;
   id: string;
   authorId: string;
   authorName: string;
@@ -499,6 +510,86 @@ export interface MemberProfile {
   isDemo?: boolean;
 }
 
+export type MemberEntryInputKind = typeof MemberEntryInputKind[keyof typeof MemberEntryInputKind];
+
+
+export const MemberEntryInputKind = {
+  look: 'look',
+  board: 'board',
+  pin: 'pin',
+  shelf: 'shelf',
+} as const;
+
+export type MemberEntryInputContent = { [key: string]: unknown };
+
+export interface MemberEntryInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  id: string;
+  kind: MemberEntryInputKind;
+  visibility: EntryVisibility;
+  content: MemberEntryInputContent;
+  /** @minimum 1 */
+  version?: number;
+}
+
+export type MemberEntryKind = typeof MemberEntryKind[keyof typeof MemberEntryKind];
+
+
+export const MemberEntryKind = {
+  look: 'look',
+  board: 'board',
+  pin: 'pin',
+  shelf: 'shelf',
+} as const;
+
+export type MemberEntryContent = { [key: string]: unknown };
+
+export interface MemberEntry {
+  id: string;
+  ownerId: string;
+  kind: MemberEntryKind;
+  visibility: EntryVisibility;
+  content: MemberEntryContent;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type EntryUploadInputContentType = typeof EntryUploadInputContentType[keyof typeof EntryUploadInputContentType];
+
+
+export const EntryUploadInputContentType = {
+  'video/mp4': 'video/mp4',
+  'video/webm': 'video/webm',
+  'video/quicktime': 'video/quicktime',
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface EntryUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 104857600
+     */
+  size: number;
+  contentType: EntryUploadInputContentType;
+}
+
+export interface EntryUpload {
+  id: string;
+  uploadURL: string;
+  objectPath: string;
+}
+
 export interface DemoMemberInput {
   /**
      * @minLength 1
@@ -515,10 +606,23 @@ export interface DemoMemberInput {
   avatar: string;
 }
 
-export type ManagedMemberUpdate = DemoMemberInput & {
+export interface ManagedMemberUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minLength 2
+     * @maxLength 50
+     * @pattern ^[a-zA-Z0-9_.-]+$
+     */
+  handle: string;
+  /** @maxLength 2000 */
+  avatar: string;
   listed: boolean;
   updatedAt: string;
-};
+}
 
 export type ManagedMemberKind = typeof ManagedMemberKind[keyof typeof ManagedMemberKind];
 
@@ -1190,6 +1294,10 @@ q?: string;
  * @maxLength 200
  */
 cursor?: string;
+};
+
+export type CompleteEntryUpload200 = {
+  objectPath: string;
 };
 
 export type ListMemberProfilesParams = {

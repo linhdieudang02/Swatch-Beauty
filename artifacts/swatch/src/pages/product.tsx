@@ -88,7 +88,7 @@ export default function ProductPage() {
             <button onClick={() => ui.open({ t: 'shelf', pid: p.id })} data-testid="button-add-shelf" className={cn('flex h-14 flex-col items-center justify-center rounded-[16px] border text-[12px] font-semibold transition active:scale-95', status && status !== 'wishlist' ? 'border-rose bg-blush' : 'border-espresso/15')}>
               <Archive className="mb-0.5 h-4 w-4" strokeWidth={1.6} />{status && status !== 'wishlist' ? STATUS_LABEL[status] : 'Add to Shelf'}
             </button>
-            <button onClick={() => { if (status === 'wishlist') { actions.setShelf(p.id, null); ui.toast('Removed from wishlist'); } else { actions.setShelf(p.id, 'wishlist'); ui.toast('Saved to wishlist', 'Pretty things you are dreaming about'); } }}
+            <button onClick={() => { const fail = (e: unknown) => ui.toast('Could not update wishlist', e instanceof Error ? e.message : undefined); if (status === 'wishlist') { actions.setShelf(p.id, null).then(() => ui.toast('Removed from wishlist'), fail); } else { actions.setShelf(p.id, 'wishlist').then(() => ui.toast('Saved to wishlist', 'Only you can see it until you change its privacy'), fail); } }}
               data-testid="button-wishlist" className={cn('flex h-14 flex-col items-center justify-center rounded-[16px] border text-[12px] font-semibold transition active:scale-95', status === 'wishlist' ? 'border-rose bg-blush' : 'border-espresso/15')}>
               <motion.span key={String(status === 'wishlist')} initial={{ scale: 0.5 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 12 }}>
                 <Bookmark className={cn('mb-0.5 h-4 w-4', status === 'wishlist' && 'fill-rosedeep text-rosedeep')} strokeWidth={1.6} />

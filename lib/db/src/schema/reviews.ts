@@ -13,6 +13,7 @@ export const reviewsTable = pgTable('reviews', {
   tags: jsonb('tags').$type<string[]>().notNull().default([]),
   text: text('text').notNull().default(''),
   status: text('status').notNull().default('visible'),
+  visibility: text('visibility', { enum: ['public', 'friends', 'private'] }).notNull().default('public'),
   moderationNote: text('moderation_note').notNull().default(''),
   moderatedBy: text('moderated_by'),
   moderatedAt: timestamp('moderated_at', { withTimezone: true }),

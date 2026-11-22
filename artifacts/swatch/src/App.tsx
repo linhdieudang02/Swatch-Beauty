@@ -66,6 +66,7 @@ function Router() {
           <Route path="/board/:id/edit"><PrivatePage component={BoardFormPage} /></Route>
           <Route path="/board/:id" component={BoardDetailPage} />
           <Route path="/looks/new"><PrivatePage component={LookFormPage} /></Route>
+          <Route path="/look/:id/edit"><PrivatePage component={LookFormPage} /></Route>
           <Route path="/look/:id" component={LookDetailPage} />
           <Route component={NotFound} />
         </Switch>

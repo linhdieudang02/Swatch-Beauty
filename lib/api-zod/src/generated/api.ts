@@ -280,6 +280,7 @@ export const ListAdminReviewsQueryParams = zod.object({
 })
 
 export const ListAdminReviewsResponseItem = zod.object({
+  "visibility": zod.enum(['public', 'friends', 'private']).optional(),
   "id": zod.string(),
   "authorId": zod.string(),
   "authorName": zod.string(),
@@ -313,6 +314,7 @@ export const ModerateAdminReviewBody = zod.object({
 })
 
 export const ModerateAdminReviewResponse = zod.object({
+  "visibility": zod.enum(['public', 'friends', 'private']).optional(),
   "id": zod.string(),
   "authorId": zod.string(),
   "authorName": zod.string(),
@@ -592,6 +594,7 @@ export const ListProductMetadataOverridesResponse = zod.array(ListProductMetadat
  * @summary List visible member reviews and the caller's own hidden reviews
  */
 export const ListReviewsResponseItem = zod.object({
+  "visibility": zod.enum(['public', 'friends', 'private']).optional(),
   "id": zod.string(),
   "authorId": zod.string(),
   "authorName": zod.string(),
@@ -627,6 +630,7 @@ export const saveReviewBodyTextMax = 2000;
 
 
 export const SaveReviewBody = zod.object({
+  "visibility": zod.enum(['public', 'friends', 'private']).optional(),
   "productId": zod.string().min(1).max(saveReviewBodyProductIdMax),
   "rating": zod.number().min(1).max(saveReviewBodyRatingMax).multipleOf(saveReviewBodyRatingMultipleOf),
   "shade": zod.string().max(saveReviewBodyShadeMax).optional(),
@@ -635,6 +639,7 @@ export const SaveReviewBody = zod.object({
 })
 
 export const SaveReviewResponse = zod.object({
+  "visibility": zod.enum(['public', 'friends', 'private']).optional(),
   "id": zod.string(),
   "authorId": zod.string(),
   "authorName": zod.string(),
@@ -864,6 +869,125 @@ export const ListMembersResponse = zod.object({
 
 
 /**
+ * @summary Read only entries the current viewer is allowed to see
+ */
+export const ListEntriesResponseItem = zod.object({
+  "id": zod.string(),
+  "ownerId": zod.string(),
+  "kind": zod.enum(['look', 'board', 'pin', 'shelf']),
+  "visibility": zod.enum(['public', 'friends', 'private']),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListEntriesResponse = zod.array(ListEntriesResponseItem)
+
+
+/**
+ * @summary Create or update an entry owned by the signed-in member
+ */
+export const saveEntryBodyIdMax = 200;
+
+
+
+
+export const SaveEntryBody = zod.object({
+  "id": zod.string().min(1).max(saveEntryBodyIdMax),
+  "kind": zod.enum(['look', 'board', 'pin', 'shelf']),
+  "visibility": zod.enum(['public', 'friends', 'private']),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "version": zod.number().int().min(1).optional()
+})
+
+export const SaveEntryResponse = zod.object({
+  "id": zod.string(),
+  "ownerId": zod.string(),
+  "kind": zod.enum(['look', 'board', 'pin', 'shelf']),
+  "visibility": zod.enum(['public', 'friends', 'private']),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Read an entry with the same privacy check as listings
+ */
+export const getEntryPathIdMax = 200;
+
+
+
+export const GetEntryParams = zod.object({
+  "id": zod.coerce.string().min(1).max(getEntryPathIdMax)
+})
+
+export const GetEntryResponse = zod.object({
+  "id": zod.string(),
+  "ownerId": zod.string(),
+  "kind": zod.enum(['look', 'board', 'pin', 'shelf']),
+  "visibility": zod.enum(['public', 'friends', 'private']),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Delete an entry owned by the signed-in member
+ */
+export const deleteEntryPathIdMax = 200;
+
+
+
+export const DeleteEntryParams = zod.object({
+  "id": zod.coerce.string().min(1).max(deleteEntryPathIdMax)
+})
+
+export const DeleteEntryResponse = zod.void()
+
+
+/**
+ * @summary Request a protected direct-to-storage image or tutorial video upload
+ */
+export const requestEntryUploadBodyNameMax = 200;
+
+export const requestEntryUploadBodySizeMax = 104857600;
+
+
+
+export const RequestEntryUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestEntryUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestEntryUploadBodySizeMax),
+  "contentType": zod.enum(['video/mp4', 'video/webm', 'video/quicktime', 'image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const RequestEntryUploadResponse = zod.object({
+  "id": zod.string(),
+  "uploadURL": zod.string(),
+  "objectPath": zod.string()
+})
+
+
+/**
+ * @summary Verify a completed upload belongs to the active account
+ */
+export const completeEntryUploadPathIdMax = 200;
+
+
+
+export const CompleteEntryUploadParams = zod.object({
+  "id": zod.coerce.string().min(1).max(completeEntryUploadPathIdMax)
+})
+
+export const CompleteEntryUploadResponse = zod.object({
+  "objectPath": zod.string()
+})
+
+
+/**
  * @summary Resolve public profile identities from the central member registry
  */
 export const listMemberProfilesQueryIdsMax = 20000;
@@ -995,25 +1119,24 @@ export const UpdateManagedMemberParams = zod.object({
   "id": zod.coerce.string().min(1).max(updateManagedMemberPathIdMax)
 })
 
-export const updateManagedMemberBodyOneNameMax = 100;
+export const updateManagedMemberBodyNameMax = 100;
 
-export const updateManagedMemberBodyOneHandleMin = 2;
-export const updateManagedMemberBodyOneHandleMax = 50;
+export const updateManagedMemberBodyHandleMin = 2;
+export const updateManagedMemberBodyHandleMax = 50;
 
 
-export const updateManagedMemberBodyOneHandleRegExp = new RegExp('^[a-zA-Z0-9_.-]+$');
-export const updateManagedMemberBodyOneAvatarMax = 2000;
+export const updateManagedMemberBodyHandleRegExp = new RegExp('^[a-zA-Z0-9_.-]+$');
+export const updateManagedMemberBodyAvatarMax = 2000;
 
 
 
 export const UpdateManagedMemberBody = zod.object({
-  "name": zod.string().min(1).max(updateManagedMemberBodyOneNameMax),
-  "handle": zod.string().min(updateManagedMemberBodyOneHandleMin).max(updateManagedMemberBodyOneHandleMax).regex(updateManagedMemberBodyOneHandleRegExp),
-  "avatar": zod.string().max(updateManagedMemberBodyOneAvatarMax)
-}).and(zod.object({
+  "name": zod.string().min(1).max(updateManagedMemberBodyNameMax),
+  "handle": zod.string().min(updateManagedMemberBodyHandleMin).max(updateManagedMemberBodyHandleMax).regex(updateManagedMemberBodyHandleRegExp),
+  "avatar": zod.string().max(updateManagedMemberBodyAvatarMax),
   "listed": zod.boolean(),
   "updatedAt": zod.string()
-}))
+})
 
 export const UpdateManagedMemberResponse = zod.object({
   "id": zod.string(),
@@ -1083,6 +1206,7 @@ export const importMyReviewsBodyReviewsMax = 500;
 
 export const ImportMyReviewsBody = zod.object({
   "reviews": zod.array(zod.object({
+  "visibility": zod.enum(['public', 'friends', 'private']).optional(),
   "productId": zod.string().min(1).max(importMyReviewsBodyReviewsItemProductIdMax),
   "rating": zod.number().min(1).max(importMyReviewsBodyReviewsItemRatingMax).multipleOf(importMyReviewsBodyReviewsItemRatingMultipleOf),
   "shade": zod.string().max(importMyReviewsBodyReviewsItemShadeMax).optional(),

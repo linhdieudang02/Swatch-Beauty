@@ -5,8 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { EntryVisibility } from './entryVisibility';
 
 export interface MemberReviewInput {
+  visibility?: EntryVisibility;
   /**
      * @minLength 1
      * @maxLength 200

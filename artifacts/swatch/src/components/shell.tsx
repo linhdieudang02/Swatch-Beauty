@@ -24,7 +24,7 @@ export function Wordmark({ className }: { className?: string }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const ui = useUI();
-  const { me } = useStore();
+  const { me, migrationError, retryMigration, entriesError, refreshEntries } = useStore();
   const { isSignedIn } = useUser();
   const { t } = useLanguage();
   return (
@@ -69,6 +69,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="min-w-0 max-w-[55%] [&_summary]:max-w-full [&_summary]:truncate"><AccountMenu /></div>
         </header>
         <motion.div key={loc} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-[1180px] pb-nav">
+          {isSignedIn && (migrationError || entriesError) && (
+            <div role="alert" className="mx-4 my-3 rounded-xl border border-rosedeep/20 bg-blush/70 p-3 text-[13px] text-espresso" data-testid="status-entry-sync-error">
+              <p>{migrationError || t('Entries could not load. Your saved content has not been deleted.')}</p>
+              <button className="mt-2 min-h-10 font-semibold underline underline-offset-4" onClick={() => void (migrationError ? retryMigration() : refreshEntries())}>{t('Retry sync')}</button>
+            </div>
+          )}
           {children}
         </motion.div>
       </main>

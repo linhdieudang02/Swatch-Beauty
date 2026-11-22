@@ -4,7 +4,9 @@ import { useUser } from '@clerk/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Archive, ArrowDown, ArrowUp, Check, FolderHeart, Heart, ImagePlus, Link2, LayoutGrid, Palette, Search, Sparkles, Star, StickyNote, Trash2, Upload, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { REACTIONS, ME_ID, type Pin, type ShelfStatus } from '@/lib/data';
+import { REACTIONS, ME_ID, type Pin, type ShelfStatus, type Visibility } from '@/lib/data';
+import { PrivacySelector, SaveError } from './privacy';
+import { DEFAULT_VISIBILITY, entryErrorMessage } from '@/lib/entries';
 import { useStore } from '@/lib/store';
 import { DomainToggle, SKIN_REACTIONS, HAIR_REACTIONS, FRAGRANCE_REACTIONS, inDomain, isSkincare, isHaircare, isFragrance, type DomainFilter } from './beauty';
 import { Btn, Chip, Eyebrow, Img, Sheet, StarInput, Stars, STATUS_LABEL, fileToDataUrl } from './kit';
@@ -180,13 +182,14 @@ function RateSheet({ pid }: { pid: string | null }) {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [visibility, setVisibility] = useState<Visibility>(DEFAULT_VISIBILITY);
   const initFor = useRef<string | null>(null);
   useEffect(() => {
     if (!pid) { initFor.current = null; return; }
     if (initFor.current === pid) return;
     initFor.current = pid;
     const r = myReview(pid);
-    setRating(r?.rating ?? 0); setShade(r?.shade); setTags(r?.tags ?? []); setText(r?.text ?? ''); setSaved(false);
+    setRating(r?.rating ?? 0); setShade(r?.shade); setTags(r?.tags ?? []); setText(r?.text ?? ''); setSaved(false); setVisibility(r ? r.visibility ?? 'public' : DEFAULT_VISIBILITY);
   }, [pid, myReview]);
   if (!p) return <Sheet open={false} onClose={ui.close}>{null}</Sheet>;
   const editing = !!myReview(p.id);
@@ -198,7 +201,7 @@ function RateSheet({ pid }: { pid: string | null }) {
     if (saving) return;
     setSaving(true); setError('');
     try {
-      await actions.rate(p.id, { rating, shade, tags, text: text.trim() });
+      await actions.rate(p.id, { rating, shade, tags, text: text.trim(), visibility });
       setSaved(true);
       setTimeout(() => { ui.close(); ui.toast(editing ? 'Review updated' : 'Rated and shelved', `${rating} stars for ${p.name}`); }, 650);
     } catch (err) {
@@ -243,6 +246,8 @@ function RateSheet({ pid }: { pid: string | null }) {
       <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} rows={3} placeholder={t(fragrance ? 'How does the scent develop? How long does it last?' : hair ? 'How did it work for your hair or scalp? Mention your hair type and routine.' : skin ? 'Two lines is plenty. How did your skin get along with it?' : 'Two lines is plenty. How does it wear?')} data-testid="input-review"
         className="w-full resize-none rounded-[16px] border border-espresso/12 bg-card p-3.5 text-[14px] outline-none focus:border-rose" />
       <div className="text-right text-[11px] text-cocoa">{text.length}/280</div>
+      <Eyebrow className="mb-2 mt-4">Who can see this review</Eyebrow>
+      <PrivacySelector value={visibility} onChange={setVisibility} disabled={saving} compact testId="review-privacy" />
       {error && <p role="alert" className="mt-2 rounded-[12px] bg-blush p-3 text-[12.5px]" data-testid="status-save-review-error">{error}</p>}
       <div className="mt-3 flex gap-2">
         {editing && (
@@ -271,6 +276,18 @@ function ShelfSheet({ pid }: { pid: string | null }) {
   const ui = useUI();
   const { productMap, me, actions, myReview } = useStore();
   const p = pid ? productMap[pid] : null;
+  const curVis = p ? me.shelfVisibility?.[p.id] : undefined;
+  const [vis, setVis] = useState<Visibility>(DEFAULT_VISIBILITY);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { setVis(curVis ?? DEFAULT_VISIBILITY); setError(''); }, [pid, curVis]);
+  const apply = async (status: ShelfStatus | null, v: Visibility, done?: () => void) => {
+    if (!p) return;
+    setBusy(true); setError('');
+    try { await actions.setShelf(p.id, status, v); done?.(); }
+    catch (err) { setError(entryErrorMessage(err)); }
+    finally { setBusy(false); }
+  };
   if (!p) return <Sheet open={false} onClose={ui.close}>{null}</Sheet>;
   const cur = me.shelf[p.id];
   const r = myReview(p.id);
@@ -285,7 +302,7 @@ function ShelfSheet({ pid }: { pid: string | null }) {
       <div className="mt-2 grid grid-cols-2 gap-2">
         {opts.map((o) => (
           <button key={o.s} data-testid={`button-shelf-${o.s}`}
-            onClick={() => { actions.setShelf(p.id, o.s); ui.close(); ui.toast(`Moved to ${STATUS_LABEL[o.s]}`, o.line); }}
+            disabled={busy} onClick={() => void apply(o.s, vis, () => { ui.close(); ui.toast(`Moved to ${STATUS_LABEL[o.s]}`, o.line); })}
             className={cn('rounded-[16px] border p-3 text-left transition active:scale-[0.97]', cur === o.s ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card hover:border-espresso/30')}>
             <o.icon className="mb-3 h-5 w-5" strokeWidth={1.5} />
             <div className="serif text-[17px] leading-tight">{STATUS_LABEL[o.s]}</div>
@@ -293,6 +310,9 @@ function ShelfSheet({ pid }: { pid: string | null }) {
           </button>
         ))}
       </div>
+      <Eyebrow className="mb-2 mt-4">Who can see this on your shelf</Eyebrow>
+      <PrivacySelector value={vis} compact disabled={busy} testId="shelf-privacy" onChange={(v) => { setVis(v); if (cur) void apply(cur, v, () => ui.toast('Shelf privacy updated')); }} />
+      <SaveError message={error} />
       <div className="mt-4 flex flex-col divide-y divide-espresso/8 rounded-[16px] border border-espresso/10 bg-card">
         <button className="flex items-center justify-between p-3.5 text-[14px]" onClick={() => ui.open({ t: 'rate', pid: p.id })} data-testid="button-shelf-rate">
           <span className="flex items-center gap-3"><Star className="h-4 w-4" strokeWidth={1.6} /> {r ? 'Edit my review' : 'Rate it'}</span>
@@ -302,7 +322,7 @@ function ShelfSheet({ pid }: { pid: string | null }) {
           <FolderHeart className="h-4 w-4" strokeWidth={1.6} /> Add to a moodboard
         </button>
         {cur && (
-          <button className="flex items-center gap-3 p-3.5 text-[14px] text-destructive" onClick={() => { actions.setShelf(p.id, null); ui.close(); ui.toast('Removed from your shelf'); }} data-testid="button-shelf-remove">
+          <button className="flex items-center gap-3 p-3.5 text-[14px] text-destructive" disabled={busy} onClick={() => void apply(null, vis, () => { ui.close(); ui.toast('Removed from your shelf'); })} data-testid="button-shelf-remove">
             <Trash2 className="h-4 w-4" strokeWidth={1.6} /> Remove from collection
           </button>
         )}
@@ -316,16 +336,30 @@ function SaveToBoardSheet({ pin }: { pin: Omit<Pin, 'id'> | null }) {
   const [, nav] = useLocation();
   const { boards, actions } = useStore();
   const mine = boards.filter((b) => b.ownerId === ME_ID);
+  const [vis, setVis] = useState<Visibility>(DEFAULT_VISIBILITY);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { if (pin) { setVis(DEFAULT_VISIBILITY); setError(''); } }, [pin]);
+  const save = async (target: string, title: string) => {
+    if (!pin || busy) return;
+    setBusy(true); setError('');
+    try {
+      if (target === 'profile') await actions.addProfilePin(pin, vis); else await actions.addPin(target, pin, vis);
+      ui.close(); ui.toast(target === 'profile' ? 'Pinned to your profile' : `Saved to ${title}`);
+    } catch (err) { setError(entryErrorMessage(err)); } finally { setBusy(false); }
+  };
   return (
     <Sheet open={!!pin} onClose={ui.close} kicker="Save" title="Pick a board">
+      <PrivacySelector value={vis} onChange={setVis} compact disabled={busy} testId="save-pin-privacy" className="mb-3" />
+      <SaveError message={error} />
       <div className="mt-1 flex flex-col gap-1">
-        <button onClick={() => { if (pin) actions.addProfilePin({ ...pin, id: `pp-${Date.now()}` }); ui.close(); ui.toast('Pinned to your profile', 'It is at the top of your moodboard'); }}
+        <button disabled={busy} onClick={() => void save('profile', '')}
           className="flex items-center gap-3 rounded-[14px] p-2 text-left hover:bg-espresso/[0.03]" data-testid="button-save-profile">
           <span className="flex h-14 w-14 items-center justify-center rounded-[12px] bg-butter"><Sparkles className="h-5 w-5" strokeWidth={1.5} /></span>
           <span><span className="serif block text-[17px]">My profile moodboard</span><span className="text-[12px] text-cocoa">The scrapbook on your profile</span></span>
         </button>
         {mine.map((b) => (
-          <button key={b.id} onClick={() => { if (pin) actions.addPin(b.id, pin); ui.close(); ui.toast(`Saved to ${b.title}`); }}
+          <button key={b.id} disabled={busy} onClick={() => void save(b.id, b.title)}
             className="flex items-center gap-3 rounded-[14px] p-2 text-left hover:bg-espresso/[0.03]" data-testid={`button-save-board-${b.id}`}>
             <Img src={b.cover} alt={b.title} className="h-14 w-14 shrink-0 rounded-[12px]" />
             <span><span className="serif block break-anywhere text-[17px]">{b.title}</span><span className="text-[12px] text-cocoa">{b.pins.length} pins</span></span>
@@ -352,26 +386,35 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
   const [link, setLink] = useState('');
   const [linkPin, setLinkPin] = useState<Omit<Pin, 'id'> | null>(null);
   const [tone, setTone] = useState<Pin['tone']>('blush');
+  const [vis, setVis] = useState<Visibility>(DEFAULT_VISIBILITY);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const key = state ? `${state.boardId ?? ''}${state.toProfile ? 'p' : ''}${state.startWithLink ? 'l' : ''}` : null;
   useEffect(() => {
     if (key === null) return;
-    setKind(state?.startWithLink ? 'link' : 'image'); setLinkPin(null); setImg(undefined); setProductId(undefined); setLookId(undefined); setText(''); setCaption(''); setLink(''); setTone('blush');
+    setKind(state?.startWithLink ? 'link' : 'image'); setLinkPin(null); setImg(undefined); setProductId(undefined); setLookId(undefined); setText(''); setCaption(''); setLink(''); setTone('blush'); setError('');
+    const tb = mine.find((b) => b.id === (state?.boardId ?? ''));
+    setVis(tb?.visibility ?? DEFAULT_VISIBILITY);
     setTarget(state?.boardId ?? (state?.toProfile ? 'profile' : mine[0]?.id ?? 'profile'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const safeLink = link.trim() ? publicPinUrl(link) : undefined;
   const invalidLink = kind !== 'link' && !!link.trim() && !safeLink;
   const valid = !invalidLink && (kind === 'link' ? !!linkPin : kind === 'image' ? !!imgData : kind === 'product' ? !!productId : kind === 'look' ? !!lookId : text.trim().length > 0);
-  const submit = () => {
-    if (!valid) return;
+  const submit = async () => {
+    if (!valid || busy) return;
     const pin: Omit<Pin, 'id'> = kind === 'link' && linkPin ? { ...linkPin, caption: caption.trim() || undefined } : { kind, caption: caption.trim() || undefined, link: safeLink };
     if (kind === 'image') { pin.img = imgData; pin.tall = 1.25; }
     if (kind === 'product') pin.productId = productId;
     if (kind === 'look') pin.lookId = lookId;
     if (kind === 'note') { pin.text = text.trim(); pin.tone = tone; }
-    if (target === 'profile') actions.addProfilePin({ ...pin, id: `pp-${Date.now()}` });
-    else actions.addPin(target, pin);
+    setBusy(true); setError('');
+    try {
+      if (target === 'profile') await actions.addProfilePin(pin, vis);
+      else await actions.addPin(target, pin, vis);
+    } catch (err) { setError(entryErrorMessage(err, 'Could not save this pin. Your draft is still here.')); setBusy(false); return; }
+    setBusy(false);
     ui.close();
     ui.toast('Pinned', target === 'profile' ? 'Added to your profile moodboard' : `Added to ${mine.find((b) => b.id === target)?.title}`);
   };
@@ -435,7 +478,10 @@ function AddPinSheet({ state }: { state: { boardId?: string; toProfile?: boolean
         <Chip active={target === 'profile'} onClick={() => setTarget('profile')} testId="chip-target-profile">Profile moodboard</Chip>
         {mine.map((b) => <Chip key={b.id} active={target === b.id} onClick={() => setTarget(b.id)} testId={`chip-target-${b.id}`}>{b.title}</Chip>)}
       </div>
-      <Btn className="mt-5 w-full" disabled={!valid} onClick={submit} data-testid="button-submit-pin">Pin it</Btn>
+      <Eyebrow className="mb-2 mt-5">Who can see this pin</Eyebrow>
+      <PrivacySelector value={vis} onChange={setVis} compact disabled={busy} testId="add-pin-privacy" />
+      <SaveError message={error} onRetry={() => void submit()} />
+      <Btn className="mt-5 w-full" disabled={!valid || busy} onClick={() => void submit()} data-testid="button-submit-pin">{busy ? 'Saving…' : 'Pin it'}</Btn>
     </Sheet>
   );
 }
