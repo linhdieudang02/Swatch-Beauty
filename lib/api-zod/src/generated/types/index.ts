@@ -57,6 +57,7 @@ export * from './listPurchaseLinkReviewsParams';
 export * from './listPurchaseLinkReviewsStatus';
 export * from './listReviewReportsParams';
 export * from './listReviewReportsStatus';
+export * from './memberBlockResult';
 export * from './memberDirectoryPage';
 export * from './memberFollowerRemovalResult';
 export * from './memberFollowResult';

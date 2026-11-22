@@ -18,5 +18,15 @@ export const memberFollowsTable = pgTable('member_follows', {
   index('member_follows_follower_created_idx').on(table.followerId, table.createdAt),
 ]);
 
+export const memberBlocksTable = pgTable('member_blocks', {
+  blockerId: text('blocker_id').notNull().references(() => memberProfilesTable.id, { onDelete: 'cascade' }),
+  blockedId: text('blocked_id').notNull().references(() => memberProfilesTable.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  primaryKey({ columns: [table.blockerId, table.blockedId] }),
+  index('member_blocks_blocked_idx').on(table.blockedId),
+]);
+
 export type MemberProfile = typeof memberProfilesTable.$inferSelect;
 export type MemberFollow = typeof memberFollowsTable.$inferSelect;
+export type MemberBlock = typeof memberBlocksTable.$inferSelect;

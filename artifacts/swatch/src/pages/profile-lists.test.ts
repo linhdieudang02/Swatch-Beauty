@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MouseEvent } from 'react';
-import { ProfileMemberFollowButton, ProfileMemberRemoveFollowerButton, type ProfilePerson } from './profile-lists.tsx';
+import { ProfileMemberBlockButton, ProfileMemberFollowButton, ProfileMemberRemoveFollowerButton, type ProfilePerson } from './profile-lists.tsx';
 
 const person: ProfilePerson = {
   id: 'member-1',
@@ -104,4 +104,29 @@ test('remove follower is a separate action that stays on the current list', asyn
   assert.equal(removals, 1);
   assert.equal(preventedDefault, true);
   assert.equal(stoppedPropagation, true);
+});
+
+test('blocking is labeled separately from removing a follower and can be undone', async () => {
+  const blockedStates: boolean[] = [];
+  const renderButton = (isBlocked: boolean) => ProfileMemberBlockButton({
+    person,
+    isBlocked,
+    isPending: false,
+    onToggle: () => { blockedStates.push(!isBlocked); },
+  });
+  const block = renderButton(false);
+  assert.equal(block.props['aria-label'], 'Block Avery Member');
+  assert.equal(block.props['data-testid'], 'button-profile-list-block-member-1');
+  assert.equal(block.props.children[1], 'Block');
+
+  await block.props.onClick({
+    preventDefault: () => {},
+    stopPropagation: () => {},
+  } as unknown as MouseEvent<HTMLButtonElement>);
+
+  const unblock = renderButton(true);
+  assert.equal(unblock.props['aria-label'], 'Unblock Avery Member');
+  assert.equal(unblock.props['data-testid'], 'button-profile-list-unblock-member-1');
+  assert.equal(unblock.props.children[1], 'Unblock');
+  assert.deepEqual(blockedStates, [true]);
 });

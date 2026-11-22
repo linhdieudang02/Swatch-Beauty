@@ -14,7 +14,7 @@ import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
-import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberFollowButton, ProfileMemberListContent, ProfileMemberRemoveFollowerButton, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
+import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberBlockButton, ProfileMemberFollowButton, ProfileMemberListContent, ProfileMemberRemoveFollowerButton, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 
@@ -120,6 +120,8 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const pendingProfileFollowRef = useRef(false);
   const pendingListFollowIdsRef = useRef(new Set<string>());
   const [pendingRemoveFollowerIds, setPendingRemoveFollowerIds] = useState<Set<string>>(() => new Set());
+  const [pendingBlockIds, setPendingBlockIds] = useState<Set<string>>(() => new Set());
+  const pendingBlockIdsRef = useRef(new Set<string>());
   const socialMemberId = isMe ? authMemberId : socialId ?? (remoteMemberIds.has(user.id) ? user.id : undefined);
   const social = useGetMemberSocial(socialMemberId ?? '', {
     query: { enabled: !!socialMemberId, staleTime: 10_000, refetchOnMount: 'always', refetchOnWindowFocus: true },
@@ -141,7 +143,13 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const knownFollowers = socialMemberId
     ? (social.data?.followers ?? []).map((person) => memberAsUser(person, userMap[person.id] ?? user))
     : [];
-  const peopleInOpenList = filterProfilePeople(openList === 'followers' ? knownFollowers : followingUsers, listSearch);
+  const blockedUsers = isMe
+    ? (social.data?.blocked ?? []).map((person) => memberAsUser(person, userMap[person.id] ?? user))
+    : [];
+  const peopleInOpenList = filterProfilePeople(
+    openList === 'followers' ? knownFollowers : openList === 'blocked' ? blockedUsers : followingUsers,
+    listSearch,
+  );
   const ratedInOpenList = filterRatedReviews(myReviews, productMap, listSearch);
   const openProfileList = (list: ProfileList) => {
     setListSearch('');
@@ -200,7 +208,30 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
       });
     }
   };
-  const listTitle = openList === 'followers' ? 'Followers' : openList === 'following' ? 'Following' : 'Rated';
+  const toggleMemberBlock = async (person: ProfilePerson, isBlocked: boolean) => {
+    if (pendingBlockIdsRef.current.has(person.id)) return;
+    pendingBlockIdsRef.current.add(person.id);
+    setPendingBlockIds((pending) => new Set(pending).add(person.id));
+    try {
+      if (isBlocked) {
+        await actions.unblockMember(person.id);
+        ui.toast(`Unblocked ${person.name.split(' ')[0]}`, 'They will not be followed automatically.');
+      } else {
+        await actions.blockMember(person.id);
+        ui.toast(`Blocked ${person.name.split(' ')[0]}`, 'Their follow was removed; they cannot follow you again.');
+      }
+    } catch {
+      ui.toast(isBlocked ? 'Could not unblock member' : 'Could not block member', 'Please retry in a moment');
+    } finally {
+      pendingBlockIdsRef.current.delete(person.id);
+      setPendingBlockIds((pending) => {
+        const next = new Set(pending);
+        next.delete(person.id);
+        return next;
+      });
+    }
+  };
+  const listTitle = openList === 'followers' ? 'Followers' : openList === 'following' ? 'Following' : openList === 'blocked' ? 'Blocked accounts' : 'Rated';
   const pins = user.profilePins;
   const move = (i: number, d: number) => {
     const n = [...pins]; const j = i + d; if (j < 0 || j >= n.length) return;
@@ -249,7 +280,14 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
         <div className="mt-3 flex flex-wrap gap-1.5">
           {profileTraitTags(user.beautyTraits, tr).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>
-        <ProfileCounts followerCount={followerCount} followingCount={followingCount} ratedCount={ratedCount} onOpenList={openProfileList} />
+        <ProfileCounts
+          followerCount={followerCount}
+          followingCount={followingCount}
+          ratedCount={ratedCount}
+          onOpenList={openProfileList}
+          blockedCount={social.data?.blocked.length ?? 0}
+          onOpenBlocked={isMe && socialMemberId ? () => openProfileList('blocked') : undefined}
+        />
         {socialMemberId && social.isError && (
           <p role="alert" className="mt-3 flex items-center justify-between gap-3 text-[12px] text-cocoa" data-testid="status-profile-social-error">
             <span>Follower counts could not load.</span>
@@ -400,6 +438,16 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
             data-testid={`input-profile-${openList ?? 'list'}-search`}
           />
         </label>
+        {isMe && openList === 'followers' && (
+          <p className="mb-3 rounded-xl bg-blush/50 px-3 py-2 text-[12px] leading-relaxed text-cocoa">
+            Remove only removes the current follow. Block also prevents future follows and removes any follow between you.
+          </p>
+        )}
+        {isMe && openList === 'blocked' && (
+          <p className="mb-3 rounded-xl bg-blush/50 px-3 py-2 text-[12px] leading-relaxed text-cocoa">
+            Blocked accounts cannot follow you or be followed by you. Unblocking does not restore old follows.
+          </p>
+        )}
         {openList === 'rated' ? (
           ratedInOpenList.length ? <div className="divide-y divide-espresso/10">
             {ratedInOpenList.map((review) => {
@@ -422,7 +470,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
           )
         ) : (
           <ProfileMemberListContent
-            list={openList === 'following' ? 'following' : 'followers'}
+            list={openList === 'following' ? 'following' : openList === 'blocked' ? 'blocked' : 'followers'}
             isPending={!!socialMemberId && social.isPending}
             isError={!!socialMemberId && social.isError}
             hasData={!!social.data}
@@ -440,22 +488,39 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                     <span aria-hidden className="text-lg opacity-40">›</span>
                   </Link>
                   {socialMemberId && social.data && person.id !== ME_ID && person.id !== authMemberId && (
-                    <>
-                      <ProfileMemberFollowButton
-                        list={openList === 'following' ? 'following' : 'followers'}
+                    openList === 'blocked' ? (
+                      <ProfileMemberBlockButton
                         person={person}
-                        isFollowing={following.includes(person.id)}
-                        isPending={pendingListFollowIds.has(person.id)}
-                        onToggle={() => toggleListFollow(person)}
+                        isBlocked
+                        isPending={pendingBlockIds.has(person.id)}
+                        onToggle={() => toggleMemberBlock(person, true)}
                       />
-                      {isMe && openList === 'followers' && socialMemberId === authMemberId && (
-                        <ProfileMemberRemoveFollowerButton
+                    ) : (
+                      <>
+                        <ProfileMemberFollowButton
+                          list={openList === 'following' ? 'following' : 'followers'}
                           person={person}
-                          isPending={pendingRemoveFollowerIds.has(person.id)}
-                          onRemove={() => removeFollower(person)}
+                          isFollowing={following.includes(person.id)}
+                          isPending={pendingListFollowIds.has(person.id)}
+                          onToggle={() => toggleListFollow(person)}
                         />
-                      )}
-                    </>
+                        {isMe && openList === 'followers' && socialMemberId === authMemberId && (
+                          <>
+                            <ProfileMemberRemoveFollowerButton
+                              person={person}
+                              isPending={pendingRemoveFollowerIds.has(person.id)}
+                              onRemove={() => removeFollower(person)}
+                            />
+                            <ProfileMemberBlockButton
+                              person={person}
+                              isBlocked={false}
+                              isPending={pendingBlockIds.has(person.id)}
+                              onToggle={() => toggleMemberBlock(person, false)}
+                            />
+                          </>
+                        )}
+                      </>
+                    )
                   )}
                 </div>
               ))}

@@ -334,6 +334,40 @@ paths:
         "401": { description: Sign in required }
         "403": { description: Can only remove followers from your own profile }
         "503": { description: Social data unavailable }
+  /members/{memberId}/blocks/{blockedId}:
+    put:
+      operationId: blockMember
+      summary: Block a member from following the signed-in member
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+        - { name: blockedId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+      responses:
+        "200":
+          description: Block saved and existing follow relationships removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberBlockResult" }
+        "400": { description: Invalid member identifiers or cannot block yourself }
+        "401": { description: Sign in required }
+        "403": { description: Can only block members from your own profile }
+        "404": { description: Member not found }
+        "503": { description: Social data unavailable }
+    delete:
+      operationId: unblockMember
+      summary: Unblock a member from the signed-in member's profile
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+        - { name: blockedId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+      responses:
+        "200":
+          description: Block removed when it existed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberBlockResult" }
+        "400": { description: Invalid member identifiers }
+        "401": { description: Sign in required }
+        "403": { description: Can only unblock members from your own profile }
+        "503": { description: Social data unavailable }
   /members:
     get:
       operationId: listMembers
@@ -950,7 +984,7 @@ components:
           description: Cursor for the next provider page, or null when the listing is complete.
     MemberSocial:
       type: object
-      required: [profile, followers, following, isFollowing]
+      required: [profile, followers, following, blocked, isFollowing]
       properties:
         profile: { $ref: "#/components/schemas/MemberProfile" }
         followers:
@@ -958,6 +992,10 @@ components:
           items: { $ref: "#/components/schemas/MemberProfile" }
         following:
           type: array
+          items: { $ref: "#/components/schemas/MemberProfile" }
+        blocked:
+          type: array
+          description: Accounts blocked by the profile owner; only populated for that owner.
           items: { $ref: "#/components/schemas/MemberProfile" }
         isFollowing: { type: boolean }
     MemberFollowResult:
@@ -970,6 +1008,11 @@ components:
       required: [removed]
       properties:
         removed: { type: boolean }
+    MemberBlockResult:
+      type: object
+      required: [blocked]
+      properties:
+        blocked: { type: boolean }
     MemberReviewReportInput:
       type: object
       additionalProperties: false

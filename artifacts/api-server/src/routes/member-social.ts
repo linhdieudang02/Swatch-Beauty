@@ -1,12 +1,12 @@
 import { Router, type IRouter } from 'express';
 import { clerkClient } from '@clerk/express';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import {
-  FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams,
+  BlockMemberParams, BlockMemberResponse, FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams,
   RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
-  UnfollowMemberParams, UnfollowMemberResponse,
+  UnblockMemberParams, UnblockMemberResponse, UnfollowMemberParams, UnfollowMemberResponse,
 } from '@workspace/api-zod';
-import { db, memberFollowsTable, memberProfilesTable } from '@workspace/db';
+import { db, memberBlocksTable, memberFollowsTable, memberProfilesTable } from '@workspace/db';
 import { getAuth } from '../middlewares/clerk-auth';
 import { createMemberDirectoryPage, nextMemberDirectoryCursor } from '../lib/member-directory';
 
@@ -110,7 +110,7 @@ router.get('/members/:memberId/social', async (req, res): Promise<void> => {
       saveMemberProfile(params.data.memberId),
       viewerId && viewerId !== params.data.memberId ? saveMemberProfile(viewerId) : Promise.resolve(null),
     ]);
-    const [followers, following, viewerFollow] = await Promise.all([
+    const [followers, following, viewerFollow, blocked] = await Promise.all([
       db.select({ id: memberFollowsTable.followerId }).from(memberFollowsTable)
         .where(eq(memberFollowsTable.followedId, params.data.memberId)).orderBy(desc(memberFollowsTable.createdAt)),
       db.select({ id: memberFollowsTable.followedId }).from(memberFollowsTable)
@@ -119,18 +119,25 @@ router.get('/members/:memberId/social', async (req, res): Promise<void> => {
         ? db.select({ id: memberFollowsTable.followerId }).from(memberFollowsTable)
           .where(and(eq(memberFollowsTable.followerId, viewerId), eq(memberFollowsTable.followedId, params.data.memberId))).limit(1)
         : Promise.resolve([]),
+      viewerId === params.data.memberId
+        ? db.select({ id: memberBlocksTable.blockedId }).from(memberBlocksTable)
+          .where(eq(memberBlocksTable.blockerId, params.data.memberId)).orderBy(desc(memberBlocksTable.createdAt))
+        : Promise.resolve([]),
     ]);
-    const [followerProfiles, followingProfiles] = await Promise.all([
+    const [followerProfiles, followingProfiles, blockedProfiles] = await Promise.all([
       profilesFor(followers.map(row => row.id)),
       profilesFor(following.map(row => row.id)),
+      profilesFor(blocked.map(row => row.id)),
     ]);
     const byId = (values: typeof followerProfiles) => new Map(values.map(value => [value.id, value]));
     const followerMap = byId(followerProfiles);
     const followingMap = byId(followingProfiles);
+    const blockedMap = byId(blockedProfiles);
     res.json(GetMemberSocialResponse.parse({
       profile,
       followers: followers.map(({ id }) => followerMap.get(id)).filter(Boolean),
       following: following.map(({ id }) => followingMap.get(id)).filter(Boolean),
+      blocked: blocked.map(({ id }) => blockedMap.get(id)).filter(Boolean),
       isFollowing: viewerFollow.length > 0,
     }));
   } catch (error) {
@@ -148,9 +155,25 @@ router.put('/members/:memberId/follow', async (req, res): Promise<void> => {
   if (followerId === params.data.memberId) { res.status(400).json({ error: 'You cannot follow yourself.' }); return; }
   try {
     await Promise.all([saveMemberProfile(followerId), saveMemberProfile(params.data.memberId)]);
-    await db.insert(memberFollowsTable)
-      .values({ followerId, followedId: params.data.memberId })
-      .onConflictDoNothing();
+    const allowed = await db.transaction(async (tx) => {
+      await tx.select({ id: memberProfilesTable.id }).from(memberProfilesTable)
+        .where(inArray(memberProfilesTable.id, [followerId, params.data.memberId]))
+        .orderBy(memberProfilesTable.id).for('update');
+      const [block] = await tx.select({ blockerId: memberBlocksTable.blockerId }).from(memberBlocksTable)
+        .where(or(
+          and(eq(memberBlocksTable.blockerId, params.data.memberId), eq(memberBlocksTable.blockedId, followerId)),
+          and(eq(memberBlocksTable.blockerId, followerId), eq(memberBlocksTable.blockedId, params.data.memberId)),
+        )).limit(1);
+      if (block) return false;
+      await tx.insert(memberFollowsTable)
+        .values({ followerId, followedId: params.data.memberId })
+        .onConflictDoNothing();
+      return true;
+    });
+    if (!allowed) {
+      res.status(403).json({ error: 'You cannot follow a member when either account has blocked the other.' });
+      return;
+    }
     res.json(FollowMemberResponse.parse({ following: true }));
   } catch (error) {
     if (error instanceof MemberNotFoundError) { res.status(404).json({ error: 'Member not found.' }); return; }
@@ -194,6 +217,59 @@ router.delete('/members/:memberId/followers/:followerId', async (req, res): Prom
   } catch (error) {
     req.log.error({ err: error }, 'Member follower could not be removed');
     res.status(503).json({ error: 'The follower could not be removed. Please retry.' });
+  }
+});
+
+router.put('/members/:memberId/blocks/:blockedId', async (req, res): Promise<void> => {
+  const ownerId = getAuth(req).userId;
+  if (!ownerId) { res.status(401).json({ error: 'Sign in to block members.' }); return; }
+  const params = BlockMemberParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: 'Choose valid member accounts.' }); return; }
+  if (params.data.memberId !== ownerId) {
+    res.status(403).json({ error: 'You can only block members from your own profile.' });
+    return;
+  }
+  if (params.data.blockedId === ownerId) { res.status(400).json({ error: 'You cannot block yourself.' }); return; }
+  try {
+    await Promise.all([saveMemberProfile(ownerId), saveMemberProfile(params.data.blockedId)]);
+    await db.transaction(async (tx) => {
+      await tx.select({ id: memberProfilesTable.id }).from(memberProfilesTable)
+        .where(inArray(memberProfilesTable.id, [ownerId, params.data.blockedId]))
+        .orderBy(memberProfilesTable.id).for('update');
+      await tx.insert(memberBlocksTable)
+        .values({ blockerId: ownerId, blockedId: params.data.blockedId })
+        .onConflictDoNothing();
+      await tx.delete(memberFollowsTable).where(or(
+        and(eq(memberFollowsTable.followerId, ownerId), eq(memberFollowsTable.followedId, params.data.blockedId)),
+        and(eq(memberFollowsTable.followerId, params.data.blockedId), eq(memberFollowsTable.followedId, ownerId)),
+      ));
+    });
+    res.json(BlockMemberResponse.parse({ blocked: true }));
+  } catch (error) {
+    if (error instanceof MemberNotFoundError) { res.status(404).json({ error: 'Member not found.' }); return; }
+    req.log.error({ err: error }, 'Member block could not be saved');
+    res.status(503).json({ error: 'The member could not be blocked. Please retry.' });
+  }
+});
+
+router.delete('/members/:memberId/blocks/:blockedId', async (req, res): Promise<void> => {
+  const ownerId = getAuth(req).userId;
+  if (!ownerId) { res.status(401).json({ error: 'Sign in to unblock members.' }); return; }
+  const params = UnblockMemberParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: 'Choose valid member accounts.' }); return; }
+  if (params.data.memberId !== ownerId) {
+    res.status(403).json({ error: 'You can only unblock members from your own profile.' });
+    return;
+  }
+  try {
+    await db.delete(memberBlocksTable).where(and(
+      eq(memberBlocksTable.blockerId, ownerId),
+      eq(memberBlocksTable.blockedId, params.data.blockedId),
+    ));
+    res.json(UnblockMemberResponse.parse({ blocked: false }));
+  } catch (error) {
+    req.log.error({ err: error }, 'Member block could not be removed');
+    res.status(503).json({ error: 'The member could not be unblocked. Please retry.' });
   }
 });
 

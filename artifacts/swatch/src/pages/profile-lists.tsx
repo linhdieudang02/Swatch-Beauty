@@ -1,8 +1,8 @@
 import React, { type MouseEvent, type ReactNode } from 'react';
-import { UserMinus } from 'lucide-react';
+import { Ban, UserMinus } from 'lucide-react';
 import type { Product, Review, User } from '@/lib/data';
 
-export type ProfileList = 'followers' | 'following' | 'rated';
+export type ProfileList = 'followers' | 'following' | 'blocked' | 'rated';
 
 export type ProfilePerson = Pick<User, 'id' | 'name' | 'handle' | 'avatar'>;
 
@@ -76,6 +76,39 @@ export function ProfileMemberRemoveFollowerButton({
   );
 }
 
+export function ProfileMemberBlockButton({
+  person,
+  isBlocked,
+  isPending,
+  onToggle,
+}: {
+  person: ProfilePerson;
+  isBlocked: boolean;
+  isPending: boolean;
+  onToggle: () => void | Promise<void>;
+}) {
+  const handleClick = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    await onToggle();
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => void handleClick(event)}
+      disabled={isPending}
+      aria-busy={isPending}
+      aria-label={`${isBlocked ? 'Unblock' : 'Block'} ${person.name}`}
+      className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-current/25 px-3 text-[12px] font-semibold transition hover:bg-current/5 disabled:opacity-50"
+      data-testid={`button-profile-list-${isBlocked ? 'unblock' : 'block'}-${person.id}`}
+    >
+      {isBlocked ? null : <Ban aria-hidden="true" className="h-3.5 w-3.5" />}
+      {isBlocked ? 'Unblock' : 'Block'}
+    </button>
+  );
+}
+
 export function filterProfilePeople<T extends ProfilePerson>(people: T[], search: string): T[] {
   const query = search.trim().toLocaleLowerCase();
   return people.filter((person) => `${person.name} ${person.handle} @${person.handle}`.toLocaleLowerCase().includes(query));
@@ -118,6 +151,7 @@ export function profileListEmptyMessage(
   if (list === 'rated') return 'No rated products yet.';
   if (list === 'followers' && counts.followers === 0) return 'No followers yet.';
   if (list === 'following' && counts.following === 0) return 'Not following anyone yet.';
+  if (list === 'blocked') return 'You have not blocked anyone.';
   return 'No searchable names are available yet.';
 }
 
@@ -126,11 +160,15 @@ export function ProfileCounts({
   followingCount,
   ratedCount,
   onOpenList,
+  blockedCount,
+  onOpenBlocked,
 }: {
   followerCount: number;
   followingCount: number;
   ratedCount: number;
   onOpenList: (list: ProfileList) => void;
+  blockedCount?: number;
+  onOpenBlocked?: () => void;
 }) {
   return (
     <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
@@ -143,6 +181,11 @@ export function ProfileCounts({
       <button type="button" onClick={() => onOpenList('rated')} aria-haspopup="dialog" aria-label={`${ratedCount} rated products`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-rated">
         <b className="serif text-[19px] font-normal">{ratedCount}</b> <span className="opacity-70">rated</span>
       </button>
+      {onOpenBlocked && (
+        <button type="button" onClick={onOpenBlocked} aria-haspopup="dialog" aria-label={`${blockedCount ?? 0} blocked accounts`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-blocked">
+          <b className="serif text-[19px] font-normal">{compact(blockedCount ?? 0)}</b> <span className="opacity-70">blocked</span>
+        </button>
+      )}
     </div>
   );
 }

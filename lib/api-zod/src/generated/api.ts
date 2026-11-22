@@ -593,6 +593,12 @@ export const GetMemberSocialResponse = zod.object({
   "handle": zod.string(),
   "avatar": zod.string()
 })),
+  "blocked": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string()
+})).describe('Accounts blocked by the profile owner; only populated for that owner.'),
   "isFollowing": zod.boolean()
 })
 
@@ -613,6 +619,44 @@ export const RemoveMemberFollowerParams = zod.object({
 
 export const RemoveMemberFollowerResponse = zod.object({
   "removed": zod.boolean()
+})
+
+
+/**
+ * @summary Block a member from following the signed-in member
+ */
+export const blockMemberPathMemberIdMax = 200;
+
+export const blockMemberPathBlockedIdMax = 200;
+
+
+
+export const BlockMemberParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(blockMemberPathMemberIdMax),
+  "blockedId": zod.coerce.string().min(1).max(blockMemberPathBlockedIdMax)
+})
+
+export const BlockMemberResponse = zod.object({
+  "blocked": zod.boolean()
+})
+
+
+/**
+ * @summary Unblock a member from the signed-in member's profile
+ */
+export const unblockMemberPathMemberIdMax = 200;
+
+export const unblockMemberPathBlockedIdMax = 200;
+
+
+
+export const UnblockMemberParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(unblockMemberPathMemberIdMax),
+  "blockedId": zod.coerce.string().min(1).max(unblockMemberPathBlockedIdMax)
+})
+
+export const UnblockMemberResponse = zod.object({
+  "blocked": zod.boolean()
 })
 
 

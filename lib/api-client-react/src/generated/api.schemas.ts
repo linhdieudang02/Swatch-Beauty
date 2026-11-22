@@ -454,6 +454,8 @@ export interface MemberSocial {
   profile: MemberProfile;
   followers: MemberProfile[];
   following: MemberProfile[];
+  /** Accounts blocked by the profile owner; only populated for that owner. */
+  blocked: MemberProfile[];
   isFollowing: boolean;
 }
 
@@ -463,6 +465,10 @@ export interface MemberFollowResult {
 
 export interface MemberFollowerRemovalResult {
   removed: boolean;
+}
+
+export interface MemberBlockResult {
+  blocked: boolean;
 }
 
 export interface MemberReviewReportInput {

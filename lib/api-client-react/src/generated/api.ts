@@ -51,6 +51,7 @@ import type {
   ListProductReportsParams,
   ListPurchaseLinkReviewsParams,
   ListReviewReportsParams,
+  MemberBlockResult,
   MemberDirectoryPage,
   MemberFollowResult,
   MemberFollowerRemovalResult,
@@ -2023,6 +2024,158 @@ export const useRemoveMemberFollower = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getRemoveMemberFollowerMutationOptions(options), queryClient);
+    }
+
+export const getBlockMemberUrl = (memberId: MemberId,
+    blockedId: MemberId,) => {
+
+
+
+
+  return `/api/members/${memberId}/blocks/${blockedId}`
+}
+
+/**
+ * @summary Block a member from following the signed-in member
+ */
+export const blockMember = async (memberId: MemberId,
+    blockedId: MemberId, options?: Parameters<typeof customFetch>[1]): Promise<MemberBlockResult> => {
+
+  return customFetch<MemberBlockResult>(getBlockMemberUrl(memberId,blockedId),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getBlockMemberMutationKey = () => ['blockMember'] as const;
+
+export const getBlockMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof blockMember>>, TError,BlockMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof blockMember>>, TError,BlockMemberMutationVariables, TContext> => {
+
+const mutationKey = getBlockMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof blockMember>>, BlockMemberMutationVariables> = (props) => {
+          const {memberId,blockedId} = props ?? {};
+
+          return  blockMember(memberId,blockedId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BlockMemberMutationResult = NonNullable<Awaited<ReturnType<typeof blockMember>>>
+
+    export type BlockMemberMutationError = ErrorType<void>
+    export type BlockMemberMutationVariables = {memberId: MemberId;blockedId: MemberId}
+
+    /**
+ * @summary Block a member from following the signed-in member
+ */
+export const useBlockMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof blockMember>>, TError,BlockMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof blockMember>>,
+        TError,
+        BlockMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBlockMemberMutationOptions(options), queryClient);
+    }
+
+export const getUnblockMemberUrl = (memberId: MemberId,
+    blockedId: MemberId,) => {
+
+
+
+
+  return `/api/members/${memberId}/blocks/${blockedId}`
+}
+
+/**
+ * @summary Unblock a member from the signed-in member's profile
+ */
+export const unblockMember = async (memberId: MemberId,
+    blockedId: MemberId, options?: Parameters<typeof customFetch>[1]): Promise<MemberBlockResult> => {
+
+  return customFetch<MemberBlockResult>(getUnblockMemberUrl(memberId,blockedId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnblockMemberMutationKey = () => ['unblockMember'] as const;
+
+export const getUnblockMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unblockMember>>, TError,UnblockMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unblockMember>>, TError,UnblockMemberMutationVariables, TContext> => {
+
+const mutationKey = getUnblockMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unblockMember>>, UnblockMemberMutationVariables> = (props) => {
+          const {memberId,blockedId} = props ?? {};
+
+          return  unblockMember(memberId,blockedId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnblockMemberMutationResult = NonNullable<Awaited<ReturnType<typeof unblockMember>>>
+
+    export type UnblockMemberMutationError = ErrorType<void>
+    export type UnblockMemberMutationVariables = {memberId: MemberId;blockedId: MemberId}
+
+    /**
+ * @summary Unblock a member from the signed-in member's profile
+ */
+export const useUnblockMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unblockMember>>, TError,UnblockMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unblockMember>>,
+        TError,
+        UnblockMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnblockMemberMutationOptions(options), queryClient);
     }
 
 export const getListMembersUrl = (params?: ListMembersParams,) => {

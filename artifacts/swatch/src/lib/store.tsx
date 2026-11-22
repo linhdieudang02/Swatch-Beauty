@@ -8,7 +8,7 @@ import { useUser } from '@clerk/react';
 import { useLocation } from 'wouter';
 import type { Dispatch, SetStateAction } from 'react';
 import { type NewProductInput } from './product-import';
-import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useRemoveMemberFollower, useSaveReview, useUnfollowMember, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
+import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListReviewsQueryKey, useBlockMember, useDeleteMyReview, useFollowMember, useGetMemberSocial, useImportMyReviews, useListReviews, useListProductCatalog, useListProductListingDetails, useListProductMetadataOverrides, useRegisterCatalogProduct, useRemoveMemberFollower, useSaveReview, useUnblockMember, useUnfollowMember, type CatalogProduct, type MemberReview } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
 import { refreshMemberFollowSocial } from './follow-social';
@@ -108,6 +108,8 @@ function useStoreValue() {
   const followMember = useFollowMember();
   const unfollowMember = useUnfollowMember();
   const removeMemberFollower = useRemoveMemberFollower();
+  const blockMemberMutation = useBlockMember();
+  const unblockMemberMutation = useUnblockMember();
   const sharedReviews = useListReviews({ query: { staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true, retry: 1 } });
   const saveReviewMutation = useSaveReview();
   const deleteReviewMutation = useDeleteMyReview();
@@ -332,6 +334,18 @@ function useStoreValue() {
         queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(authMemberId) }),
         queryClient.invalidateQueries({ queryKey: getGetMemberSocialQueryKey(followerId) }),
       ]);
+    },
+    async blockMember(blockedId: string) {
+      if (!isSignedIn || !authMemberId) { navigate('/sign-in'); throw new Error('Sign in before blocking members.'); }
+      if (blockedId === authMemberId) return;
+      await blockMemberMutation.mutateAsync({ memberId: authMemberId, blockedId });
+      await refreshMemberFollowSocial(queryClient, authMemberId, blockedId);
+    },
+    async unblockMember(blockedId: string) {
+      if (!isSignedIn || !authMemberId) { navigate('/sign-in'); throw new Error('Sign in before unblocking members.'); }
+      if (blockedId === authMemberId) return;
+      await unblockMemberMutation.mutateAsync({ memberId: authMemberId, blockedId });
+      await refreshMemberFollowSocial(queryClient, authMemberId, blockedId);
     },
     updateMe(patch: Partial<User>) { patchMe((u) => ({ ...u, ...patch })); },
     setTopShelf(ids: string[]) { patchMe((u) => ({ ...u, topShelf: ids.slice(0, 5) })); },
