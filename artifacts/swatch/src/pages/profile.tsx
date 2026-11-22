@@ -448,7 +448,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
             onChange={(event) => setListSearch(event.target.value)}
              placeholder={tr(openList === 'rated' ? 'Search products and reviews' : `Search ${openList ?? 'people'}`)}
              aria-label={tr(`Search ${listTitle.toLocaleLowerCase()}`)}
-            className="inp min-h-11 w-full pl-10"
+            className="inp min-h-11 w-full rounded-xl border border-espresso/15 bg-white/60 py-2 pl-10 pr-3 text-espresso placeholder:text-cocoa focus:outline-none focus:ring-2 focus:ring-rosedeep/40"
             data-testid={`input-profile-${openList ?? 'list'}-search`}
           />
         </label>

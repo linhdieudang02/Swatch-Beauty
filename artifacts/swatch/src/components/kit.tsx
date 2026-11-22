@@ -342,7 +342,8 @@ export function Sheet({ open, onClose, children, title, kicker }: { open: boolea
           <motion.div className="absolute inset-0 bg-espresso/35 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             role="dialog" aria-modal="true" aria-label={title ?? kicker ?? 'Dialog'}
-            className="relative flex max-h-[calc(var(--sheet-viewport-height,100dvh)_-_max(12px,env(safe-area-inset-top)))] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-ivory md:max-h-[min(90dvh,calc(var(--sheet-viewport-height,100dvh)_-_24px))] md:rounded-[26px]"
+            className="relative flex max-h-[calc(var(--sheet-viewport-height,100dvh)_-_max(12px,env(safe-area-inset-top)))] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-ivory text-espresso md:max-h-[min(90dvh,calc(var(--sheet-viewport-height,100dvh)_-_24px))] md:rounded-[26px]"
+            style={{ colorScheme: 'light' }}
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
