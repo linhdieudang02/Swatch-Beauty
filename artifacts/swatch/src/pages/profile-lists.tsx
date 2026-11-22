@@ -1,0 +1,96 @@
+import type { Product, Review, User } from '@/lib/data';
+import { compact } from '@/components/kit';
+
+export type ProfileList = 'followers' | 'following' | 'rated';
+
+export type ProfilePerson = Pick<User, 'id' | 'name' | 'handle' | 'avatar'>;
+
+export function filterProfilePeople<T extends ProfilePerson>(people: T[], search: string): T[] {
+  const query = search.trim().toLocaleLowerCase();
+  return people.filter((person) => `${person.name} ${person.handle} @${person.handle}`.toLocaleLowerCase().includes(query));
+}
+
+export function profileReviewsForViewer(reviews: Review[], userId: string, isMe: boolean): Review[] {
+  return reviews
+    .filter((review) => review.userId === userId && (isMe || review.moderationStatus !== 'hidden'))
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export function visibleRatedCount(reviews: Review[]): number {
+  return reviews.filter((review) => review.moderationStatus !== 'hidden').length;
+}
+
+export function ratedReviewVisibilityLabel(review: Pick<Review, 'moderationStatus'>): string {
+  return review.moderationStatus === 'hidden' ? 'Hidden from community' : 'Your rating';
+}
+
+export function filterRatedReviews(
+  reviews: Review[],
+  productMap: Record<string, Pick<Product, 'brand' | 'name'> | undefined>,
+  search: string,
+): Review[] {
+  const query = search.trim().toLocaleLowerCase();
+  return reviews.filter((review) => {
+    const product = productMap[review.productId];
+    return `${product?.brand ?? ''} ${product?.name ?? ''} ${review.text} ${review.shade ?? ''}`
+      .toLocaleLowerCase()
+      .includes(query);
+  });
+}
+
+export function profileListEmptyMessage(
+  list: ProfileList,
+  search: string,
+  counts: { followers: number; following: number },
+): string {
+  if (search.trim()) return list === 'rated' ? 'No rated products match your search.' : 'No people match your search.';
+  if (list === 'rated') return 'No rated products yet.';
+  if (list === 'followers' && counts.followers === 0) return 'No followers yet.';
+  if (list === 'following' && counts.following === 0) return 'Not following anyone yet.';
+  return 'No searchable names are available yet.';
+}
+
+export function ProfileCounts({
+  followerCount,
+  followingCount,
+  ratedCount,
+  onOpenList,
+}: {
+  followerCount: number;
+  followingCount: number;
+  ratedCount: number;
+  onOpenList: (list: ProfileList) => void;
+}) {
+  return (
+    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
+      <button type="button" onClick={() => onOpenList('followers')} aria-haspopup="dialog" aria-label={`${followerCount} followers`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-followers">
+        <b className="serif text-[19px] font-normal">{compact(followerCount)}</b> <span className="opacity-70">followers</span>
+      </button>
+      <button type="button" onClick={() => onOpenList('following')} aria-haspopup="dialog" aria-label={`${followingCount} following`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-following">
+        <b className="serif text-[19px] font-normal">{compact(followingCount)}</b> <span className="opacity-70">following</span>
+      </button>
+      <button type="button" onClick={() => onOpenList('rated')} aria-haspopup="dialog" aria-label={`${ratedCount} rated products`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-rated">
+        <b className="serif text-[19px] font-normal">{ratedCount}</b> <span className="opacity-70">rated</span>
+      </button>
+    </div>
+  );
+}
+
+export function ProfileListEmpty({
+  list,
+  search,
+  followers,
+  following,
+}: {
+  list: ProfileList;
+  search: string;
+  followers: number;
+  following: number;
+}) {
+  const message = profileListEmptyMessage(list, search, { followers, following });
+  return (
+    <p className="py-8 text-center text-[13px] text-cocoa" data-testid={`empty-profile-${list}`}>
+      {message}
+    </p>
+  );
+}

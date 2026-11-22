@@ -9,14 +9,14 @@ import { ProfileLinks } from '@/components/profile-links';
 import { LinkPinPreview } from '@/components/link-pin-preview';
 import { publicPinUrl } from '@/lib/pin-links';
 import { useStore } from '@/lib/store';
-import { Avatar, BackBar, BoardCard, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, compact, useUI } from '@/components/kit';
+import { Avatar, BackBar, BoardCard, BoardCover, Btn, Empty, Eyebrow, Img, Masonry, PinCard, Sheet, Stars, useUI } from '@/components/kit';
 import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
+import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList } from './profile-lists';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
-type ProfileList = 'followers' | 'following' | 'rated';
 
 export function MePage() {
   const { me } = useStore();
@@ -125,24 +125,19 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const featured = boards.find((b) => b.id === user.featuredBoard);
   const myLooks = looks.filter((l) => l.ownerId === user.id);
   const ownedBoards = boards.filter((b) => b.ownerId === user.id);
-  const myReviews = reviews.filter((r) => r.userId === user.id && (isMe || r.moderationStatus !== 'hidden')).sort((a, b) => b.createdAt - a.createdAt);
+  const myReviews = profileReviewsForViewer(reviews, user.id, isMe);
   const followed = social.data?.isFollowing ?? false;
   const followerCount = social.data?.followers.length ?? 0;
   const followingCount = social.data?.following.length ?? 0;
-  const visibleRatedCount = myReviews.filter((review) => review.moderationStatus !== 'hidden').length;
+  const ratedCount = visibleRatedCount(myReviews);
   const followingUsers = socialMemberId
     ? (social.data?.following ?? []).map((person) => memberAsUser(person, userMap[person.id] ?? user))
     : isMe ? following.map((id) => userMap[id]).filter((person): person is User => !!person) : [];
   const knownFollowers = socialMemberId
     ? (social.data?.followers ?? []).map((person) => memberAsUser(person, userMap[person.id] ?? user))
     : [];
-  const normalizedSearch = listSearch.trim().toLocaleLowerCase();
-  const peopleInOpenList = (openList === 'followers' ? knownFollowers : followingUsers).filter((person) =>
-    `${person.name} ${person.handle}`.toLocaleLowerCase().includes(normalizedSearch));
-  const ratedInOpenList = myReviews.filter((review) => {
-    const product = productMap[review.productId];
-    return `${product?.brand ?? ''} ${product?.name ?? ''} ${review.text} ${review.shade ?? ''}`.toLocaleLowerCase().includes(normalizedSearch);
-  });
+  const peopleInOpenList = filterProfilePeople(openList === 'followers' ? knownFollowers : followingUsers, listSearch);
+  const ratedInOpenList = filterRatedReviews(myReviews, productMap, listSearch);
   const openProfileList = (list: ProfileList) => {
     setListSearch('');
     setOpenList(list);
@@ -208,17 +203,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
         <div className="mt-3 flex flex-wrap gap-1.5">
           {profileTraitTags(user.beautyTraits, tr).map(({ key, text }) => <span key={key} className="rounded-[4px] px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ background: t.dark ? t.soft : `${t.accent}26` }}>{text}</span>)}
         </div>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
-          <button type="button" onClick={() => openProfileList('followers')} aria-haspopup="dialog" aria-label={`${followerCount} followers`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-followers">
-            <b className="serif text-[19px] font-normal">{compact(followerCount)}</b> <span className="opacity-70">followers</span>
-          </button>
-          <button type="button" onClick={() => openProfileList('following')} aria-haspopup="dialog" aria-label={`${followingCount} following`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-following">
-            <b className="serif text-[19px] font-normal">{compact(followingCount)}</b> <span className="opacity-70">following</span>
-          </button>
-          <button type="button" onClick={() => openProfileList('rated')} aria-haspopup="dialog" aria-label={`${visibleRatedCount} rated products`} className="rounded-sm text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose" data-testid="button-profile-rated">
-            <b className="serif text-[19px] font-normal">{visibleRatedCount}</b> <span className="opacity-70">rated</span>
-          </button>
-        </div>
+        <ProfileCounts followerCount={followerCount} followingCount={followingCount} ratedCount={ratedCount} onOpenList={openProfileList} />
         {socialMemberId && social.isError && (
           <p role="alert" className="mt-3 flex items-center justify-between gap-3 text-[12px] text-cocoa" data-testid="status-profile-social-error">
             <span>Follower counts could not load.</span>
@@ -380,16 +365,14 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                   <span className="min-w-0 flex-1">
                     <span className="eyebrow block truncate">{product.brand}</span>
                     <span className="block truncate text-[14px] font-medium">{product.name}</span>
-                    <span className="mt-1 flex items-center gap-2"><Stars value={review.rating} size={10} /><span className="text-[11px] opacity-60">{review.moderationStatus === 'hidden' ? 'Hidden from community' : 'Your rating'}</span></span>
+                    <span className="mt-1 flex items-center gap-2"><Stars value={review.rating} size={10} /><span className="text-[11px] opacity-60">{ratedReviewVisibilityLabel(review)}</span></span>
                   </span>
                   <span aria-hidden className="text-lg opacity-40">›</span>
                 </Link>
               );
             })}
           </div> : (
-            <p className="py-8 text-center text-[13px] text-cocoa" data-testid="empty-profile-rated">
-              {normalizedSearch ? 'No rated products match your search.' : 'No rated products yet.'}
-            </p>
+            <ProfileListEmpty list="rated" search={listSearch} followers={followerCount} following={followingCount} />
           )
         ) : (
           <>
@@ -412,9 +395,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                 </Link>
               ))}
             </div> : (
-              <p className="py-8 text-center text-[13px] text-cocoa" data-testid={`empty-profile-${openList ?? 'people'}`}>
-                {normalizedSearch ? 'No people match your search.' : openList === 'followers' && followerCount === 0 ? 'No followers yet.' : openList === 'following' && followingCount === 0 ? 'Not following anyone yet.' : 'No searchable names are available yet.'}
-              </p>
+              <ProfileListEmpty list={openList ?? 'followers'} search={listSearch} followers={followerCount} following={followingCount} />
             )}
           </>
         )}
