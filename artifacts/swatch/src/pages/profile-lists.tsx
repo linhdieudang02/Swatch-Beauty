@@ -32,8 +32,9 @@ export function ProfileMemberFollowButton({
   return (
     <button
       type="button"
-      onClick={(event) => void handleClick(event)}
+      onClick={handleClick}
       disabled={isPending}
+      aria-busy={isPending}
       aria-label={`${isFollowing ? 'Unfollow' : 'Follow'} ${person.name}`}
       aria-pressed={isFollowing}
       className="min-h-10 shrink-0 rounded-full border border-current/25 px-4 text-[12px] font-semibold transition hover:bg-current/5 disabled:opacity-50"

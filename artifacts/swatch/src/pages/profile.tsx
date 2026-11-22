@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Search, Settings2, Trash2 } from 'lucide-react';
@@ -115,7 +115,10 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const [openPin, setOpenPin] = useState<Pin | null>(null);
   const [openList, setOpenList] = useState<ProfileList | null>(null);
   const [listSearch, setListSearch] = useState('');
+  const [pendingProfileFollow, setPendingProfileFollow] = useState(false);
   const [pendingListFollowIds, setPendingListFollowIds] = useState<Set<string>>(() => new Set());
+  const pendingProfileFollowRef = useRef(false);
+  const pendingListFollowIdsRef = useRef(new Set<string>());
   const [pendingRemoveFollowerIds, setPendingRemoveFollowerIds] = useState<Set<string>>(() => new Set());
   const socialMemberId = isMe ? authMemberId : socialId ?? (remoteMemberIds.has(user.id) ? user.id : undefined);
   const social = useGetMemberSocial(socialMemberId ?? '', {
@@ -149,16 +152,23 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
     setListSearch('');
   };
   const toggleProfileFollow = async () => {
+    if (pendingProfileFollowRef.current) return;
+    pendingProfileFollowRef.current = true;
+    setPendingProfileFollow(true);
     try {
       await actions.toggleFollow(user.id, followed);
       ui.toast(followed ? `Unfollowed ${profileName.split(' ')[0]}` : `Following ${profileName.split(' ')[0]}`);
     } catch {
       ui.toast('Could not update follow', 'Please retry in a moment');
+    } finally {
+      pendingProfileFollowRef.current = false;
+      setPendingProfileFollow(false);
     }
   };
   const toggleListFollow = async (person: ProfilePerson) => {
-    if (pendingListFollowIds.has(person.id)) return;
+    if (pendingListFollowIdsRef.current.has(person.id)) return;
     const isFollowing = following.includes(person.id);
+    pendingListFollowIdsRef.current.add(person.id);
     setPendingListFollowIds((pending) => new Set(pending).add(person.id));
     try {
       await actions.toggleFollow(person.id, isFollowing);
@@ -166,6 +176,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
     } catch {
       ui.toast('Could not update follow', 'Please retry in a moment');
     } finally {
+      pendingListFollowIdsRef.current.delete(person.id);
       setPendingListFollowIds((pending) => {
         const next = new Set(pending);
         next.delete(person.id);
@@ -223,8 +234,8 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
                 <Pencil className="h-3.5 w-3.5" /> Edit Profile
               </Link>
             ) : socialMemberId ? (
-              <button onClick={() => void toggleProfileFollow()} data-testid={`button-follow-${user.id}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13px] font-semibold transition active:scale-95"
+              <button onClick={() => void toggleProfileFollow()} disabled={pendingProfileFollow} aria-pressed={followed} data-testid={`button-follow-${user.id}`}
+                className="inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13px] font-semibold transition active:scale-95 disabled:cursor-wait disabled:opacity-60"
                 style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
                 {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
               </button>

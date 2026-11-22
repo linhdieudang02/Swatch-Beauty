@@ -50,6 +50,38 @@ for (const list of ['followers', 'following'] as const) {
   }
 }
 
+test('a failed follow update keeps the relationship label and allows a successful retry', async () => {
+  let isFollowing = false;
+  let attempts = 0;
+  const renderButton = (isPending = false) => ProfileMemberFollowButton({
+    list: 'followers',
+    person,
+    isFollowing,
+    isPending,
+    onToggle: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('Temporary request failure');
+      isFollowing = !isFollowing;
+    },
+  });
+  const click = async (button: ReturnType<typeof renderButton>) => button.props.onClick({
+    preventDefault: () => {},
+    stopPropagation: () => {},
+  } as unknown as MouseEvent<HTMLButtonElement>);
+
+  await assert.rejects(click(renderButton()), /Temporary request failure/);
+  const availableAfterFailure = renderButton();
+  assert.equal(availableAfterFailure.props.disabled, false);
+  assert.equal(availableAfterFailure.props['aria-pressed'], false);
+  assert.equal(availableAfterFailure.props.children, 'Follow');
+
+  await click(availableAfterFailure);
+  const afterRetry = renderButton();
+  assert.equal(attempts, 2);
+  assert.equal(afterRetry.props['aria-pressed'], true);
+  assert.equal(afterRetry.props.children, 'Following');
+});
+
 test('remove follower is a separate action that stays on the current list', async () => {
   let removals = 0;
   let preventedDefault = false;
