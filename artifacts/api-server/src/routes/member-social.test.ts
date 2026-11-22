@@ -20,7 +20,14 @@ const blockedId = `blocked-${run}`;
 const viewerId = `viewer-${run}`;
 const mutualCandidateId = `mutual-candidate-${run}`;
 const mutualCommonId = `mutual-common-${run}`;
-const memberIds = [blockerId, blockedId, viewerId, mutualCandidateId, mutualCommonId];
+const anonymousBlockerId = `anonymous-blocker-${run}`;
+const anonymousBlockedId = `anonymous-blocked-${run}`;
+const anonymousUnblockerId = `anonymous-unblocker-${run}`;
+const anonymousUnblockedId = `anonymous-unblocked-${run}`;
+const memberIds = [
+  blockerId, blockedId, viewerId, mutualCandidateId, mutualCommonId,
+  anonymousBlockerId, anonymousBlockedId, anonymousUnblockerId, anonymousUnblockedId,
+];
 let server: Server;
 let baseUrl: string;
 let originalGetUser: PropertyDescriptor | undefined;
@@ -114,6 +121,35 @@ test('blocking removes both follow directions, prevents either side following, a
     and(eq(memberFollowsTable.followerId, blockerId), eq(memberFollowsTable.followedId, blockedId)),
     and(eq(memberFollowsTable.followerId, blockedId), eq(memberFollowsTable.followedId, blockerId)),
   )), []);
+});
+
+test('anonymous block and unblock requests return 401 without changing block rows', async () => {
+  await db.insert(memberBlocksTable).values({
+    blockerId: anonymousUnblockerId,
+    blockedId: anonymousUnblockedId,
+  });
+
+  const anonymousBlockResponse = await request(
+    `/members/${anonymousBlockerId}/blocks/${anonymousBlockedId}`,
+    null,
+    'PUT',
+  );
+  assert.equal(anonymousBlockResponse.status, 401);
+  assert.deepEqual(await db.select().from(memberBlocksTable).where(and(
+    eq(memberBlocksTable.blockerId, anonymousBlockerId),
+    eq(memberBlocksTable.blockedId, anonymousBlockedId),
+  )), []);
+
+  const anonymousUnblockResponse = await request(
+    `/members/${anonymousUnblockerId}/blocks/${anonymousUnblockedId}`,
+    null,
+    'DELETE',
+  );
+  assert.equal(anonymousUnblockResponse.status, 401);
+  assert.equal((await db.select().from(memberBlocksTable).where(and(
+    eq(memberBlocksTable.blockerId, anonymousUnblockerId),
+    eq(memberBlocksTable.blockedId, anonymousUnblockedId),
+  ))).length, 1);
 });
 
 test('only the profile owner can change their block list, and only they can read it', async () => {
