@@ -150,6 +150,82 @@ test('member directory advances from the last provider result on a full page', (
   assert.equal(nextMemberDirectoryCursor(['member-1', 'member-2'], 2), 'member-2');
 });
 
+test('member directory continues after the last Clerk result when a new signup arrives', async () => {
+  const account = (index: number) => ({
+    id: `account-${String(index).padStart(3, '0')}`,
+    firstName: `Member ${index}`,
+    username: `member${index}`,
+    banned: index === 99,
+  });
+  const providerUsers = Array.from({ length: 201 }, (_, index) => account(index));
+  const requests: Array<{
+    limit: number;
+    orderBy: string;
+    startingAfter?: string;
+    query?: string;
+  }> = [];
+  const handler = createMemberDirectoryHandler({
+    getViewerId: req => (req as Request & { userId: string | null }).userId,
+    getUserList: async options => {
+      requests.push(options);
+      if (!options.startingAfter) {
+        const firstPage = providerUsers.slice(0, options.limit);
+        providerUsers.unshift({
+          id: 'new-signup',
+          firstName: 'New Member',
+          username: 'newmember',
+          banned: false,
+        });
+        return { data: firstPage };
+      }
+
+      const cursorIndex = providerUsers.findIndex(user => user.id === options.startingAfter);
+      assert.notEqual(cursorIndex, -1, 'the cursor must still identify the prior page boundary');
+      return { data: providerUsers.slice(cursorIndex + 1, cursorIndex + 1 + options.limit) };
+    },
+    onError: () => assert.fail('unexpected directory error'),
+  });
+  const firstResponse = mockResponse();
+
+  await handler(mockRequest('account-050', { q: 'Avery' }), firstResponse.response, () => {});
+
+  assert.equal(firstResponse.statusCode, 200);
+  const firstPage = firstResponse.body as {
+    members: Array<{ id: string }>;
+    nextCursor: string | null;
+  };
+  assert.equal(firstPage.nextCursor, 'account-099');
+  assert.equal(firstPage.members.some(member => member.id === 'account-099'), false);
+  assert.equal(firstPage.members.some(member => member.id === 'new-signup'), false);
+
+  const secondResponse = mockResponse();
+  await handler(mockRequest('account-050', {
+    q: 'Avery',
+    cursor: firstPage.nextCursor!,
+  }), secondResponse.response, () => {});
+
+  assert.equal(secondResponse.statusCode, 200);
+  const secondPage = secondResponse.body as {
+    members: Array<{ id: string }>;
+    nextCursor: string | null;
+  };
+  assert.deepEqual(requests, [
+    { limit: 100, orderBy: '-created_at', query: 'Avery' },
+    { limit: 100, orderBy: '-created_at', startingAfter: 'account-099', query: 'Avery' },
+  ]);
+  assert.deepEqual(
+    [...firstPage.members, ...secondPage.members].map(member => member.id),
+    [
+      ...Array.from({ length: 99 }, (_, index) => index)
+        .filter(index => index !== 50)
+        .map(index => `account-${String(index).padStart(3, '0')}`),
+      ...Array.from({ length: 100 }, (_, index) => `account-${String(index + 100).padStart(3, '0')}`),
+    ],
+  );
+  assert.equal(new Set([...firstPage.members, ...secondPage.members].map(member => member.id)).size, 198);
+  assert.equal(secondPage.nextCursor, 'account-199');
+});
+
 test('member directory stops when the provider returns fewer results than the page size', () => {
   assert.equal(nextMemberDirectoryCursor(['member-1'], 2), null);
   assert.equal(nextMemberDirectoryCursor([], 2), null);
