@@ -47,6 +47,7 @@ import type {
   HealthStatus,
   ListAdminFeedbackParams,
   ListAdminReviewsParams,
+  ListMemberProfileReportsParams,
   ListMembersParams,
   ListProductReportsParams,
   ListPurchaseLinkReviewsParams,
@@ -56,6 +57,10 @@ import type {
   MemberFollowResult,
   MemberFollowerRemovalResult,
   MemberId,
+  MemberProfileReport,
+  MemberProfileReportInput,
+  MemberProfileReportReceipt,
+  MemberProfileReportResolution,
   MemberReview,
   MemberReviewDeleteResult,
   MemberReviewImportInput,
@@ -1949,6 +1954,292 @@ export function useGetMemberSocial<TData = Awaited<ReturnType<typeof getMemberSo
 
 
 
+
+export const getReportMemberProfileUrl = (memberId: MemberId,) => {
+
+
+
+
+  return `/api/members/${memberId}/reports`
+}
+
+/**
+ * @summary Privately report another member's profile
+ */
+export const reportMemberProfile = async (memberId: MemberId,
+    memberProfileReportInput: MemberProfileReportInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberProfileReportReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberProfileReportReceipt>(getReportMemberProfileUrl(memberId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberProfileReportInput)
+  }
+);}
+
+
+
+
+
+export const getReportMemberProfileMutationKey = () => ['reportMemberProfile'] as const;
+
+export const getReportMemberProfileMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportMemberProfile>>, TError,ReportMemberProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportMemberProfile>>, TError,ReportMemberProfileMutationVariables, TContext> => {
+
+const mutationKey = getReportMemberProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportMemberProfile>>, ReportMemberProfileMutationVariables> = (props) => {
+          const {memberId,data} = props ?? {};
+
+          return  reportMemberProfile(memberId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportMemberProfileMutationResult = NonNullable<Awaited<ReturnType<typeof reportMemberProfile>>>
+    export type ReportMemberProfileMutationBody = BodyType<MemberProfileReportInput>
+    export type ReportMemberProfileMutationError = ErrorType<void>
+    export type ReportMemberProfileMutationVariables = {memberId: MemberId;data: BodyType<MemberProfileReportInput>}
+
+    /**
+ * @summary Privately report another member's profile
+ */
+export const useReportMemberProfile = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportMemberProfile>>, TError,ReportMemberProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reportMemberProfile>>,
+        TError,
+        ReportMemberProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReportMemberProfileMutationOptions(options), queryClient);
+    }
+
+export const getListMemberProfileReportsUrl = (params?: ListMemberProfileReportsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/member-reports?${stringifiedParams}` : `/api/member-reports`
+}
+
+/**
+ * @summary Reviewer-only profile report queue without reporter identities
+ */
+export const listMemberProfileReports = async (params?: ListMemberProfileReportsParams, options?: Parameters<typeof customFetch>[1]): Promise<MemberProfileReport[]> => {
+
+  return customFetch<MemberProfileReport[]>(getListMemberProfileReportsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMemberProfileReportsQueryKey = (params?: ListMemberProfileReportsParams,) => {
+    return [
+    `/api/member-reports`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListMemberProfileReportsQueryOptions = <TData = Awaited<ReturnType<typeof listMemberProfileReports>>, TError = ErrorType<void>>(params?: ListMemberProfileReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfileReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMemberProfileReportsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMemberProfileReports>>> = ({ signal }) => listMemberProfileReports(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMemberProfileReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMemberProfileReportsQueryResult = NonNullable<Awaited<ReturnType<typeof listMemberProfileReports>>>
+export type ListMemberProfileReportsQueryError = ErrorType<void>
+
+
+export function useListMemberProfileReports<TData = Awaited<ReturnType<typeof listMemberProfileReports>>, TError = ErrorType<void>>(
+ params: undefined |  ListMemberProfileReportsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfileReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMemberProfileReports>>,
+          TError,
+          Awaited<ReturnType<typeof listMemberProfileReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMemberProfileReports<TData = Awaited<ReturnType<typeof listMemberProfileReports>>, TError = ErrorType<void>>(
+ params?: ListMemberProfileReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfileReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMemberProfileReports>>,
+          TError,
+          Awaited<ReturnType<typeof listMemberProfileReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMemberProfileReports<TData = Awaited<ReturnType<typeof listMemberProfileReports>>, TError = ErrorType<void>>(
+ params?: ListMemberProfileReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfileReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Reviewer-only profile report queue without reporter identities
+ */
+
+export function useListMemberProfileReports<TData = Awaited<ReturnType<typeof listMemberProfileReports>>, TError = ErrorType<void>>(
+ params?: ListMemberProfileReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemberProfileReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMemberProfileReportsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getResolveMemberProfileReportUrl = (id: string,) => {
+
+
+
+
+  return `/api/member-reports/${id}/resolve`
+}
+
+/**
+ * @summary Resolve or dismiss a profile report with a note
+ */
+export const resolveMemberProfileReport = async (id: string,
+    memberProfileReportResolution: MemberProfileReportResolution, options?: Parameters<typeof customFetch>[1]): Promise<MemberProfileReportReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberProfileReportReceipt>(getResolveMemberProfileReportUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberProfileReportResolution)
+  }
+);}
+
+
+
+
+
+export const getResolveMemberProfileReportMutationKey = () => ['resolveMemberProfileReport'] as const;
+
+export const getResolveMemberProfileReportMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveMemberProfileReport>>, TError,ResolveMemberProfileReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveMemberProfileReport>>, TError,ResolveMemberProfileReportMutationVariables, TContext> => {
+
+const mutationKey = getResolveMemberProfileReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveMemberProfileReport>>, ResolveMemberProfileReportMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resolveMemberProfileReport(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveMemberProfileReportMutationResult = NonNullable<Awaited<ReturnType<typeof resolveMemberProfileReport>>>
+    export type ResolveMemberProfileReportMutationBody = BodyType<MemberProfileReportResolution>
+    export type ResolveMemberProfileReportMutationError = ErrorType<void>
+    export type ResolveMemberProfileReportMutationVariables = {id: string;data: BodyType<MemberProfileReportResolution>}
+
+    /**
+ * @summary Resolve or dismiss a profile report with a note
+ */
+export const useResolveMemberProfileReport = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveMemberProfileReport>>, TError,ResolveMemberProfileReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveMemberProfileReport>>,
+        TError,
+        ResolveMemberProfileReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveMemberProfileReportMutationOptions(options), queryClient);
+    }
 
 export const getRemoveMemberFollowerUrl = (memberId: MemberId,
     followerId: MemberId,) => {

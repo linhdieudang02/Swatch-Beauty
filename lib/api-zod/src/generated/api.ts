@@ -604,6 +604,84 @@ export const GetMemberSocialResponse = zod.object({
 
 
 /**
+ * @summary Privately report another member's profile
+ */
+export const reportMemberProfilePathMemberIdMax = 200;
+
+
+
+export const ReportMemberProfileParams = zod.object({
+  "memberId": zod.coerce.string().min(1).max(reportMemberProfilePathMemberIdMax)
+})
+
+export const reportMemberProfileBodyDetailsMax = 1000;
+
+
+
+export const ReportMemberProfileBody = zod.object({
+  "reason": zod.enum(['harassment', 'hate_speech', 'impersonation', 'inappropriate_content', 'spam', 'other']),
+  "details": zod.string().max(reportMemberProfileBodyDetailsMax).optional()
+})
+
+export const ReportMemberProfileResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'resolved', 'dismissed'])
+})
+
+
+/**
+ * @summary Reviewer-only profile report queue without reporter identities
+ */
+export const listMemberProfileReportsQueryStatusDefault = `open`;
+
+export const ListMemberProfileReportsQueryParams = zod.object({
+  "status": zod.enum(['open', 'resolved', 'dismissed']).default(listMemberProfileReportsQueryStatusDefault)
+})
+
+export const ListMemberProfileReportsResponseItem = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'resolved', 'dismissed'])
+}).and(zod.object({
+  "memberId": zod.string(),
+  "memberName": zod.string(),
+  "memberHandle": zod.string(),
+  "memberAvatar": zod.string(),
+  "reason": zod.enum(['harassment', 'hate_speech', 'impersonation', 'inappropriate_content', 'spam', 'other']),
+  "details": zod.string(),
+  "createdAt": zod.string(),
+  "resolvedAt": zod.string().optional(),
+  "resolutionNote": zod.string()
+}))
+export const ListMemberProfileReportsResponse = zod.array(ListMemberProfileReportsResponseItem)
+
+
+/**
+ * @summary Resolve or dismiss a profile report with a note
+ */
+export const resolveMemberProfileReportPathIdMax = 200;
+
+
+
+export const ResolveMemberProfileReportParams = zod.object({
+  "id": zod.coerce.string().min(1).max(resolveMemberProfileReportPathIdMax)
+})
+
+export const resolveMemberProfileReportBodyNoteMax = 2000;
+
+
+
+export const ResolveMemberProfileReportBody = zod.object({
+  "status": zod.enum(['resolved', 'dismissed']),
+  "note": zod.string().min(1).max(resolveMemberProfileReportBodyNoteMax)
+})
+
+export const ResolveMemberProfileReportResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'resolved', 'dismissed'])
+})
+
+
+/**
  * @summary Remove a follower from the signed-in member's followers
  */
 export const removeMemberFollowerPathMemberIdMax = 200;

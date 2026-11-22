@@ -1,14 +1,18 @@
-import { Router, type IRouter } from 'express';
+import { Router, type IRouter, type Request, type Response } from 'express';
 import { clerkClient } from '@clerk/express';
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import {
   BlockMemberParams, BlockMemberResponse, FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams,
-  RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
+  ListMemberProfileReportsQueryParams, ListMemberProfileReportsResponse, ReportMemberProfileBody, ReportMemberProfileParams,
+  ReportMemberProfileResponse, RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
+  ResolveMemberProfileReportBody, ResolveMemberProfileReportParams, ResolveMemberProfileReportResponse,
   UnblockMemberParams, UnblockMemberResponse, UnfollowMemberParams, UnfollowMemberResponse,
 } from '@workspace/api-zod';
 import { db, memberBlocksTable, memberFollowsTable, memberProfilesTable } from '@workspace/db';
 import { getAuth } from '../middlewares/clerk-auth';
 import { createMemberDirectoryPage, nextMemberDirectoryCursor } from '../lib/member-directory';
+import { listMemberProfileReports, MemberProfileReportError, resolveMemberProfileReport, submitMemberProfileReport } from '../lib/member-profile-reports';
+import { requireCatalogReviewer } from './product-reports';
 
 const router: IRouter = Router();
 
@@ -69,6 +73,20 @@ router.use('/members', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
+router.use('/member-reports', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+function sendProfileReportError(req: Request, res: Response, error: unknown) {
+  if (error instanceof MemberProfileReportError) {
+    if (error.status === 429) res.setHeader('Retry-After', '3600');
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  req.log.error({ err: error }, 'Member profile report request failed');
+  res.status(503).json({ error: 'The report service is temporarily unavailable. Please retry.' });
+}
 
 router.get('/members', async (req, res): Promise<void> => {
   const viewerId = getAuth(req).userId;
@@ -144,6 +162,48 @@ router.get('/members/:memberId/social', async (req, res): Promise<void> => {
     if (error instanceof MemberNotFoundError) { res.status(404).json({ error: 'Member not found.' }); return; }
     req.log.error({ err: error }, 'Member social data could not be loaded');
     res.status(503).json({ error: 'Member social data is temporarily unavailable.' });
+  }
+});
+
+router.post('/members/:memberId/reports', async (req, res): Promise<void> => {
+  const reporterId = getAuth(req).userId;
+  if (!reporterId) { res.status(401).json({ error: 'Sign in to report a profile.' }); return; }
+  const params = ReportMemberProfileParams.safeParse(req.params);
+  const body = ReportMemberProfileBody.strict().safeParse(req.body);
+  if (!params.success || !body.success) { res.status(400).json({ error: 'Choose a reason and check the report details.' }); return; }
+  try {
+    await saveMemberProfile(params.data.memberId);
+    res.status(201).json(ReportMemberProfileResponse.parse(
+      await submitMemberProfileReport(params.data.memberId, reporterId, body.data),
+    ));
+  } catch (error) {
+    if (error instanceof MemberNotFoundError) { res.status(404).json({ error: 'Member not found.' }); return; }
+    sendProfileReportError(req, res, error);
+  }
+});
+
+router.use('/member-reports', requireCatalogReviewer);
+router.get('/member-reports', async (req, res): Promise<void> => {
+  const query = ListMemberProfileReportsQueryParams.safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: 'Choose a valid report status.' }); return; }
+  try {
+    res.json(ListMemberProfileReportsResponse.parse(await listMemberProfileReports(query.data.status)));
+  } catch (error) {
+    req.log.error({ err: error }, 'Member profile report queue could not be loaded');
+    res.status(503).json({ error: 'The report queue is temporarily unavailable.' });
+  }
+});
+
+router.post('/member-reports/:id/resolve', async (req, res): Promise<void> => {
+  const params = ResolveMemberProfileReportParams.safeParse(req.params);
+  const body = ResolveMemberProfileReportBody.strict().safeParse(req.body);
+  if (!params.success || !body.success) { res.status(400).json({ error: 'Choose a decision and add a resolution note.' }); return; }
+  try {
+    res.json(ResolveMemberProfileReportResponse.parse(
+      await resolveMemberProfileReport(params.data.id, getAuth(req).userId!, body.data),
+    ));
+  } catch (error) {
+    sendProfileReportError(req, res, error);
   }
 });
 

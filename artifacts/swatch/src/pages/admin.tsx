@@ -61,10 +61,11 @@ function Dashboard({ canDevelop, canReview }: { canDevelop: boolean; canReview: 
 
         <nav className="mt-5 rounded-2xl border border-espresso/10 bg-card p-3" aria-label="Admin workspace" data-testid="nav-admin-workspace">
           <Eyebrow className="px-1">Shared workspace</Eyebrow>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6">
             <WorkLink href="/product-reports" icon={<Flag className="h-4 w-4" />} label="Product reports" testId="link-admin-product-reports" />
             <WorkLink href="/purchase-link-reviews" icon={<Link2 className="h-4 w-4" />} label="Purchase link reviews" testId="link-admin-purchase-links" />
             <WorkLink href="/review-reports" icon={<ShieldAlert className="h-4 w-4" />} label="Spam reports" testId="link-admin-review-reports" />
+            <WorkLink href="/member-reports" icon={<Flag className="h-4 w-4" />} label="Member profile reports" testId="link-admin-member-reports" />
             <WorkLink anchor="member-reviews" icon={<MessageSquareText className="h-4 w-4" />} label="All member reviews" testId="link-admin-member-reviews" />
             <WorkLink anchor="feedback-inbox" icon={<Inbox className="h-4 w-4" />} label="Feedback inbox" testId="link-admin-feedback-inbox" />
           </div>

@@ -30,3 +30,4 @@ export * from './auth-account';
 export * from './auth-verification';
 export * from './auth-access';
 export * from './member-social';
+export * from './member-profile-reports';

@@ -15,6 +15,7 @@ import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
 import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberBlockButton, ProfileMemberFollowButton, ProfileMemberListContent, ProfileMemberRemoveFollowerButton, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
+import { ReportMemberButton } from '@/components/report-member';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 
@@ -259,17 +260,20 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
           <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full p-1" style={{ background: t.bg }}>
             <Avatar user={social.data?.profile ? memberAsUser(social.data.profile, user) : user} size={92} />
           </motion.div>
-          <div className="pb-2">
+          <div className="flex items-center gap-2 pb-2">
             {isMe ? (
               <Link href="/profile/edit" data-testid="button-edit-profile" className="inline-flex h-10 items-center gap-2 rounded-full border px-5 text-[13px] font-semibold" style={{ borderColor: `${t.ink}30` }}>
                 <Pencil className="h-3.5 w-3.5" /> Edit Profile
               </Link>
-            ) : socialMemberId ? (
-              <button onClick={() => void toggleProfileFollow()} disabled={pendingProfileFollow} aria-pressed={followed} data-testid={`button-follow-${user.id}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13px] font-semibold transition active:scale-95 disabled:cursor-wait disabled:opacity-60"
-                style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
-                {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
-              </button>
+            ) : !isMe ? (
+              <>
+                {socialMemberId && <button onClick={() => void toggleProfileFollow()} disabled={pendingProfileFollow} aria-pressed={followed} data-testid={`button-follow-${user.id}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13px] font-semibold transition active:scale-95 disabled:cursor-wait disabled:opacity-60"
+                  style={followed ? { border: `1px solid ${t.ink}40` } : { background: t.accent, color: t.dark ? t.bg : '#FAF7F2' }}>
+                  {followed && <Check className="h-3.5 w-3.5" />}{followed ? 'Following' : 'Follow'}
+                </button>}
+                <ReportMemberButton memberId={user.id} memberName={profileName} />
+              </>
             ) : null}
           </div>
         </div>
@@ -478,50 +482,53 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
           >
             {peopleInOpenList.length ? <div className="divide-y divide-espresso/10">
               {peopleInOpenList.map((person) => (
-                <div key={person.id} className="flex min-h-[68px] items-center gap-3 py-2" data-testid={`row-profile-person-${person.id}`}>
-                  <Link href={person.id === ME_ID ? '/profile' : `/u/${person.id}`} onClick={closeProfileList} className="flex min-w-0 flex-1 items-center gap-3 py-1" data-testid={`link-profile-person-${person.id}`}>
-                    <Avatar user={person} size={42} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium">{person.name}</span>
-                      <span className="block truncate text-[12px] opacity-65">@{person.handle}</span>
-                    </span>
-                    <span aria-hidden className="text-lg opacity-40">›</span>
-                  </Link>
-                  {socialMemberId && social.data && person.id !== ME_ID && person.id !== authMemberId && (
-                    openList === 'blocked' ? (
-                      <ProfileMemberBlockButton
-                        person={person}
-                        isBlocked
-                        isPending={pendingBlockIds.has(person.id)}
-                        onToggle={() => toggleMemberBlock(person, true)}
-                      />
-                    ) : (
-                      <>
-                        <ProfileMemberFollowButton
-                          list={openList === 'following' ? 'following' : 'followers'}
+                <div key={person.id} data-testid={`row-profile-person-${person.id}`}>
+                  <div className="flex min-h-[68px] items-center gap-3 py-2">
+                    <Link href={person.id === ME_ID ? '/profile' : `/u/${person.id}`} onClick={closeProfileList} className="flex min-w-0 flex-1 items-center gap-3 py-1" data-testid={`link-profile-person-${person.id}`}>
+                      <Avatar user={person} size={42} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-medium">{person.name}</span>
+                        <span className="block truncate text-[12px] opacity-65">@{person.handle}</span>
+                      </span>
+                      <span aria-hidden className="text-lg opacity-40">›</span>
+                    </Link>
+                    {socialMemberId && social.data && person.id !== ME_ID && person.id !== authMemberId && (
+                      openList === 'blocked' ? (
+                        <ProfileMemberBlockButton
                           person={person}
-                          isFollowing={following.includes(person.id)}
-                          isPending={pendingListFollowIds.has(person.id)}
-                          onToggle={() => toggleListFollow(person)}
+                          isBlocked
+                          isPending={pendingBlockIds.has(person.id)}
+                          onToggle={() => toggleMemberBlock(person, true)}
                         />
-                        {isMe && openList === 'followers' && socialMemberId === authMemberId && (
-                          <>
-                            <ProfileMemberRemoveFollowerButton
-                              person={person}
-                              isPending={pendingRemoveFollowerIds.has(person.id)}
-                              onRemove={() => removeFollower(person)}
-                            />
-                            <ProfileMemberBlockButton
-                              person={person}
-                              isBlocked={false}
-                              isPending={pendingBlockIds.has(person.id)}
-                              onToggle={() => toggleMemberBlock(person, false)}
-                            />
-                          </>
-                        )}
-                      </>
-                    )
-                  )}
+                      ) : (
+                        <>
+                          <ProfileMemberFollowButton
+                            list={openList === 'following' ? 'following' : 'followers'}
+                            person={person}
+                            isFollowing={following.includes(person.id)}
+                            isPending={pendingListFollowIds.has(person.id)}
+                            onToggle={() => toggleListFollow(person)}
+                          />
+                          <ReportMemberButton memberId={person.id} memberName={person.name} compact />
+                          {isMe && openList === 'followers' && socialMemberId === authMemberId && (
+                            <>
+                              <ProfileMemberRemoveFollowerButton
+                                person={person}
+                                isPending={pendingRemoveFollowerIds.has(person.id)}
+                                onRemove={() => removeFollower(person)}
+                              />
+                              <ProfileMemberBlockButton
+                                person={person}
+                                isBlocked={false}
+                                isPending={pendingBlockIds.has(person.id)}
+                                onToggle={() => toggleMemberBlock(person, false)}
+                              />
+                            </>
+                          )}
+                        </>
+                      )
+                    )}
+                  </div>
                 </div>
               ))}
             </div> : (

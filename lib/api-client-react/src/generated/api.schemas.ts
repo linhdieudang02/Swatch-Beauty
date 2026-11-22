@@ -471,6 +471,79 @@ export interface MemberBlockResult {
   blocked: boolean;
 }
 
+export type MemberProfileReportInputReason = typeof MemberProfileReportInputReason[keyof typeof MemberProfileReportInputReason];
+
+
+export const MemberProfileReportInputReason = {
+  harassment: 'harassment',
+  hate_speech: 'hate_speech',
+  impersonation: 'impersonation',
+  inappropriate_content: 'inappropriate_content',
+  spam: 'spam',
+  other: 'other',
+} as const;
+
+export interface MemberProfileReportInput {
+  reason: MemberProfileReportInputReason;
+  /** @maxLength 1000 */
+  details?: string;
+}
+
+export type MemberProfileReportReceiptStatus = typeof MemberProfileReportReceiptStatus[keyof typeof MemberProfileReportReceiptStatus];
+
+
+export const MemberProfileReportReceiptStatus = {
+  open: 'open',
+  resolved: 'resolved',
+  dismissed: 'dismissed',
+} as const;
+
+export interface MemberProfileReportReceipt {
+  id: string;
+  status: MemberProfileReportReceiptStatus;
+}
+
+export type MemberProfileReportReason = typeof MemberProfileReportReason[keyof typeof MemberProfileReportReason];
+
+
+export const MemberProfileReportReason = {
+  harassment: 'harassment',
+  hate_speech: 'hate_speech',
+  impersonation: 'impersonation',
+  inappropriate_content: 'inappropriate_content',
+  spam: 'spam',
+  other: 'other',
+} as const;
+
+export type MemberProfileReport = MemberProfileReportReceipt & {
+  memberId: string;
+  memberName: string;
+  memberHandle: string;
+  memberAvatar: string;
+  reason: MemberProfileReportReason;
+  details: string;
+  createdAt: string;
+  resolvedAt?: string;
+  resolutionNote: string;
+};
+
+export type MemberProfileReportResolutionStatus = typeof MemberProfileReportResolutionStatus[keyof typeof MemberProfileReportResolutionStatus];
+
+
+export const MemberProfileReportResolutionStatus = {
+  resolved: 'resolved',
+  dismissed: 'dismissed',
+} as const;
+
+export interface MemberProfileReportResolution {
+  status: MemberProfileReportResolutionStatus;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  note: string;
+}
+
 export interface MemberReviewReportInput {
   /** @maxLength 1000 */
   details?: string;
@@ -954,6 +1027,19 @@ export const ListPurchaseLinkReviewsStatus = {
   pending: 'pending',
   approved: 'approved',
   rejected: 'rejected',
+} as const;
+
+export type ListMemberProfileReportsParams = {
+status?: ListMemberProfileReportsStatus;
+};
+
+export type ListMemberProfileReportsStatus = typeof ListMemberProfileReportsStatus[keyof typeof ListMemberProfileReportsStatus];
+
+
+export const ListMemberProfileReportsStatus = {
+  open: 'open',
+  resolved: 'resolved',
+  dismissed: 'dismissed',
 } as const;
 
 export type ListMembersParams = {

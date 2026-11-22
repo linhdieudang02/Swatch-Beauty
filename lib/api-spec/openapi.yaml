@@ -317,6 +317,68 @@ paths:
               schema: { $ref: "#/components/schemas/MemberSocial" }
         "404": { description: Member not found }
         "503": { description: Social data unavailable }
+  /members/{memberId}/reports:
+    post:
+      operationId: reportMemberProfile
+      summary: Privately report another member's profile
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { $ref: "#/components/schemas/MemberId" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberProfileReportInput" }
+      responses:
+        "201":
+          description: Private profile report received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberProfileReportReceipt" }
+        "400": { description: Invalid report or self-report }
+        "401": { description: Sign in required }
+        "404": { description: Member not found }
+        "409": { description: This profile is already reported by this account }
+        "429": { description: Too many reports }
+        "503": { description: Reports unavailable }
+  /member-reports:
+    get:
+      operationId: listMemberProfileReports
+      summary: Reviewer-only profile report queue without reporter identities
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, resolved, dismissed], default: open } }
+      responses:
+        "200":
+          description: Private profile reports for authorized reviewers
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MemberProfileReport" } }
+        "400": { description: Invalid filter }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "503": { description: Queue unavailable }
+  /member-reports/{id}/resolve:
+    post:
+      operationId: resolveMemberProfileReport
+      summary: Resolve or dismiss a profile report with a note
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberProfileReportResolution" }
+      responses:
+        "200":
+          description: Saved profile report decision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberProfileReportReceipt" }
+        "400": { description: Invalid resolution }
+        "401": { description: Sign in required }
+        "403": { description: Reviewer permission required }
+        "404": { description: Report not found }
+        "409": { description: Report was already reviewed }
+        "503": { description: Could not save resolution }
   /members/{memberId}/followers/{followerId}:
     delete:
       operationId: removeMemberFollower
@@ -1013,6 +1075,41 @@ components:
       required: [blocked]
       properties:
         blocked: { type: boolean }
+    MemberProfileReportInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [harassment, hate_speech, impersonation, inappropriate_content, spam, other] }
+        details: { type: string, maxLength: 1000 }
+    MemberProfileReportReceipt:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [open, resolved, dismissed] }
+    MemberProfileReport:
+      allOf:
+        - $ref: "#/components/schemas/MemberProfileReportReceipt"
+        - type: object
+          required: [memberId, memberName, memberHandle, memberAvatar, reason, details, createdAt, resolutionNote]
+          properties:
+            memberId: { type: string }
+            memberName: { type: string }
+            memberHandle: { type: string }
+            memberAvatar: { type: string }
+            reason: { type: string, enum: [harassment, hate_speech, impersonation, inappropriate_content, spam, other] }
+            details: { type: string }
+            createdAt: { type: string }
+            resolvedAt: { type: string }
+            resolutionNote: { type: string }
+    MemberProfileReportResolution:
+      type: object
+      additionalProperties: false
+      required: [status, note]
+      properties:
+        status: { type: string, enum: [resolved, dismissed] }
+        note: { type: string, minLength: 1, maxLength: 2000 }
     MemberReviewReportInput:
       type: object
       additionalProperties: false
