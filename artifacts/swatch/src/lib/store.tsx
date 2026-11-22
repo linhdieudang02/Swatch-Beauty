@@ -12,7 +12,7 @@ import { getGetMemberSocialQueryKey, getListProductCatalogQueryKey, getListRevie
 import { DEFAULT_VISIBILITY, boardContent, entryErrorMessage, entryToBoard, entryToLook, entryToPin, entryToShelf, lookContent, mapOwner, pinContent, shelfEntryId, useEntryUploader } from './entries';
 import { useQueryClient } from '@tanstack/react-query';
 import { productLinkKey } from '@workspace/product-identity';
-import { refreshMemberFollowSocial } from './follow-social';
+import { memberSocialRefreshOptions, refreshMemberFollowSocial } from './follow-social';
 
 interface State {
   customProducts?: Product[];
@@ -126,7 +126,7 @@ function useStoreValue() {
   const deleteEntryRef = useRef(deleteEntryMutation.mutateAsync); deleteEntryRef.current = deleteEntryMutation.mutateAsync;
   const { persistImage } = useEntryUploader();
   const memberSocial = useGetMemberSocial(authMemberId ?? '', {
-    query: { enabled: !!authMemberId, staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true },
+    query: { enabled: !!authMemberId, ...memberSocialRefreshOptions() },
   });
   const followMember = useFollowMember();
   const unfollowMember = useUnfollowMember();
