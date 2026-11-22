@@ -69,6 +69,30 @@ export async function listMemberProfileReports(status: MemberProfileReportStatus
   });
 }
 
+export async function listMyMemberProfileReports(reporterId: string) {
+  const rows = await db.select({
+    id: reports.id,
+    status: reports.status,
+    reason: reports.reason,
+    details: reports.details,
+    createdAt: reports.createdAt,
+    resolvedAt: reports.resolvedAt,
+    resolutionNote: reports.resolutionNote,
+  }).from(reports)
+    .where(eq(reports.reporterId, reporterId))
+    .orderBy(desc(reports.createdAt))
+    .limit(100);
+  return rows.map(row => ({
+    id: row.id,
+    status: row.status as MemberProfileReportStatus,
+    reason: row.reason,
+    details: row.details,
+    createdAt: row.createdAt.toISOString(),
+    ...(row.resolvedAt ? { resolvedAt: row.resolvedAt.toISOString() } : {}),
+    resolutionNote: row.resolutionNote,
+  }));
+}
+
 export async function resolveMemberProfileReport(
   id: string,
   reviewerId: string,

@@ -4,7 +4,8 @@ import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   BlockMemberParams, BlockMemberResponse, FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse,
-  ListMemberProfileReportsQueryParams, ListMemberProfileReportsResponse, ReportMemberProfileBody, ReportMemberProfileParams,
+  ListMemberProfileReportsQueryParams, ListMemberProfileReportsResponse, ListMyMemberProfileReportsResponse,
+  ReportMemberProfileBody, ReportMemberProfileParams,
   ReportMemberProfileResponse, RemoveMemberFollowerParams, RemoveMemberFollowerResponse,
   ResolveMemberProfileReportBody, ResolveMemberProfileReportParams, ResolveMemberProfileReportResponse,
   UnblockMemberParams, UnblockMemberResponse, UnfollowMemberParams, UnfollowMemberResponse,
@@ -12,7 +13,7 @@ import {
 import { db, memberBlocksTable, memberFollowsTable, memberProfilesTable } from '@workspace/db';
 import { getAuth } from '../middlewares/clerk-auth';
 import { createMemberDirectoryHandler } from '../lib/member-directory';
-import { listMemberProfileReports, MemberProfileReportError, resolveMemberProfileReport, submitMemberProfileReport } from '../lib/member-profile-reports';
+import { listMemberProfileReports, listMyMemberProfileReports, MemberProfileReportError, resolveMemberProfileReport, submitMemberProfileReport } from '../lib/member-profile-reports';
 import { notifyMemberProfileReportReviewers } from '../lib/member-profile-report-notifications';
 import { requireCatalogReviewer } from './product-reports';
 
@@ -176,6 +177,17 @@ router.post('/members/:memberId/reports', async (req, res): Promise<void> => {
   } catch (error) {
     if (error instanceof MemberNotFoundError) { res.status(404).json({ error: 'Member not found.' }); return; }
     sendProfileReportError(req, res, error);
+  }
+});
+
+router.get('/members/me/reports', async (req, res): Promise<void> => {
+  const reporterId = getAuth(req).userId;
+  if (!reporterId) { res.status(401).json({ error: 'Sign in to view your reports.' }); return; }
+  try {
+    res.json(ListMyMemberProfileReportsResponse.parse(await listMyMemberProfileReports(reporterId)));
+  } catch (error) {
+    req.log.error({ err: error }, 'Member profile report submissions could not be loaded');
+    res.status(503).json({ error: 'Your reports are temporarily unavailable.' });
   }
 });
 

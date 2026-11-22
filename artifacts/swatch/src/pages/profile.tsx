@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Pencil, Plus, Search, Settings2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ExternalLink, FileText, GripVertical, Pencil, Plus, Search, Settings2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { img, ME_ID, type Pin, type User, type Visibility } from '@/lib/data';
 import { PrivacySelector, SaveError } from '@/components/privacy';
@@ -287,9 +287,14 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
           </motion.div>
           <div className="flex items-center gap-2 pb-2">
             {isMe ? (
-              <Link href="/profile/edit" data-testid="button-edit-profile" className="inline-flex h-10 items-center gap-2 rounded-full border px-5 text-[13px] font-semibold" style={{ borderColor: `${t.ink}30` }}>
-                <Pencil className="h-3.5 w-3.5" /> Edit Profile
-              </Link>
+              <>
+                <Link href="/profile/edit" data-testid="button-edit-profile" className="inline-flex h-10 items-center gap-2 rounded-full border px-5 text-[13px] font-semibold" style={{ borderColor: `${t.ink}30` }}>
+                  <Pencil className="h-3.5 w-3.5" /> Edit Profile
+                </Link>
+                <Link href="/my-member-reports" data-testid="link-my-member-reports" className="inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold" style={{ borderColor: `${t.ink}30` }}>
+                  <FileText className="h-3.5 w-3.5" /> My reports
+                </Link>
+              </>
             ) : !isMe ? (
               <>
                 {socialMemberId && <button onClick={() => void toggleProfileFollow()} disabled={pendingProfileFollow} aria-pressed={followed} data-testid={`button-follow-${user.id}`}

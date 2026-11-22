@@ -748,6 +748,37 @@ export type MemberProfileReport = MemberProfileReportReceipt & {
   resolutionNote: string;
 };
 
+export type MemberProfileReportSubmissionStatus = typeof MemberProfileReportSubmissionStatus[keyof typeof MemberProfileReportSubmissionStatus];
+
+
+export const MemberProfileReportSubmissionStatus = {
+  open: 'open',
+  resolved: 'resolved',
+  dismissed: 'dismissed',
+} as const;
+
+export type MemberProfileReportSubmissionReason = typeof MemberProfileReportSubmissionReason[keyof typeof MemberProfileReportSubmissionReason];
+
+
+export const MemberProfileReportSubmissionReason = {
+  harassment: 'harassment',
+  hate_speech: 'hate_speech',
+  impersonation: 'impersonation',
+  inappropriate_content: 'inappropriate_content',
+  spam: 'spam',
+  other: 'other',
+} as const;
+
+export interface MemberProfileReportSubmission {
+  id: string;
+  status: MemberProfileReportSubmissionStatus;
+  reason: MemberProfileReportSubmissionReason;
+  details: string;
+  createdAt: string;
+  resolvedAt?: string;
+  resolutionNote: string;
+}
+
 export type MemberProfileReportResolutionStatus = typeof MemberProfileReportResolutionStatus[keyof typeof MemberProfileReportResolutionStatus];
 
 

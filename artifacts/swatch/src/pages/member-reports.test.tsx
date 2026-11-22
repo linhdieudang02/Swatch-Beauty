@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import MemberReportsPage from './member-reports';
+import MemberReportsPage, { MySubmittedMemberReportsPage } from './member-reports';
 
 const { state } = vi.hoisted(() => ({
   state: {
@@ -39,6 +39,22 @@ const { state } = vi.hoisted(() => ({
       mutate: vi.fn(),
       reset: vi.fn(),
     },
+    myReports: {
+      data: [{
+        id: 'own-report-1',
+        status: 'resolved',
+        reason: 'harassment',
+        details: 'My private report details.',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        resolvedAt: '2026-01-02T00:00:00.000Z',
+        resolutionNote: 'Reviewed and addressed.',
+      }],
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    },
+    user: { id: 'reporter-1' },
   },
 }));
 
@@ -47,7 +63,13 @@ vi.mock('@workspace/api-client-react', () => ({
   getListMemberProfileReportsQueryKey: () => ['member-reports'],
   useGetProductReviewAccess: () => state.access,
   useListMemberProfileReports: () => state.reports,
+  getListMyMemberProfileReportsQueryKey: () => ['my-member-reports'],
+  useListMyMemberProfileReports: () => state.myReports,
   useResolveMemberProfileReport: () => state.resolution,
+}));
+
+vi.mock('@clerk/react', () => ({
+  useUser: () => ({ user: state.user }),
 }));
 
 vi.mock('wouter', () => ({
@@ -107,6 +129,18 @@ describe('MemberReportsPage', () => {
     state.resolution.isError = false;
     state.resolution.isSuccess = false;
     state.resolution.error = null;
+    state.myReports.data = [{
+      id: 'own-report-1',
+      status: 'resolved',
+      reason: 'harassment',
+      details: 'My private report details.',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      resolvedAt: '2026-01-02T00:00:00.000Z',
+      resolutionNote: 'Reviewed and addressed.',
+    }];
+    state.myReports.isPending = false;
+    state.myReports.isError = false;
+    state.myReports.error = null;
     state.resolution.mutate.mockReset();
     state.resolution.reset.mockReset();
   });
@@ -172,5 +206,29 @@ describe('MemberReportsPage', () => {
       { id: 'report-1', data: { status: 'dismissed', note: 'Reviewed and dismissed.' } },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
+  });
+
+  it('shows only the signed-in reporter’s report outcome and reviewer note', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MySubmittedMemberReportsPage />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('card-my-member-report-own-report-1')).toBeTruthy();
+    expect(screen.getByText('resolved')).toBeTruthy();
+    expect(screen.getByTestId('text-my-member-report-note-own-report-1').textContent).toContain('Reviewed and addressed.');
+    expect(screen.getByText('My private report details.')).toBeTruthy();
+    expect(screen.queryByText('reported-member-id')).toBeNull();
+  });
+
+  it('shows a useful empty state when the member has not submitted reports', () => {
+    state.myReports.data = [];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MySubmittedMemberReportsPage />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('No reports yet.')).toBeTruthy();
   });
 });

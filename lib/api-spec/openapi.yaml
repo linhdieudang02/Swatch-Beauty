@@ -394,6 +394,18 @@ paths:
         "409": { description: This profile is already reported by this account }
         "429": { description: Too many reports }
         "503": { description: Reports unavailable }
+  /members/me/reports:
+    get:
+      operationId: listMyMemberProfileReports
+      summary: List profile reports submitted by the signed-in member
+      responses:
+        "200":
+          description: The signed-in member's private report submissions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MemberProfileReportSubmission" } }
+        "401": { description: Sign in required }
+        "503": { description: Reports unavailable }
   /member-reports:
     get:
       operationId: listMemberProfileReports
@@ -1491,6 +1503,17 @@ components:
             createdAt: { type: string }
             resolvedAt: { type: string }
             resolutionNote: { type: string }
+    MemberProfileReportSubmission:
+      type: object
+      required: [id, status, reason, details, createdAt, resolutionNote]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [open, resolved, dismissed] }
+        reason: { type: string, enum: [harassment, hate_speech, impersonation, inappropriate_content, spam, other] }
+        details: { type: string }
+        createdAt: { type: string }
+        resolvedAt: { type: string }
+        resolutionNote: { type: string }
     MemberProfileReportResolution:
       type: object
       additionalProperties: false

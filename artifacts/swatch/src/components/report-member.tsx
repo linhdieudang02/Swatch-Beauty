@@ -72,6 +72,7 @@ export function ReportMemberButton({
           <Eyebrow className="text-rosedeep">Report received</Eyebrow>
           <p className="mt-1 text-[12.5px]">Thank you. An authorized reviewer will check this profile.</p>
           <p className="mt-1 text-[11.5px] text-cocoa">Your identity is private and is not shown to the reported member.</p>
+          <Link href="/my-member-reports" className="mt-2 inline-flex min-h-10 items-center text-[12px] font-semibold underline underline-offset-4" data-testid={`link-member-report-status-${memberId}`}>View your report status</Link>
           <button type="button" onClick={() => { setDone(false); setOpen(false); report.reset(); setReason(''); }} className="mt-2 min-h-10 text-[12px] font-semibold underline underline-offset-4" data-testid={`button-close-member-report-${memberId}`}>Close</button>
         </div>
       )}

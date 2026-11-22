@@ -726,6 +726,21 @@ export const ReportMemberProfileResponse = zod.object({
 
 
 /**
+ * @summary List profile reports submitted by the signed-in member
+ */
+export const ListMyMemberProfileReportsResponseItem = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['open', 'resolved', 'dismissed']),
+  "reason": zod.enum(['harassment', 'hate_speech', 'impersonation', 'inappropriate_content', 'spam', 'other']),
+  "details": zod.string(),
+  "createdAt": zod.string(),
+  "resolvedAt": zod.string().optional(),
+  "resolutionNote": zod.string()
+})
+export const ListMyMemberProfileReportsResponse = zod.array(ListMyMemberProfileReportsResponseItem)
+
+
+/**
  * @summary Reviewer-only profile report queue without reporter identities
  */
 export const listMemberProfileReportsQueryStatusDefault = `open`;

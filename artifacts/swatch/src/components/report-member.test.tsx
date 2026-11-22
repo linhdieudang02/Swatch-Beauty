@@ -84,6 +84,7 @@ describe('ReportMemberButton', () => {
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
     expect(screen.getByTestId('status-member-report-success-member-target')).toBeTruthy();
+    expect(screen.getByTestId('link-member-report-status-member-target').getAttribute('href')).toBe('/my-member-reports');
     expect(screen.getByText(/Your identity is private/)).toBeTruthy();
     expect(document.body.textContent).not.toContain('reporter-private-id');
   });

@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
+import { useUser } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Flag, Lock, ShieldCheck } from 'lucide-react';
 import {
-  getGetProductReviewAccessQueryKey, getListMemberProfileReportsQueryKey,
-  useGetProductReviewAccess, useListMemberProfileReports, useResolveMemberProfileReport,
-  type ListMemberProfileReportsStatus, type MemberProfileReport,
+  getGetProductReviewAccessQueryKey, getListMemberProfileReportsQueryKey, getListMyMemberProfileReportsQueryKey,
+  useGetProductReviewAccess, useListMemberProfileReports, useListMyMemberProfileReports, useResolveMemberProfileReport,
+  type ListMemberProfileReportsStatus, type MemberProfileReport, type MemberProfileReportSubmission,
 } from '@workspace/api-client-react';
 import { Avatar, BackBar, Btn, Chip, Empty, Eyebrow, Tag } from '@/components/kit';
 import { Localized } from '@/lib/i18n';
@@ -82,8 +83,69 @@ export default function MemberReportsPage() {
   );
 }
 
+export function MySubmittedMemberReportsPage() {
+  const { user } = useUser();
+  useEffect(() => { document.title = 'My profile reports · Swatch'; }, []);
+  const reports = useListMyMemberProfileReports({
+    query: {
+      enabled: !!user?.id,
+      refetchInterval: 30000,
+      refetchOnMount: 'always',
+      queryKey: [...getListMyMemberProfileReportsQueryKey(), user?.id],
+    },
+  });
+
+  return (
+    <Localized>
+      <div>
+        <BackBar title="My profile reports" />
+        <main className="mx-auto max-w-[900px] px-4 pb-8 pt-6 sm:px-6">
+          <section className="rounded-[20px] border border-espresso/8 bg-blush/45 p-4 sm:p-5">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-rosedeep"><ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.6} /></span>
+              <div>
+                <Eyebrow className="text-rosedeep">Private to you</Eyebrow>
+                <h1 className="mt-1 text-[30px] leading-tight sm:text-[36px]">My profile reports</h1>
+                <p className="mt-1 max-w-[650px] text-[12.5px] leading-relaxed text-cocoa">See the status of reports you sent and any note from the reviewer. These details are not visible on the reported profile.</p>
+              </div>
+            </div>
+          </section>
+          <div className="mt-5 flex flex-col gap-4">
+            {reports.isPending ? <Skeleton /> : reports.isError ? (
+              <Empty title="Could not load your reports." line={(reports.error as Error)?.message} action={<button onClick={() => void reports.refetch()} className="min-h-11 text-sm font-semibold underline underline-offset-4" data-testid="button-retry-my-member-reports">Retry</button>} />
+            ) : !reports.data?.length ? (
+              <Empty title="No reports yet." line="Reports you submit about member profiles will appear here." />
+            ) : reports.data.map((report) => <SubmittedMemberReportCard key={report.id} report={report} />)}
+          </div>
+        </main>
+      </div>
+    </Localized>
+  );
+}
+
 function Skeleton() {
   return <div className="flex flex-col gap-4 px-4 py-5 sm:px-6" aria-label="Loading member reports">{[0, 1, 2].map((item) => <div key={item} className="shimmer h-44 rounded-[18px]" />)}</div>;
+}
+
+function SubmittedMemberReportCard({ report }: { report: MemberProfileReportSubmission }) {
+  const statusTone = report.status === 'open' ? 'butter' : report.status === 'resolved' ? 'sage' : 'blush';
+  return (
+    <article className="rounded-[18px] border border-espresso/8 bg-card p-4 paper sm:p-5" data-testid={`card-my-member-report-${report.id}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Eyebrow className="text-rosedeep">{REASON_LABELS[report.reason]}</Eyebrow>
+          <p className="mt-1 text-[11px] text-cocoa">Submitted {new Date(report.createdAt).toLocaleString()}{report.resolvedAt && ` · reviewed ${new Date(report.resolvedAt).toLocaleString()}`}</p>
+        </div>
+        <Tag tone={statusTone}>{report.status}</Tag>
+      </div>
+      {report.details && <p className="mt-3 whitespace-pre-wrap break-anywhere rounded-[12px] bg-cream/70 p-3 text-[13px] leading-relaxed">{report.details}</p>}
+      {report.status === 'open' ? (
+        <p className="mt-3 text-[12.5px] text-cocoa">Your report is waiting for review.</p>
+      ) : report.resolutionNote ? (
+        <p className="mt-3 rounded-[12px] bg-sage/20 p-3 text-[12.5px] leading-relaxed" data-testid={`text-my-member-report-note-${report.id}`}><span className="font-semibold">Reviewer note:</span> {report.resolutionNote}</p>
+      ) : null}
+    </article>
+  );
 }
 
 function MemberReportCard({ report }: { report: MemberProfileReport }) {

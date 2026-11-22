@@ -75,6 +75,7 @@ import type {
   MemberProfileReportInput,
   MemberProfileReportReceipt,
   MemberProfileReportResolution,
+  MemberProfileReportSubmission,
   MemberReview,
   MemberReviewDeleteResult,
   MemberReviewImportInput,
@@ -2355,6 +2356,107 @@ export const useReportMemberProfile = <TError = ErrorType<void>,
       > => {
       return useMutation(getReportMemberProfileMutationOptions(options), queryClient);
     }
+
+export const getListMyMemberProfileReportsUrl = () => {
+
+
+
+
+  return `/api/members/me/reports`
+}
+
+/**
+ * @summary List profile reports submitted by the signed-in member
+ */
+export const listMyMemberProfileReports = async ( options?: Parameters<typeof customFetch>[1]): Promise<MemberProfileReportSubmission[]> => {
+
+  return customFetch<MemberProfileReportSubmission[]>(getListMyMemberProfileReportsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyMemberProfileReportsQueryKey = () => {
+    return [
+    `/api/members/me/reports`
+    ] as const;
+    }
+
+
+export const getListMyMemberProfileReportsQueryOptions = <TData = Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyMemberProfileReportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyMemberProfileReports>>> = ({ signal }) => listMyMemberProfileReports({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyMemberProfileReportsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyMemberProfileReports>>>
+export type ListMyMemberProfileReportsQueryError = ErrorType<void>
+
+
+export function useListMyMemberProfileReports<TData = Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyMemberProfileReports>>,
+          TError,
+          Awaited<ReturnType<typeof listMyMemberProfileReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyMemberProfileReports<TData = Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyMemberProfileReports>>,
+          TError,
+          Awaited<ReturnType<typeof listMyMemberProfileReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyMemberProfileReports<TData = Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List profile reports submitted by the signed-in member
+ */
+
+export function useListMyMemberProfileReports<TData = Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyMemberProfileReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyMemberProfileReportsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListMemberProfileReportsUrl = (params?: ListMemberProfileReportsParams,) => {
   const normalizedParams = new URLSearchParams();

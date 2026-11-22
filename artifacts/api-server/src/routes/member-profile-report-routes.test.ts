@@ -130,6 +130,20 @@ test('report routes keep reports private and restrict decisions to authorized re
   assert.equal(receipt.status, 'open');
   assert.deepEqual(Object.keys(receipt).sort(), ['id', 'status']);
 
+  assert.equal((await request('/members/me/reports', null)).status, 401);
+  const ownReportsResponse = await request('/members/me/reports', ids.reporter);
+  assert.equal(ownReportsResponse.status, 200);
+  const ownReports = await ownReportsResponse.json() as Array<Record<string, unknown>>;
+  const ownReport = ownReports.find((report) => report.id === receipt.id);
+  assert(ownReport);
+  assert.equal(ownReport.status, 'open');
+  assert.equal(ownReport.reason, 'harassment');
+  assert.equal(ownReport.details, 'Private report details for route coverage.');
+  assert(!('reporterId' in ownReport));
+  assert(!('memberId' in ownReport));
+  assert.deepEqual(await (await request('/members/me/reports', ids.ordinary)).json(), []);
+  assert.deepEqual(await (await request('/members/me/reports', ids.resolvedTarget)).json(), []);
+
   for (const userId of [null, ids.ordinary]) {
     const expectedStatus = userId ? 403 : 401;
     assert.equal((await request('/member-reports?status=open', userId)).status, expectedStatus);
@@ -173,6 +187,15 @@ test('report routes keep reports private and restrict decisions to authorized re
   assert(resolvedItem);
   assert.equal(resolvedItem.resolutionNote, 'Reviewed and addressed.');
   assert(!JSON.stringify(resolvedItem).includes(ids.reporter));
+  const reporterOutcomeResponse = await request('/members/me/reports', ids.reporter);
+  assert.equal(reporterOutcomeResponse.status, 200);
+  const reporterOutcomes = await reporterOutcomeResponse.json() as Array<Record<string, unknown>>;
+  const reporterOutcome = reporterOutcomes.find((report) => report.id === receipt.id);
+  assert(reporterOutcome);
+  assert.equal(reporterOutcome.status, 'resolved');
+  assert.equal(reporterOutcome.resolutionNote, 'Reviewed and addressed.');
+  assert(!('memberId' in reporterOutcome));
+  assert(!('reviewerId' in reporterOutcome));
 
   const dismissal = await request(
     `/members/${ids.dismissedTarget}/reports`,
