@@ -14,7 +14,7 @@ import { ShelfView } from './shelf';
 import { ReviewCard } from './product';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { useGetMemberSocial, type MemberProfile } from '@workspace/api-client-react';
-import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberListContent, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList } from './profile-lists';
+import { filterProfilePeople, filterRatedReviews, ProfileCounts, ProfileListEmpty, ProfileMemberListContent, profileReviewsForViewer, ratedReviewVisibilityLabel, visibleRatedCount, type ProfileList, type ProfilePerson } from './profile-lists';
 
 const TABS = ['Moodboard', 'Boards', 'My Shelf', 'Reviews', 'Looks'] as const;
 
@@ -115,6 +115,7 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
   const [openPin, setOpenPin] = useState<Pin | null>(null);
   const [openList, setOpenList] = useState<ProfileList | null>(null);
   const [listSearch, setListSearch] = useState('');
+  const [pendingListFollowIds, setPendingListFollowIds] = useState<Set<string>>(() => new Set());
   const socialMemberId = isMe ? authMemberId : socialId ?? (remoteMemberIds.has(user.id) ? user.id : undefined);
   const social = useGetMemberSocial(socialMemberId ?? '', {
     query: { enabled: !!socialMemberId, staleTime: 10_000, refetchOnMount: 'always', refetchOnWindowFocus: true },
@@ -152,6 +153,23 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
       ui.toast(followed ? `Unfollowed ${profileName.split(' ')[0]}` : `Following ${profileName.split(' ')[0]}`);
     } catch {
       ui.toast('Could not update follow', 'Please retry in a moment');
+    }
+  };
+  const toggleListFollow = async (person: ProfilePerson) => {
+    if (pendingListFollowIds.has(person.id)) return;
+    const isFollowing = following.includes(person.id);
+    setPendingListFollowIds((pending) => new Set(pending).add(person.id));
+    try {
+      await actions.toggleFollow(person.id, isFollowing);
+      ui.toast(isFollowing ? `Unfollowed ${person.name.split(' ')[0]}` : `Following ${person.name.split(' ')[0]}`);
+    } catch {
+      ui.toast('Could not update follow', 'Please retry in a moment');
+    } finally {
+      setPendingListFollowIds((pending) => {
+        const next = new Set(pending);
+        next.delete(person.id);
+        return next;
+      });
     }
   };
   const listTitle = openList === 'followers' ? 'Followers' : openList === 'following' ? 'Following' : 'Rated';
@@ -384,14 +402,29 @@ function ProfileView({ user, isMe, socialId }: { user: User; isMe: boolean; soci
           >
             {peopleInOpenList.length ? <div className="divide-y divide-espresso/10">
               {peopleInOpenList.map((person) => (
-                <Link key={person.id} href={person.id === ME_ID ? '/profile' : `/u/${person.id}`} onClick={closeProfileList} className="flex min-h-[68px] items-center gap-3 py-3" data-testid={`link-profile-person-${person.id}`}>
-                  <Avatar user={person} size={42} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-medium">{person.name}</span>
-                    <span className="block truncate text-[12px] opacity-65">@{person.handle}</span>
-                  </span>
-                  <span aria-hidden className="text-lg opacity-40">›</span>
-                </Link>
+                <div key={person.id} className="flex min-h-[68px] items-center gap-3 py-2" data-testid={`row-profile-person-${person.id}`}>
+                  <Link href={person.id === ME_ID ? '/profile' : `/u/${person.id}`} onClick={closeProfileList} className="flex min-w-0 flex-1 items-center gap-3 py-1" data-testid={`link-profile-person-${person.id}`}>
+                    <Avatar user={person} size={42} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-medium">{person.name}</span>
+                      <span className="block truncate text-[12px] opacity-65">@{person.handle}</span>
+                    </span>
+                    <span aria-hidden className="text-lg opacity-40">›</span>
+                  </Link>
+                  {socialMemberId && social.data && person.id !== ME_ID && person.id !== authMemberId && (
+                    <button
+                      type="button"
+                      onClick={() => void toggleListFollow(person)}
+                      disabled={pendingListFollowIds.has(person.id)}
+                      aria-label={`${following.includes(person.id) ? 'Unfollow' : 'Follow'} ${person.name}`}
+                      aria-pressed={following.includes(person.id)}
+                      className="min-h-10 shrink-0 rounded-full border border-current/25 px-4 text-[12px] font-semibold transition hover:bg-current/5 disabled:opacity-50"
+                      data-testid={`button-profile-list-follow-${person.id}`}
+                    >
+                      {following.includes(person.id) ? 'Following' : 'Follow'}
+                    </button>
+                  )}
+                </div>
               ))}
             </div> : (
               <ProfileListEmpty list={openList ?? 'followers'} search={listSearch} followers={followerCount} following={followingCount} />
