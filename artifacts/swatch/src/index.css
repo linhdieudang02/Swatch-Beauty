@@ -131,6 +131,11 @@
   --destructive-border: hsl(var(--destructive));
 }
 
+html[lang='vi'] {
+  --app-font-sans: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+  --app-font-serif: 'Noto Serif', 'Noto Sans', sans-serif;
+}
+
 .dark {
   --background: 0 9% 14%;
   --foreground: 36 45% 96%;
