@@ -535,6 +535,26 @@ export const GetMemberSocialResponse = zod.object({
 
 
 /**
+ * @summary Search public member profiles as a signed-in member
+ */
+export const listMembersQueryQMax = 100;
+
+
+
+export const ListMembersQueryParams = zod.object({
+  "q": zod.coerce.string().max(listMembersQueryQMax).optional()
+})
+
+export const ListMembersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatar": zod.string()
+})
+export const ListMembersResponse = zod.array(ListMembersResponseItem)
+
+
+/**
  * @summary Follow a member as the signed-in account
  */
 export const followMemberPathMemberIdMax = 200;

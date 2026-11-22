@@ -12,7 +12,7 @@ import { listedSkinTypes, listedHairTypes, listedConcerns, listedNotes } from '@
 import { DomainToggle, catsFor, inDomain, type DomainFilter } from '@/components/beauty';
 import { Localized, useLanguage } from '@/lib/i18n';
 import { Avatar, BackBar, BoardCard, Btn, Chip, Empty, Eyebrow, Img, Masonry, ProductCard, SectionHead, Sheet, Tag, compact, useUI } from '@/components/kit';
-import { useGetMemberSocial } from '@workspace/api-client-react';
+import { getListMembersQueryKey, useGetMemberSocial, useListMembers, type MemberProfile } from '@workspace/api-client-react';
 
 const TABS = ['For You', 'Products', 'Looks', 'Community boards', 'People'] as const;
 type Tab = (typeof TABS)[number];
@@ -61,7 +61,7 @@ export function PersonCard({ u, matchReason }: { u: User; matchReason?: string }
 }
 
 export default function DiscoverPage() {
-  const { users, looks, boards, stats, products: catalog, me } = useStore();
+  const { users, looks, boards, stats, products: catalog, me, authMemberId } = useStore();
   const { t } = useLanguage();
   const BRANDS = uniq(catalog.map(p => p.brand).filter(Boolean));
   const SKIN_TYPES = uniq(catalog.flatMap(listedSkinTypes));
@@ -73,6 +73,16 @@ export default function DiscoverPage() {
   const [f, setF] = useState<Filters>(EMPTY);
   const [showF, setShowF] = useState(false);
   const [dom, setDom] = useState<DomainFilter>('all');
+  const directoryParams = { q: q.trim() };
+  const directory = useListMembers(directoryParams, {
+    query: {
+      queryKey: getListMembersQueryKey(directoryParams),
+      enabled: !!authMemberId && tab === 'People',
+      staleTime: 15_000,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: true,
+    },
+  });
   const NOTES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedNotes));
   const FAMILIES = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(p => p.listingDetails?.fragranceFamily ?? []));
   const CONCERNS = uniq(catalog.filter(p => inDomain(p, dom)).flatMap(listedConcerns));
@@ -118,7 +128,7 @@ export default function DiscoverPage() {
         <div className="flex gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-espresso/12 bg-card px-4 focus-within:border-rose">
             <Search className="h-4 w-4 shrink-0 text-cocoa" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search makeup, skincare, haircare, fragrance…')} className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(tab === 'People' ? 'Search members by name or handle…' : 'Search makeup, skincare, haircare, fragrance…')} className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-cocoa/70" data-testid="input-search" />
             {q && <button onClick={() => setQ('')} data-testid="button-clear-search"><X className="h-4 w-4 text-cocoa" /></button>}
           </div>
           <button onClick={() => setShowF(true)} data-testid="button-filters" aria-label={t('Filter products')} className={cn('relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition', activeCount ? 'border-espresso bg-espresso text-ivory' : 'border-espresso/12 bg-card')}>
@@ -195,7 +205,23 @@ export default function DiscoverPage() {
               {bds.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-3">{bds.map((b) => <BoardCard key={b.id} board={b} />)}</div> : <Empty title="No community boards match." />}
             </section>
           )}
-          {tab === 'People' && (people.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{peopleRecommendations.map(({ user, reasons }) => <PersonCard key={user.id} u={user} matchReason={reasons.join(' · ') || undefined} />)}</div> : <Empty title="Nobody by that name." />)}
+          {tab === 'People' && (
+            <section>
+              <SectionHead kicker="Member directory" title="Find your people" />
+              {!authMemberId ? (
+                <Empty title="Sign in to discover members." line="Member profiles are available to signed-in members." action={<Link href="/sign-in" className="font-semibold underline underline-offset-4" data-testid="link-sign-in-directory">Sign in</Link>} />
+              ) : directory.isPending ? (
+                <p className="py-8 text-center text-[13px] text-cocoa" data-testid="status-member-directory-loading">Loading member profiles…</p>
+              ) : directory.isError ? (
+                <Empty title="Could not load member profiles." line="The directory is temporarily unavailable." action={<button onClick={() => void directory.refetch()} className="font-semibold underline underline-offset-4" data-testid="button-retry-member-directory">Retry</button>} />
+              ) : directory.data?.length ? (
+                <>
+                  <p className="mb-3 text-[12px] text-cocoa" data-testid="text-member-directory-count">{directory.data.length} members</p>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{directory.data.map((member) => <DirectoryMemberCard key={member.id} member={member} />)}</div>
+                </>
+              ) : <Empty title={ql ? 'No members match your search.' : 'No members found yet.'} line="Try another name or handle." />}
+            </section>
+          )}
         </motion.div>
       </AnimatePresence>
 
@@ -220,6 +246,18 @@ export default function DiscoverPage() {
       </Sheet>
     </div>
     </Localized>
+  );
+}
+
+function DirectoryMemberCard({ member }: { member: MemberProfile }) {
+  return (
+    <Link href={`/u/${member.id}`} data-testid={`card-directory-member-${member.id}`} className="flex min-h-[88px] items-center gap-3 rounded-[16px] border border-espresso/10 bg-card p-4 transition hover:border-rose/60">
+      <Avatar user={member} size={48} />
+      <span className="min-w-0">
+        <span className="block truncate serif text-[18px] leading-tight" data-testid={`text-directory-member-name-${member.id}`}>{member.name}</span>
+        <span className="mt-1 block truncate text-[12px] text-cocoa" data-testid={`text-directory-member-handle-${member.id}`}>@{member.handle}</span>
+      </span>
+    </Link>
   );
 }
 

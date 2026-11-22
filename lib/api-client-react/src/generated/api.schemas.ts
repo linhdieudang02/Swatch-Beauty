@@ -906,6 +906,13 @@ export const ListPurchaseLinkReviewsStatus = {
   rejected: 'rejected',
 } as const;
 
+export type ListMembersParams = {
+/**
+ * @maxLength 100
+ */
+q?: string;
+};
+
 export type ListReviewReportsParams = {
 status?: ListReviewReportsStatus;
 };

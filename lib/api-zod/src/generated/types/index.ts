@@ -46,6 +46,7 @@ export * from './getProductReviewAccess200';
 export * from './healthStatus';
 export * from './listAdminFeedbackParams';
 export * from './listAdminFeedbackStatus';
+export * from './listMembersParams';
 export * from './listProductReportsParams';
 export * from './listProductReportsStatus';
 export * from './listPurchaseLinkReviewsParams';

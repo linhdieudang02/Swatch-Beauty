@@ -2,7 +2,7 @@ import { Router, type IRouter } from 'express';
 import { clerkClient } from '@clerk/express';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
-  FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse,
+  FollowMemberParams, FollowMemberResponse, GetMemberSocialParams, GetMemberSocialResponse, ListMembersQueryParams, ListMembersResponse,
   UnfollowMemberParams, UnfollowMemberResponse,
 } from '@workspace/api-zod';
 import { db, memberFollowsTable, memberProfilesTable } from '@workspace/db';
@@ -66,6 +66,33 @@ async function profilesFor(ids: string[]) {
 router.use('/members', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
+});
+
+router.get('/members', async (req, res): Promise<void> => {
+  const viewerId = getAuth(req).userId;
+  if (!viewerId) { res.status(401).json({ error: 'Sign in to discover members.' }); return; }
+  const query = ListMembersQueryParams.safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: 'Enter a shorter search.' }); return; }
+  try {
+    const search = query.data.q?.trim();
+    const result = await clerkClient.users.getUserList({
+      limit: 100,
+      orderBy: '-created_at',
+      ...(search ? { query: search } : {}),
+    });
+    const members = result.data
+      .filter(user => user.id !== viewerId && !user.banned)
+      .map(user => ({
+        id: user.id,
+        name: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.username || 'Swatch member',
+        handle: user.username?.trim() || `member${user.id.slice(-8).toLowerCase()}`,
+        avatar: user.imageUrl || '',
+      }));
+    res.json(ListMembersResponse.parse(members));
+  } catch (error) {
+    req.log.error({ err: error }, 'Member directory could not be loaded');
+    res.status(503).json({ error: 'The member directory is temporarily unavailable.' });
+  }
 });
 
 router.get('/members/:memberId/social', async (req, res): Promise<void> => {

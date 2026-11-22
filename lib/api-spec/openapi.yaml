@@ -286,6 +286,21 @@ paths:
               schema: { $ref: "#/components/schemas/MemberSocial" }
         "404": { description: Member not found }
         "503": { description: Social data unavailable }
+  /members:
+    get:
+      operationId: listMembers
+      summary: Search public member profiles as a signed-in member
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+      responses:
+        "200":
+          description: Public profile fields only, excluding the signed-in member
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MemberProfile" } }
+        "400": { description: Invalid search }
+        "401": { description: Sign in required }
+        "503": { description: Member directory unavailable }
   /members/{memberId}/follow:
     put:
       operationId: followMember
