@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowUpRight, CheckCircle2, Flag, Inbox, Link2, Lock, MessageSquareText, RefreshCw, ShieldAlert } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CheckCircle2, Flag, Inbox, Link2, Lock, MessageSquareText, RefreshCw, ShieldAlert, UserCog } from 'lucide-react';
 import { AdminReviewsSection } from '@/components/admin-reviews';
+import { AdminRolesSection } from '@/components/admin-roles';
 import {
   getGetAdminOverviewQueryKey, getGetAppAccessQueryKey, getListAdminFeedbackQueryKey, getListMyFeedbackQueryKey,
   useGetAdminOverview, useGetAppAccess, useListAdminFeedback, useUpdateAdminFeedback,
@@ -21,7 +22,7 @@ const STATUSES: FeedbackItemStatus[] = ['open', 'in_progress', 'resolved'];
 
 export default function AdminPage() {
   useEffect(() => { document.title = 'Admin · Swatch'; }, []);
-  const access = useGetAppAccess({ query: { queryKey: getGetAppAccessQueryKey(), staleTime: 30000 } });
+  const access = useGetAppAccess({ query: { queryKey: getGetAppAccessQueryKey(), staleTime: 30000, refetchInterval: 30000 } });
   if (access.isPending) return <Localized><div className="pb-nav"><BackBar title="Admin" /><div className="mx-auto max-w-5xl space-y-3 p-4">{[0, 1, 2].map((i) => <div key={i} className="shimmer h-24 rounded-2xl" />)}</div></div></Localized>;
   if (access.isError) return <Localized><div><BackBar title="Admin" /><Empty title="Could not check access." line={describeError(access.error, 'The access service did not respond.')} action={<Btn variant="line" onClick={() => void access.refetch()} data-testid="button-retry-access">Retry</Btn>} /></div></Localized>;
   if (!access.data.canAdmin) return <Localized><div><BackBar title="Admin" /><div className="flex flex-col items-center px-6 py-16 text-center"><Lock className="h-9 w-9 text-rose" strokeWidth={1.3} /><h2 className="mt-3 text-[24px]">Admins only</h2><p className="mt-2 max-w-xs text-[13.5px] text-cocoa">This account does not have admin access.</p><Link href="/feed" className="mt-5 text-sm font-semibold underline underline-offset-4" data-testid="link-back-feed">Back to Swatch</Link></div></div></Localized>;
@@ -61,13 +62,14 @@ function Dashboard({ canDevelop, canReview }: { canDevelop: boolean; canReview: 
 
         <nav className="mt-5 rounded-2xl border border-espresso/10 bg-card p-3" aria-label="Admin workspace" data-testid="nav-admin-workspace">
           <Eyebrow className="px-1">Shared workspace</Eyebrow>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <WorkLink href="/product-reports" icon={<Flag className="h-4 w-4" />} label="Product reports" testId="link-admin-product-reports" />
             <WorkLink href="/purchase-link-reviews" icon={<Link2 className="h-4 w-4" />} label="Purchase link reviews" testId="link-admin-purchase-links" />
             <WorkLink href="/review-reports" icon={<ShieldAlert className="h-4 w-4" />} label="Spam reports" testId="link-admin-review-reports" />
             <WorkLink href="/member-reports" icon={<Flag className="h-4 w-4" />} label="Member profile reports" testId="link-admin-member-reports" />
             <WorkLink anchor="member-reviews" icon={<MessageSquareText className="h-4 w-4" />} label="All member reviews" testId="link-admin-member-reviews" />
             <WorkLink anchor="feedback-inbox" icon={<Inbox className="h-4 w-4" />} label="Feedback inbox" testId="link-admin-feedback-inbox" />
+            <WorkLink anchor="member-roles" icon={<UserCog className="h-4 w-4" />} label="Member roles" testId="link-admin-member-roles" />
           </div>
           {!canReview && <p className="mt-2 px-1 text-[12px] text-cocoa">Moderation queues require reviewer access on the server.</p>}
         </nav>
@@ -90,6 +92,7 @@ function Dashboard({ canDevelop, canReview }: { canDevelop: boolean; canReview: 
 
         <AdminReviewsSection />
         <FeedbackQueue />
+        <AdminRolesSection />
       </div>
     </div>
     </Localized>

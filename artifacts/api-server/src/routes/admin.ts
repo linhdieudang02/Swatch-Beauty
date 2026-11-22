@@ -6,7 +6,11 @@ import {
   UpdateAdminFeedbackBody, UpdateAdminFeedbackParams, UpdateAdminFeedbackResponse,
   ListAdminReviewsQueryParams, ListAdminReviewsResponse, ModerateAdminReviewParams,
   ModerateAdminReviewBody, ModerateAdminReviewResponse,
+  ListAdminRoleMembersQueryParams, ListAdminRoleMembersResponse,
+  UpdateAdminMemberRoleParams, UpdateAdminMemberRoleBody, UpdateAdminMemberRoleResponse,
+  ListAdminRoleHistoryQueryParams, ListAdminRoleHistoryResponse,
 } from '@workspace/api-zod';
+import { changeMemberRole, listRoleHistory, listRoleMembers } from '../lib/role-management';
 import { listAdminReviews, moderateAdminReview, ReviewError } from '../lib/review-moderation';
 import { verifiedAppAccess, AppError } from '../lib/app-access';
 import { adminOverview, listAdminFeedback, listMyFeedback, submitFeedback, updateFeedback } from '../lib/feedback';
@@ -50,6 +54,22 @@ router.use('/admin', run(async (req, res, next): Promise<void> => {
 }));
 router.get('/admin/overview', run(async (_req, res): Promise<void> => {
   res.json(GetAdminOverviewResponse.parse(await adminOverview()));
+}));
+router.get('/admin/role-members', run(async (req, res): Promise<void> => {
+  const query = ListAdminRoleMembersQueryParams.strict().safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: 'Choose a valid member search and page.' }); return; }
+  res.json(ListAdminRoleMembersResponse.parse(await listRoleMembers(res.locals.adminUserId, query.data.query, query.data.offset)));
+}));
+router.patch('/admin/role-members/:id', run(async (req, res): Promise<void> => {
+  const params = UpdateAdminMemberRoleParams.safeParse(req.params);
+  const body = UpdateAdminMemberRoleBody.strict().safeParse(req.body);
+  if (!params.success || !body.success) { res.status(400).json({ error: 'Confirm a valid role change, include current roles and give a reason of 1–1000 characters.' }); return; }
+  res.json(UpdateAdminMemberRoleResponse.parse(await changeMemberRole(res.locals.adminUserId, params.data.id, body.data)));
+}));
+router.get('/admin/role-history', run(async (req, res): Promise<void> => {
+  const query = ListAdminRoleHistoryQueryParams.strict().safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: 'Choose a valid history page.' }); return; }
+  res.json(ListAdminRoleHistoryResponse.parse(await listRoleHistory(query.data.offset)));
 }));
 router.get('/admin/reviews', run(async (req, res): Promise<void> => {
   const query = ListAdminReviewsQueryParams.safeParse(req.query);

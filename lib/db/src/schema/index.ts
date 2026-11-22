@@ -24,6 +24,7 @@ export * from './reviews';
 export * from './purchase-link-suggestions';
 export * from './feedback';
 export * from './app-role-bootstrap';
+export * from './app-role-audit';
 export * from './auth-user';
 export * from './auth-session';
 export * from './auth-account';

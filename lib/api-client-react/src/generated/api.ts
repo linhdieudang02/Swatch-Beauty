@@ -47,6 +47,8 @@ import type {
   HealthStatus,
   ListAdminFeedbackParams,
   ListAdminReviewsParams,
+  ListAdminRoleHistoryParams,
+  ListAdminRoleMembersParams,
   ListMemberProfileReportsParams,
   ListMembersParams,
   ListProductReportsParams,
@@ -70,6 +72,7 @@ import type {
   MemberReviewReportInput,
   MemberReviewReportReceipt,
   MemberReviewReportResolution,
+  MemberRoleUpdate,
   MemberSocial,
   PinLinkInput,
   PinLinkPreview,
@@ -84,7 +87,10 @@ import type {
   PurchaseLinkReceipt,
   PurchaseLinkResolution,
   PurchaseLinkReview,
-  ReportReceipt
+  ReportReceipt,
+  RoleAuditEntry,
+  RoleMember,
+  RoleMemberPage
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -113,6 +119,299 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListAdminRoleMembersUrl = (params?: ListAdminRoleMembersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/role-members?${stringifiedParams}` : `/api/admin/role-members`
+}
+
+/**
+ * @summary Find verified registered members and their server-owned roles
+ */
+export const listAdminRoleMembers = async (params?: ListAdminRoleMembersParams, options?: Parameters<typeof customFetch>[1]): Promise<RoleMemberPage> => {
+
+  return customFetch<RoleMemberPage>(getListAdminRoleMembersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminRoleMembersQueryKey = (params?: ListAdminRoleMembersParams,) => {
+    return [
+    `/api/admin/role-members`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminRoleMembersQueryOptions = <TData = Awaited<ReturnType<typeof listAdminRoleMembers>>, TError = ErrorType<void>>(params?: ListAdminRoleMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminRoleMembersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminRoleMembers>>> = ({ signal }) => listAdminRoleMembers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminRoleMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRoleMembers>>>
+export type ListAdminRoleMembersQueryError = ErrorType<void>
+
+
+export function useListAdminRoleMembers<TData = Awaited<ReturnType<typeof listAdminRoleMembers>>, TError = ErrorType<void>>(
+ params: undefined |  ListAdminRoleMembersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRoleMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRoleMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRoleMembers<TData = Awaited<ReturnType<typeof listAdminRoleMembers>>, TError = ErrorType<void>>(
+ params?: ListAdminRoleMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRoleMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRoleMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRoleMembers<TData = Awaited<ReturnType<typeof listAdminRoleMembers>>, TError = ErrorType<void>>(
+ params?: ListAdminRoleMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Find verified registered members and their server-owned roles
+ */
+
+export function useListAdminRoleMembers<TData = Awaited<ReturnType<typeof listAdminRoleMembers>>, TError = ErrorType<void>>(
+ params?: ListAdminRoleMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminRoleMembersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminMemberRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/role-members/${id}`
+}
+
+export const updateAdminMemberRole = async (id: string,
+    memberRoleUpdate: MemberRoleUpdate, options?: Parameters<typeof customFetch>[1]): Promise<RoleMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RoleMember>(getUpdateAdminMemberRoleUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberRoleUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminMemberRoleMutationKey = () => ['updateAdminMemberRole'] as const;
+
+export const getUpdateAdminMemberRoleMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminMemberRole>>, TError,UpdateAdminMemberRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminMemberRole>>, TError,UpdateAdminMemberRoleMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminMemberRoleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminMemberRole>>, UpdateAdminMemberRoleMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminMemberRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminMemberRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminMemberRole>>>
+    export type UpdateAdminMemberRoleMutationBody = BodyType<MemberRoleUpdate>
+    export type UpdateAdminMemberRoleMutationError = ErrorType<void>
+    export type UpdateAdminMemberRoleMutationVariables = {id: string;data: BodyType<MemberRoleUpdate>}
+
+    export const useUpdateAdminMemberRole = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminMemberRole>>, TError,UpdateAdminMemberRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminMemberRole>>,
+        TError,
+        UpdateAdminMemberRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminMemberRoleMutationOptions(options), queryClient);
+    }
+
+export const getListAdminRoleHistoryUrl = (params?: ListAdminRoleHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/role-history?${stringifiedParams}` : `/api/admin/role-history`
+}
+
+export const listAdminRoleHistory = async (params?: ListAdminRoleHistoryParams, options?: Parameters<typeof customFetch>[1]): Promise<RoleAuditEntry[]> => {
+
+  return customFetch<RoleAuditEntry[]>(getListAdminRoleHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminRoleHistoryQueryKey = (params?: ListAdminRoleHistoryParams,) => {
+    return [
+    `/api/admin/role-history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminRoleHistoryQueryOptions = <TData = Awaited<ReturnType<typeof listAdminRoleHistory>>, TError = ErrorType<void>>(params?: ListAdminRoleHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminRoleHistoryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminRoleHistory>>> = ({ signal }) => listAdminRoleHistory(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminRoleHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRoleHistory>>>
+export type ListAdminRoleHistoryQueryError = ErrorType<void>
+
+
+export function useListAdminRoleHistory<TData = Awaited<ReturnType<typeof listAdminRoleHistory>>, TError = ErrorType<void>>(
+ params: undefined |  ListAdminRoleHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRoleHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRoleHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRoleHistory<TData = Awaited<ReturnType<typeof listAdminRoleHistory>>, TError = ErrorType<void>>(
+ params?: ListAdminRoleHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRoleHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRoleHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRoleHistory<TData = Awaited<ReturnType<typeof listAdminRoleHistory>>, TError = ErrorType<void>>(
+ params?: ListAdminRoleHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAdminRoleHistory<TData = Awaited<ReturnType<typeof listAdminRoleHistory>>, TError = ErrorType<void>>(
+ params?: ListAdminRoleHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoleHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminRoleHistoryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListProductListingDetailsUrl = () => {
 

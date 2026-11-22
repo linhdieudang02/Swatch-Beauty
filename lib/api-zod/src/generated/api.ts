@@ -8,6 +8,93 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary Find verified registered members and their server-owned roles
+ */
+export const listAdminRoleMembersQueryQueryDefault = ``;
+export const listAdminRoleMembersQueryQueryMax = 200;
+
+export const listAdminRoleMembersQueryOffsetDefault = 0;
+export const listAdminRoleMembersQueryOffsetMin = 0;
+export const listAdminRoleMembersQueryOffsetMax = 100000;
+
+
+
+export const ListAdminRoleMembersQueryParams = zod.object({
+  "query": zod.coerce.string().max(listAdminRoleMembersQueryQueryMax).default(listAdminRoleMembersQueryQueryDefault),
+  "offset": zod.coerce.number().int().min(listAdminRoleMembersQueryOffsetMin).max(listAdminRoleMembersQueryOffsetMax).default(listAdminRoleMembersQueryOffsetDefault)
+})
+
+export const ListAdminRoleMembersResponse = zod.object({
+  "actorId": zod.string(),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "roles": zod.array(zod.string())
+})),
+  "hasMore": zod.boolean()
+})
+
+
+export const updateAdminMemberRolePathIdMax = 200;
+
+
+
+export const UpdateAdminMemberRoleParams = zod.object({
+  "id": zod.coerce.string().min(1).max(updateAdminMemberRolePathIdMax)
+})
+
+export const updateAdminMemberRoleBodyExpectedRolesItemMax = 200;
+
+export const updateAdminMemberRoleBodyExpectedRolesMax = 100;
+
+export const updateAdminMemberRoleBodyReasonMax = 1000;
+
+
+
+export const UpdateAdminMemberRoleBody = zod.object({
+  "role": zod.enum(['admin', 'catalog_reviewer']),
+  "grant": zod.boolean(),
+  "expectedRoles": zod.array(zod.string().max(updateAdminMemberRoleBodyExpectedRolesItemMax)).max(updateAdminMemberRoleBodyExpectedRolesMax),
+  "reason": zod.string().min(1).max(updateAdminMemberRoleBodyReasonMax),
+  "confirmed": zod.literal(true)
+})
+
+export const UpdateAdminMemberRoleResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "roles": zod.array(zod.string())
+})
+
+
+export const listAdminRoleHistoryQueryOffsetDefault = 0;
+export const listAdminRoleHistoryQueryOffsetMin = 0;
+export const listAdminRoleHistoryQueryOffsetMax = 100000;
+
+
+
+export const ListAdminRoleHistoryQueryParams = zod.object({
+  "offset": zod.coerce.number().int().min(listAdminRoleHistoryQueryOffsetMin).max(listAdminRoleHistoryQueryOffsetMax).default(listAdminRoleHistoryQueryOffsetDefault)
+})
+
+export const ListAdminRoleHistoryResponseItem = zod.object({
+  "id": zod.string(),
+  "actorId": zod.string(),
+  "actorName": zod.string(),
+  "targetId": zod.string(),
+  "targetName": zod.string(),
+  "role": zod.enum(['admin', 'catalog_reviewer']),
+  "grant": zod.boolean(),
+  "beforeRoles": zod.array(zod.string()),
+  "afterRoles": zod.array(zod.string()),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListAdminRoleHistoryResponse = zod.array(ListAdminRoleHistoryResponseItem)
+
+
 export const listProductListingDetailsResponseDetailsSkinTypesItemMax = 80;
 
 export const listProductListingDetailsResponseDetailsSkinTypesMax = 12;

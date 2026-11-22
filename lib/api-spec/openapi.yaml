@@ -11,6 +11,60 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /admin/role-members:
+    get:
+      operationId: listAdminRoleMembers
+      summary: Find verified registered members and their server-owned roles
+      parameters:
+        - { name: query, in: query, schema: { type: string, maxLength: 200, default: "" } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: Verified members, 25 per page, plus current actor identity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoleMemberPage" }
+        "401": { description: Sign in required }
+        "400": { description: Invalid search or page }
+        "403": { description: Admin required }
+        "503": { description: Service unavailable }
+  /admin/role-members/{id}:
+    patch:
+      operationId: updateAdminMemberRole
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberRoleUpdate" }
+      responses:
+        "200":
+          description: Updated verified member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoleMember" }
+        "400": { description: Invalid input }
+        "401": { description: Sign in required }
+        "403": { description: Admin required or self-grant forbidden }
+        "404": { description: Verified member not found }
+        "409": { description: Stale roles or last administrator }
+        "503": { description: Service unavailable }
+  /admin/role-history:
+    get:
+      operationId: listAdminRoleHistory
+      parameters:
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: Role changes, newest first, 25 per page
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/RoleAuditEntry" } }
+        "401": { description: Sign in required }
+        "400": { description: Invalid page }
+        "403": { description: Admin required }
+        "503": { description: Service unavailable }
   /products/listing-details:
     get:
       operationId: listProductListingDetails
@@ -787,6 +841,45 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    RoleMember:
+      type: object
+      required: [id, name, email, roles]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        roles: { type: array, items: { type: string } }
+    RoleMemberPage:
+      type: object
+      required: [actorId, members, hasMore]
+      properties:
+        actorId: { type: string }
+        members: { type: array, items: { $ref: "#/components/schemas/RoleMember" } }
+        hasMore: { type: boolean }
+    MemberRoleUpdate:
+      type: object
+      required: [role, grant, expectedRoles, reason, confirmed]
+      properties:
+        role: { type: string, enum: [admin, catalog_reviewer] }
+        grant: { type: boolean }
+        expectedRoles: { type: array, maxItems: 100, items: { type: string, maxLength: 200 } }
+        reason: { type: string, minLength: 1, maxLength: 1000 }
+        confirmed: { type: boolean, enum: [true] }
+    RoleAuditEntry:
+      type: object
+      required: [id, actorId, actorName, targetId, targetName, role, grant, beforeRoles, afterRoles, reason, createdAt]
+      properties:
+        id: { type: string }
+        actorId: { type: string }
+        actorName: { type: string }
+        targetId: { type: string }
+        targetName: { type: string }
+        role: { type: string, enum: [admin, catalog_reviewer] }
+        grant: { type: boolean }
+        beforeRoles: { type: array, items: { type: string } }
+        afterRoles: { type: array, items: { type: string } }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
     AuthConfig:
       type: object
       required: [ready, testEmailMode]

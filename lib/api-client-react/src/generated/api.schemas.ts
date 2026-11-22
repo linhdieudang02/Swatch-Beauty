@@ -5,6 +5,65 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface RoleMember {
+  id: string;
+  name: string;
+  email: string;
+  roles: string[];
+}
+
+export interface RoleMemberPage {
+  actorId: string;
+  members: RoleMember[];
+  hasMore: boolean;
+}
+
+export type MemberRoleUpdateRole = typeof MemberRoleUpdateRole[keyof typeof MemberRoleUpdateRole];
+
+
+export const MemberRoleUpdateRole = {
+  admin: 'admin',
+  catalog_reviewer: 'catalog_reviewer',
+} as const;
+
+export interface MemberRoleUpdate {
+  role: MemberRoleUpdateRole;
+  grant: boolean;
+  /**
+     * @maxItems 100
+     * @items.maxLength 200
+     */
+  expectedRoles: string[];
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  reason: string;
+  confirmed: true;
+}
+
+export type RoleAuditEntryRole = typeof RoleAuditEntryRole[keyof typeof RoleAuditEntryRole];
+
+
+export const RoleAuditEntryRole = {
+  admin: 'admin',
+  catalog_reviewer: 'catalog_reviewer',
+} as const;
+
+export interface RoleAuditEntry {
+  id: string;
+  actorId: string;
+  actorName: string;
+  targetId: string;
+  targetName: string;
+  role: RoleAuditEntryRole;
+  grant: boolean;
+  beforeRoles: string[];
+  afterRoles: string[];
+  reason: string;
+  createdAt: string;
+}
+
 export interface AuthConfig {
   ready: boolean;
   testEmailMode: boolean;
@@ -994,6 +1053,26 @@ export interface ProductLinkPreview {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListAdminRoleMembersParams = {
+/**
+ * @maxLength 200
+ */
+query?: string;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+};
+
+export type ListAdminRoleHistoryParams = {
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+};
 
 export type ListAdminReviewsParams = {
 /**

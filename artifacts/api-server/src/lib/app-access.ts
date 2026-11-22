@@ -1,4 +1,5 @@
-import { clerkClient, getAuth as getClerkAuth } from '@clerk/express';
+import { clerkClient } from '@clerk/express';
+import { getAuth } from '../middlewares/clerk-auth';
 import type { Request } from 'express';
 import { eq, sql } from 'drizzle-orm';
 import { authAccess, authUser, db } from '@workspace/db';
@@ -59,12 +60,14 @@ async function syncClerkAccount(user: ClerkUser) {
 }
 
 export async function verifiedAppAccess(req: Request) {
-  const userId = getClerkAuth(req).userId;
+  const userId = getAuth(req).userId;
   if (!userId) throw new AppError(401, 'Sign in to continue.');
   const clerkUser = await clerkClient.users.getUser(userId);
   const account = await syncClerkAccount(clerkUser);
   await grantConfiguredOwner(account);
 
   const [access] = await db.select().from(authAccess).where(eq(authAccess.userId, account.id)).limit(1);
-  return { userId, access: appPermissions({ roles: access?.roles ?? [] }) };
+  // Authorization and audit records must use the canonical application account,
+  // including when the configured owner is bound to a legacy identity.
+  return { userId: account.id, access: appPermissions({ roles: access?.roles ?? [] }) };
 }
