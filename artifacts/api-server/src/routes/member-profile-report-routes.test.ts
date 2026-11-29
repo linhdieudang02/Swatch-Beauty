@@ -246,6 +246,27 @@ test('report routes keep reports private and restrict decisions to authorized re
   const updatedReports = await updatedOwnReports.json() as Array<Record<string, unknown>>;
   assert(!updatedReports.some((report) => report.id === withdrawableReceipt.id));
 
+  const resubmitted = await request(
+    `/members/${ids.dismissedTarget}/reports`,
+    ids.reporter,
+    'POST',
+    { reason: 'harassment', details: 'A new report after withdrawing the earlier one.' },
+  );
+  assert.equal(resubmitted.status, 201);
+  const resubmittedReceipt = await resubmitted.json() as { id: string; status: string };
+  reportIds.push(resubmittedReceipt.id);
+  assert.notEqual(resubmittedReceipt.id, withdrawableReceipt.id);
+  assert.equal(resubmittedReceipt.status, 'open');
+  const updatedQueueResponse = await request('/member-reports?status=open', ids.reviewer, 'GET', undefined, true);
+  assert.equal(updatedQueueResponse.status, 200);
+  const updatedQueue = await updatedQueueResponse.json() as Array<Record<string, unknown>>;
+  assert(!updatedQueue.some((report) => report.id === withdrawableReceipt.id));
+  assert(updatedQueue.some((report) => (
+    report.id === resubmittedReceipt.id
+    && report.memberId === ids.dismissedTarget
+    && report.status === 'open'
+  )));
+
   const reportRows = await db.select().from(memberProfileReportsTable).where(and(
     eq(memberProfileReportsTable.id, receipt.id),
     eq(memberProfileReportsTable.reporterId, ids.reporter),

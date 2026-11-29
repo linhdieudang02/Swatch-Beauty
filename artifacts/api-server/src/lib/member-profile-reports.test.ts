@@ -75,7 +75,8 @@ test('reports remain private, appear in the reviewer queue, and can be resolved 
 });
 
 test('reporters can withdraw only their own open reports', async () => {
-  const openReport = await submitMemberProfileReport(memberId, reporterId, { reason: 'other' });
+  const withdrawnTargetId = `${memberId}-withdrawal-case`;
+  const openReport = await submitMemberProfileReport(withdrawnTargetId, reporterId, { reason: 'other' });
   reportIds.push(openReport.id);
 
   await assert.rejects(
@@ -90,6 +91,16 @@ test('reporters can withdraw only their own open reports', async () => {
   });
   assert(!(await listMyMemberProfileReports(reporterId)).some(report => report.id === openReport.id));
   await assert.rejects(withdrawMyMemberProfileReport(openReport.id, reporterId), { status: 404 });
+
+  const replacementReport = await submitMemberProfileReport(withdrawnTargetId, reporterId, {
+    reason: 'harassment', details: 'A new report after withdrawing the earlier one.',
+  });
+  reportIds.push(replacementReport.id);
+  assert.notEqual(replacementReport.id, openReport.id);
+  assert.equal(replacementReport.status, 'open');
+  const openQueue = await listMemberProfileReports('open');
+  assert(!openQueue.some(report => report.id === openReport.id));
+  assert(openQueue.some(report => report.id === replacementReport.id && report.memberId === withdrawnTargetId));
 
   const reviewedReport = await submitMemberProfileReport(`${memberId}-reviewed`, reporterId, { reason: 'spam' });
   reportIds.push(reviewedReport.id);
