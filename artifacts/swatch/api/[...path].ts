@@ -1,4 +1,4 @@
-import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 
 // Keep the existing Express middleware and authorization checks intact.
 // Do not start a listener or seed a database on a serverless cold start.
@@ -10,11 +10,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(JSON.stringify({ error: "Service configuration incomplete" }));
     return;
   }
-  let app: RequestListener;
+  let app: typeof import("../../api-server/src/app.js").default;
   try {
-    const { default: loadedApp } = await import("../../api-server/src/app.js");
-    if (typeof loadedApp !== "function") throw new TypeError("Invalid API application");
-    app = loadedApp as unknown as RequestListener;
+    ({ default: app } = await import("../../api-server/src/app.js"));
   } catch (error) {
     console.error("API initialization failed", error instanceof Error ? error.name : "UnknownError");
     res.statusCode = 503;
