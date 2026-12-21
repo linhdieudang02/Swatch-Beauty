@@ -10,9 +10,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(JSON.stringify({ error: "Service configuration incomplete" }));
     return;
   }
-  let app: typeof import("../../api-server/src/app").default;
+  let app: typeof import("../../api-server/src/app.js").default;
   try {
-    ({ default: app } = await import("../../api-server/src/app"));
+    ({ default: app } = await import("../../api-server/src/app.js"));
   } catch (error) {
     console.error("API initialization failed", error instanceof Error ? error.name : "UnknownError");
     res.statusCode = 503;
