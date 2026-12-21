@@ -127,7 +127,7 @@ router.get('/storage/public-objects/*path', run(async (req, res): Promise<void> 
   if (!file) throw new EntryError(404, 'File not found.');
   const response = await storage.downloadObject(file);
   response.headers.forEach((value, key) => res.setHeader(key, value));
-  if (response.body) Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
+  if (response.body) Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]).pipe(res);
   else res.end();
 }));
 
