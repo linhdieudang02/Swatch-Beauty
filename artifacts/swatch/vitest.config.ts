@@ -14,7 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*report*.test.tsx', 'src/**/*directory*.test.tsx', 'src/lib/follow-social.test.ts'],
+    include: ['src/**/*report*.test.tsx', 'src/**/*directory*.test.tsx', 'src/lib/follow-social.test.ts', 'src/lib/auth-startup.test.tsx'],
     restoreMocks: true,
     clearMocks: true,
   },

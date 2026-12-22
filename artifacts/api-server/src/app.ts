@@ -38,7 +38,7 @@ app.use(cors({ credentials: true, origin: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(clerkMiddleware((req) => ({
-  publishableKey: publishableKeyFromHost(
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY?.trim() || publishableKeyFromHost(
     getClerkProxyHost(req) ?? "",
     process.env.CLERK_PUBLISHABLE_KEY,
   ),

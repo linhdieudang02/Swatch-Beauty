@@ -8,7 +8,15 @@ import { getGetAppAccessQueryKey, useGetAppAccess } from '@workspace/api-client-
 import { FeedbackHelpSheet } from '@/components/feedback-help';
 import { useLanguage } from './i18n';
 
-const clerkPubKey = publishableKeyFromHost(
+export function resolveClerkPublishableKey(hostname: string, configuredKey?: string) {
+  const key = configuredKey?.trim();
+  if (key) return key;
+  // Vercel subdomains do not provide Replit's managed Clerk hostname.
+  if (hostname.toLowerCase().endsWith('.vercel.app')) return undefined;
+  return publishableKeyFromHost(hostname);
+}
+
+const clerkPubKey = resolveClerkPublishableKey(
   window.location.hostname,
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
 );
@@ -21,7 +29,14 @@ function stripBase(path: string) {
     : path;
 }
 
-if (!clerkPubKey) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY');
+function AuthUnavailable() {
+  const { t } = useLanguage();
+  return <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ivory px-6 text-center text-cocoa" role="alert">
+    <h1 className="text-2xl font-semibold">{t('Swatch couldn’t load')}</h1>
+    <p className="max-w-md">{t('Sign-in is temporarily unavailable. Please try again in a moment.')}</p>
+    <button type="button" onClick={() => window.location.reload()} className="rounded-full bg-espresso px-5 py-2 font-semibold text-ivory">{t('Try again')}</button>
+  </main>;
+}
 
 const clerkAppearance = {
   theme: 'simple' as const,
@@ -68,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [, setLocation] = useLocation();
   const { language } = useLanguage();
   const locale = language === 'vi' ? viVN : enUS;
+  if (!clerkPubKey) return <AuthUnavailable />;
   return <ClerkProvider
     publishableKey={clerkPubKey}
     proxyUrl={clerkProxyUrl}
@@ -102,15 +118,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function AuthReady({ children }: { children: ReactNode }) {
   const { isLoaded, user } = useUser();
+  const clerk = useClerk();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const account = user?.id ?? 'guest';
   const [preparedAccount, setPreparedAccount] = useState<string | null>(null);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
+  useEffect(() => {
+    if (isLoaded) {
+      setLoadTimedOut(false);
+      return;
+    }
+    const timeout = window.setTimeout(() => setLoadTimedOut(true), 15_000);
+    return () => window.clearTimeout(timeout);
+  }, [isLoaded]);
   useEffect(() => {
     if (!isLoaded) return;
     queryClient.clear();
     setPreparedAccount(account);
   }, [isLoaded, account, queryClient]);
+  if (clerk.status === 'error' || (!isLoaded && loadTimedOut)) return <AuthUnavailable />;
   if (!isLoaded || preparedAccount !== account) {
     return <div className="flex min-h-screen items-center justify-center bg-ivory text-cocoa" role="status">{t('Loading Swatch…')}</div>;
   }
